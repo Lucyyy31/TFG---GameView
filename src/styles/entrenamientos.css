@@ -1,0 +1,817 @@
+.training-root {
+   /* El ancho exacto de tu sidebar */
+  margin-top: 55px;   /* El alto exacto de tu header */
+  padding: 20px;
+  background: #141e15;
+  color: #f1f5f1;
+  min-height: calc(100vh - 64px);
+  box-sizing: border-box;
+   width: 100%;  
+  box-sizing: border-box; /* Fundamental para que el padding no sume ancho */
+  
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start; 
+  
+}
+
+.formaciones-container {
+  background: #141e15;
+  min-height: 100vh;
+  color: #f1f5f1;
+}
+
+/* MAIN */
+.formaciones-main {
+  padding: 90px 30px 40px;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 30px;
+}
+
+/* Asegúrate de que el body no cree scrolls raros */
+body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+/* TOOLBAR */
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  gap: 15px;
+  width: 100%; /* Importante para que llegue al borde */
+  padding-right: 10px; /* Un pequeño margen para que no toque el borde del todo */
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* BUTTONS */
+.btn-outline {
+  background: #2f7f33;
+  border: 1px solid #ddd;
+  padding: 10px 14px;
+  border-radius: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 500;
+  transition: 0.2s;
+}
+
+.btn-outline:hover {
+  background: #f4f6f8;
+  border-color: #bbb;
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: #2f7f33;
+  border: none;
+
+  border-radius: 10px;
+  padding: 8px 16px; 
+  color: white;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  display: flex; 
+  align-items: center;
+  justify-content: center;
+}
+.save-exercise-btn {
+  background: #2f7f33;
+  color: white;
+  padding: 14px;
+  border-radius: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.save-exercise-btn:hover {
+  background-color: #266729;
+  transform: translateY(-2px);
+}
+
+.save-exercise-btn:active {
+  transform: scale(0.98);
+}
+/* TOOLS */
+.tools {
+  display: flex;
+  gap: 6px;
+  background: #2c352d;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.tools button {
+  background: none;
+  border: none;
+  color: #a3b2a4;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.tools button.active {
+  background: rgba(47,127,51,0.2);
+  color: #2f7f33;
+}
+
+/* CONTENT */
+.training-content {
+  display: grid;
+
+  grid-template-columns: minmax(0, 1.4fr) 420px;
+
+  gap: 30px;
+
+  max-width: 2200px;
+  margin: 0 auto;
+  max-width: none; 
+  align-items: start;
+}
+
+
+.right {
+  width: 420px; /* puedes dejarlo fijo */
+  flex-shrink: 0;
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  
+}
+.training-root {
+  overflow-x: hidden;
+}
+
+/* =========================
+CAMPO COMPLETO
+========================= */
+
+.pitch {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+
+  aspect-ratio: 16 /9;
+
+  height: 85vh;   /* 👈 clave: ocupa casi toda la pantalla */
+
+  min-height: 600px;
+  max-height: none;
+  background-color: #2a6f2d;
+
+  background-image: linear-gradient(
+    90deg,
+    #2f7f33 50%,
+    transparent 50%
+  );
+
+  background-size: 120px 100%;
+
+  border: 2px solid rgba(255,255,255,0.25);
+  overflow: hidden;
+}
+.pitch::before,
+.pitch::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Línea central */
+.pitch-midline {
+  position: absolute;
+  top: 0;
+  left: 50%;
+
+  width: 2px;
+  height: 100%;
+
+  background: rgba(255,255,255,0.8);
+
+  transform: translateX(-50%);
+}
+
+/* Círculo central */
+.pitch-center-circle {
+  position: absolute;
+
+  top: 50%;
+  left: 50%;
+
+  width: 140px;
+  height: 140px;
+
+  transform: translate(-50%, -50%);
+
+  border: 2px solid rgba(255,255,255,0.8);
+  border-radius: 50%;
+}
+
+/* Punto central */
+.pitch-center-circle::after {
+  content: "";
+
+  position: absolute;
+
+  top: 50%;
+  left: 50%;
+
+  width: 8px;
+  height: 8px;
+
+  border-radius: 50%;
+
+  background: white;
+
+  transform: translate(-50%, -50%);
+}
+
+/* =========================
+ÁREA IZQUIERDA
+========================= */
+
+.pitch-box-big-left {
+  position: absolute;
+
+  left: 0;
+  top: 50%;
+
+  width: 120px;
+  height: 260px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,0.8);
+  border-left: none;
+}
+
+.pitch-box-small-left {
+  position: absolute;
+
+  left: 0;
+  top: 50%;
+
+  width: 55px;
+  height: 120px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,0.9);
+  border-left: none;
+}
+
+.pitch-goal-left {
+  position: absolute;
+
+  left: 0;
+  top: 50%;
+
+  width: 18px;
+  height: 70px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid white;
+  border-left: none;
+}
+
+/* =========================
+ÁREA DERECHA
+========================= */
+
+.pitch-box-big-right {
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  width: 120px;
+  height: 260px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,0.8);
+  border-right: none;
+}
+
+.pitch-box-small-right {
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  width: 55px;
+  height: 120px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,0.9);
+  border-right: none;
+}
+
+.pitch-goal-right {
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  width: 18px;
+  height: 70px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid white;
+  border-right: none;
+}
+/* =========================
+JUGADORES
+========================= */
+.player {
+position: absolute;
+display: flex;
+align-items: center;
+justify-content: center;
+
+border-radius: 50%;
+
+background: linear-gradient(
+135deg,
+#2f7f33,
+#4caf50
+);
+
+color: white;
+font-weight: 700;
+width: 38px;
+height: 38px;
+font-size: 10px;
+
+border: 2px solid white;
+
+cursor: grab;
+user-select: none;
+
+transform: translate(-50%, -50%);
+}
+
+.player:hover {
+box-shadow: 0 0 15px rgba(76,175,80,.5);
+}
+
+
+
+
+.player.selected {
+  outline: 3px solid #ffd700;
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+/* FORM */
+.form-card {
+
+  background: #2c352d;
+
+  padding: 12px;
+  border-radius: 12px;
+  min-height: 360px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+
+  border: 1px solid rgba(47, 127, 51, 0.25);
+}
+.form-card h3 {
+  margin-bottom: 18px;
+  font-size: 18px;
+  color: #87da82;
+  letter-spacing: 0.5px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-field label {
+  font-size: 12px;
+  color: #87da82;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.form-field.full {
+  grid-column: span 2;
+}
+
+.form-card h2 {
+
+  margin-bottom: 15px;
+
+}
+
+
+
+.form-grid {
+
+  display: grid;
+
+  grid-template-columns: repeat(2, 1fr);
+
+  gap: 16px; 
+
+}
+.form-card h2 {
+  margin-bottom: 18px;
+  font-size: 18px;
+  color: #87da82;
+}
+.form-grid textarea {
+
+  grid-column: span 2;
+
+}
+.form-grid input,
+.form-grid select,
+.form-grid textarea {
+
+  padding: 12px 14px; 
+
+  border-radius: 8px;
+
+  border: 1px solid #414e42;
+
+  background: #1c261d;
+
+  color: white;
+
+}
+
+/* Estilo para los labels internos (placeholder) */
+::placeholder {
+  color: rgba(241, 245, 241, 0.3);
+}
+
+
+/* CARD */
+.card {
+  background: rgba(44, 53, 45, 0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(47, 127, 51, 0.2);
+  padding: 20px;
+  border-radius: 16px;
+  margin: 10px;
+}
+
+.card h2 {
+  font-size: 1.2rem;
+  text-align: center;
+  margin-bottom: 20px;
+  color: #87da82;
+}
+
+/* Materiales en rejilla interactiva */
+.materials {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.material {
+  background: rgba(28, 38, 29, 0.8);
+  border: 1px solid rgba(47, 127, 51, 0.3);
+  padding: 15px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.material:hover {
+  background: rgba(47, 127, 51, 0.2);
+  border-color: #87da82;
+  transform: translateY(-2px);
+}
+/* TEAMS */
+.team {
+  margin-top: 10px;
+}
+
+.team-title {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.team-title.green {
+  color: #2f7f33;
+}
+
+.team-title.red {
+  color: #ffb4ab;
+}
+
+.players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+
+
+.toolbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 10px 14px;
+
+  background: rgba(20, 30, 21, 0.75);
+  backdrop-filter: blur(14px);
+
+  border: 1px solid rgba(47,127,51,0.25);
+  border-radius: 18px;
+
+  box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+
+.tool-btn {
+  width: 42px;
+  height: 42px;
+
+  border-radius: 12px;
+
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.05);
+
+  transition: all 0.2s ease;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tool-btn:hover {
+  background: rgba(47,127,51,0.2);
+  transform: translateY(-2px);
+}
+
+.tool-btn.active {
+  background: rgba(47,127,51,0.4);
+  border-color: #2f7f33;
+  box-shadow: 0 0 12px rgba(47,127,51,0.5);
+}
+
+.color-palette {
+  display: flex;
+  gap: 6px;
+  margin-left: 6px;
+  padding-left: 6px;
+  border-left: 1px solid rgba(255,255,255,0.1);
+}
+
+.color {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+
+  border: 2px solid transparent;
+
+  transition: all 0.2s ease;
+}
+
+.color:hover {
+  transform: scale(1.25);
+  border-color: white;
+}
+
+.color.red { background: #ff4d4d; }
+.color.blue { background: #4da3ff; }
+.color.green { background: #000000; }
+.color.white { background: #ffffff; }
+
+.player.team1 {
+  background: linear-gradient(
+    135deg,
+    #7c3aed,
+    #a855f7
+  );
+}
+
+.player.team2 {
+  background: linear-gradient(
+    135deg,
+    #14b8a6,
+    #2dd4bf
+  );
+}
+
+.team-selector {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.team-btn {
+  flex: 1;
+
+  border: none;
+
+  padding: 10px;
+
+  border-radius: 10px;
+
+  cursor: pointer;
+
+  background: #1c261d;
+
+  color: white;
+}
+
+.active-team1 {
+  background: #7c3aed;
+}
+
+.active-team2 {
+  background: #14b8a6;
+}
+
+.role-group {
+  margin-bottom: 18px;
+}
+
+.role-group h4 {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.field-material.ball {
+  color: white;
+}
+
+.field-material.goal {
+  color: #d6d6d6;
+}
+
+.field-material.cone {
+  color: orange;
+}
+
+.field-material.hurdle {
+  color: #c084fc;
+}
+
+.field-material.selected {
+  outline: 3px solid #ffd700;
+  border-radius: 10px;
+
+  box-shadow:
+    0 0 15px rgba(255,215,0,.5);
+}
+.field-material {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(0,0,0,0.25);
+  border: 2px solid rgba(255,255,255,0.3);
+
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  background: transparent;
+  border: none;
+}
+
+.field-material .material-symbols-outlined {
+  font-size: 28px;
+}
+
+.role-group-title {
+  margin: 0 0 10px 0;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  color: #59b55d;
+
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.team-stats {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.team-stat {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #1f2937;
+  color: white;
+}
+
+.team-stat .label {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.team-stat .value {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dot.team1 {
+  background: #7c3aed;
+}
+
+.dot.team2 {
+  background: #14b8a6;
+}
+.drawing-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tool-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none !important;
+}
+.color.active {
+  outline: 2px solid #ffd700;
+  transform: scale(1.2);
+}
+
+materials-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.material-chip {
+  background: rgba(28, 38, 29, 0.9);
+  border: 1px solid rgba(47, 127, 51, 0.3);
+  border-radius: 12px;
+
+  padding: 10px 12px;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  font-size: 13px;
+  transition: all 0.2s ease;
+}
+
+.material-chip:hover {
+  transform: translateY(-2px);
+  border-color: #87da82;
+  background: rgba(47, 127, 51, 0.15);
+}
+
+.material-chip span {
+  font-weight: 600;
+  color: #87da82;
+}

@@ -1,0 +1,376 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import "../styles/formaciones.css";
+import Header from "../componentes/header";
+import Sidebar from "../componentes/sidebar";
+
+const API_URL = "http://localhost:8000";
+
+export default function Formaciones() {
+  const navigate = useNavigate();
+
+  const [formations, setFormations] = useState([]);
+  const [selectedType, setSelectedType] = useState("");
+  const [selectedFormation, setSelectedFormation] = useState(null);
+  const storedUser = JSON.parse(localStorage.getItem("usuario"));
+  const isUserFormation =
+    selectedFormation && selectedFormation.id_usuario !== null;
+
+  const roleMap = {
+    GK: "Portero",
+
+    CB: "Defensa Central",
+    LB: "Lateral Izquierdo",
+    RB: "Lateral Derecho",
+    LWB: "Carrilero Izquierdo",
+    RWB: "Carrilero Derecho",
+
+    CDM: "Medio Defensivo",
+    CM: "Centrocampista",
+    LM: "Interior Izquierdo",
+    RM: "Interior Derecho",
+    CAM: "Media Punta",
+
+    LW: "Extremo Izquierdo",
+    RW: "Extremo Derecho",
+    CF: "Segundo Delantero",
+    ST: "Delantero Centro",
+  };
+  // ---------------- INIT ----------------
+  useEffect(() => {
+    const init = async () => {
+      try {
+        const res = await fetch(
+          `${API_URL}/formations?id_usuario=${storedUser.id_usuario}`,
+        );
+        const data = await res.json();
+        setFormations(data);
+      } catch (err) {
+        console.error("Error loading formations:", err);
+      }
+    };
+
+    init();
+  }, [storedUser?.id_usuario]);
+
+  // ---------------- FILTER ----------------
+  const handleFilter = async (type) => {
+    setSelectedType(type);
+
+    try {
+      let url = `${API_URL}/formations?id_usuario=${storedUser.id_usuario}`;
+      if (type) url += `&tipo=${type}`;
+
+      const res = await fetch(url);
+      const data = await res.json();
+
+      setFormations(data);
+      setSelectedFormation(null);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // ---------------- SELECT FORMATION ----------------
+  const handleSelectFormation = async (id) => {
+    try {
+      const res = await fetch(`${API_URL}/formations/${id}`);
+      const data = await res.json();
+      setSelectedFormation(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // ---------------- COLORS ----------------
+  const getRoleClass = (rol) => {
+    if (rol === "GK") return "goalkeeper";
+
+    if (["CB", "LB", "RB", "LWB", "RWB"].includes(rol)) return "defense";
+
+    if (["CDM", "CM", "CAM", "LM", "RM"].includes(rol)) return "midfield";
+
+    return "attack";
+  };
+
+  const formationRoles = selectedFormation?.posiciones || [];
+
+  const getGroup = (rol) => {
+    if (rol === "GK") return "goalkeeper";
+
+    if (["CB", "LB", "RB", "LWB", "RWB"].includes(rol)) return "defense";
+
+    if (["CDM", "CM", "CAM", "LM", "RM"].includes(rol)) return "midfield";
+
+    return "attack";
+  };
+
+  const groupOrder = ["goalkeeper", "defense", "midfield", "attack"];
+
+  const roleOrder = {
+    goalkeeper: ["GK"],
+
+    defense: ["CB", "LB", "RB", "LWB", "RWB"],
+    midfield: ["CDM", "CM", "CAM", "LM", "RM"],
+    attack: ["LW", "RW", "CF", "ST"],
+  };
+
+  const uniqueRoles = [...new Set(formationRoles.map((r) => r.rol))].sort(
+    (a, b) => {
+      const groupA = getGroup(a);
+      const groupB = getGroup(b);
+
+      if (groupA !== groupB) {
+        return groupOrder.indexOf(groupA) - groupOrder.indexOf(groupB);
+      }
+
+      return roleOrder[groupA].indexOf(a) - roleOrder[groupB].indexOf(b);
+    },
+  );
+
+  const getRoleColor = (rol) => {
+    if (rol === "GK") return "#FFD700";
+    if (["CB", "LB", "RB", "LWB", "RWB"].includes(rol)) return "#3B82F6";
+    if (["CDM", "CM", "CAM", "LM", "RM"].includes(rol)) return "#10B981";
+    return "#EF4444";
+  };
+
+  const handleDeleteFormation = async () => {
+    if (!selectedFormation) return;
+
+    await fetch(`${API_URL}/formations/${selectedFormation.id_formacion}`, {
+      method: "DELETE",
+    });
+
+    setSelectedFormation(null);
+
+    // recargar lista
+    handleFilter(selectedType);
+  };
+
+  return (
+    <div className="formaciones-container">
+      <Header />
+      <Sidebar />
+
+      <main className="formaciones-main">
+        {/* LEFT */}
+        <div className="left-panel">
+          <div>
+            <h1>Gestión de Formaciones</h1>
+          </div>
+
+          {/* FIELD */}
+          <div className="pitch-box">
+            <div className="pitch-grid" />
+
+            <div className="pitch-inner">
+              <div className="center-line" />
+              <div className="center-circle" />
+
+              {/* Área izquierda */}
+              <div className="penalty-left" />
+              <div className="small-box-left" />
+              <div className="goal-left" />
+
+              {/* Área derecha */}
+              <div className="penalty-right" />
+              <div className="small-box-right" />
+              <div className="goal-right" />
+
+              {selectedFormation?.posiciones?.map((p, i) => (
+                <div
+                  key={i}
+                  className={`player ${getRoleClass(p.rol)}`}
+                  style={{
+                    left: `${p.x_relativo * 100}%`,
+                    top: `${p.y_relativo * 100}%`,
+                    position: "absolute",
+                    transform: "translate(-50%, -50%)",
+                    backgroundColor: getRoleColor(p.rol),
+                  }}
+                >
+                  {p.rol}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* CONFIG */}
+          <div className="config-grid">
+            {/* FILTER */}
+            <div className="card">
+              <label>Tipo de Formación</label>
+
+              <select
+                className="custom-select"
+                value={selectedType}
+                onChange={(e) => handleFilter(e.target.value)}
+              >
+                <option value="">Todas</option>
+                <option value="Ofensiva">Ofensiva</option>
+                <option value="Defensa">Defensiva</option>
+                <option value="Equilibrada">Equilibrada</option>
+              </select>
+            </div>
+
+            {/* FORMATIONS */}
+            <div className="card">
+              <label>Esquema Táctico</label>
+
+              <div className="formations">
+                {formations.map((f) => {
+                  const isUserFormation = f.id_usuario !== null;
+
+                  return (
+                    <button
+                      key={f.id_formacion}
+                      onClick={() => handleSelectFormation(f.id_formacion)}
+                      className={`formation-btn ${isUserFormation ? "user" : "default"}`}
+                    >
+                      <span className="material-symbols-outlined icon">
+                        {isUserFormation ? "workspace_premium" : "public"}
+                      </span>
+
+                      <span className="name">{f.nombre}</span>
+
+                      <span
+                        className={`badge ${isUserFormation ? "user" : "default"}`}
+                      >
+                        <span className="material-symbols-outlined">
+                          {isUserFormation ? "shield_person" : "public"}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <button
+              className="save-btn"
+              onClick={() => navigate("/crearFormacion")}
+            >
+              Crear Formación
+            </button>
+
+            <button
+              className="save-btn secondary"
+              disabled={!isUserFormation}
+              onClick={() =>
+                navigate(`/crearFormacion/${selectedFormation.id_formacion}`)
+              }
+            >
+              Editar Formación
+            </button>
+
+            <button
+              className="save-btn danger"
+              disabled={!isUserFormation}
+              onClick={handleDeleteFormation}
+            >
+              Eliminar Formación
+            </button>
+          </div>
+        </div>
+
+        {/* RIGHT */}
+        <div className="right-panel">
+          <label>Esquema Seleccionado</label>
+
+          {!selectedFormation ? (
+            <div className="card highlight">
+              <p>Selecciona una formación</p>
+            </div>
+          ) : (
+            <div className="card highlight">
+              <h4>{selectedFormation.nombre}</h4>
+              <p>{selectedFormation.descripcion}</p>
+              <p>Tipo base: {selectedFormation.tipo_base}</p>
+
+              {/* OFFENSIVE */}
+              <div className="stat">
+                <span>Ofensivo</span>
+                <span>
+                  {Math.round(selectedFormation.indice_ofensivo * 100)}%
+                </span>
+                <div className="bar">
+                  <div
+                    style={{
+                      width: `${selectedFormation.indice_ofensivo * 100}%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* DEFENSIVE */}
+              <div className="stat">
+                <span>Defensivo</span>
+                <span>
+                  {Math.round(selectedFormation.indice_defensivo * 100)}%
+                </span>
+                <div className="bar">
+                  <div
+                    style={{
+                      width: `${selectedFormation.indice_defensivo * 100}%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* CONTROL */}
+              <div className="stat">
+                <span>Control</span>
+                <span>
+                  {Math.round(selectedFormation.indice_control * 100)}%
+                </span>
+                <div className="bar">
+                  <div
+                    style={{
+                      width: `${selectedFormation.indice_control * 100}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="card">
+            <h3>Leyenda</h3>
+
+            {!selectedFormation ? (
+              <p>Selecciona una formación</p>
+            ) : (
+              <div className="legend-grid">
+                {uniqueRoles.map((rol) => {
+                  const group = getGroup(rol);
+
+                  return (
+                    <div
+                      key={rol}
+                      className={`legend-item ${group}`}
+                      style={{
+                        borderLeft: `4px solid ${getRoleColor(rol)}`,
+                      }}
+                    >
+                      <div className="legend-role">
+                        <span
+                          className="legend-dot"
+                          style={{ backgroundColor: getRoleColor(rol) }}
+                        />
+                        <strong>{rol}</strong> · {roleMap[rol]}
+                      </div>
+
+                      <div className="legend-count">
+                        x{formationRoles.filter((r) => r.rol === rol).length}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

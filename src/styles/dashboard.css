@@ -1,0 +1,240 @@
+/* =========================
+   RESET + BASE
+========================= */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Lexend", sans-serif;
+  background: #141e15;
+  color: #f1f5f1;
+}
+
+/* =========================
+   VARIABLES LAYOUT
+========================= */
+:root {
+  --header-h: 64px;
+  --sidebar-w: 260px;
+}
+
+/* =========================
+   HEADER (si lo usas fuera de Header.jsx)
+========================= */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+
+  height: var(--header-h);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 0 32px;
+
+  background: rgba(20, 30, 21, 0.9);
+  backdrop-filter: blur(10px);
+
+  border-bottom: 1px solid #2c352d;
+  z-index: 100;
+}
+
+.logo {
+  font-weight: 900;
+  color: #2f7f33;
+}
+
+.topbar-nav a {
+  margin-left: 16px;
+  color: #a3b2a4;
+  text-decoration: none;
+}
+
+.topbar-right {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.search {
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: none;
+  background: #2c352d;
+  color: white;
+}
+
+/* =========================
+   LAYOUT PRINCIPAL
+========================= */
+.layout {
+  display: flex;
+  margin-top: var(--header-h);
+}
+
+/* =========================
+   SIDEBAR
+========================= */
+.sidebar {
+  width: var(--sidebar-w);
+  height: calc(100vh - var(--header-h));
+
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+
+  background: #1c261d;
+  padding: 20px;
+
+  overflow-y: auto;
+}
+
+.profile {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.profile img {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.new-btn {
+  width: 100%;
+  background: #2f7f33;
+  border: none;
+  padding: 10px;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+}
+
+.menu a {
+  display: block;
+  padding: 10px;
+  color: #a3b2a4;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.menu a.active {
+  color: #2f7f33;
+  background: rgba(47, 127, 51, 0.2);
+}
+
+/* =========================
+   MAIN
+========================= */
+.main {
+  padding: 70px;
+  width: 100%;
+}
+
+/* =========================
+   CARDS
+========================= */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.card,
+.upload-card {
+  background: #2c352d;
+  padding: 16px;
+  border-radius: 12px;
+}
+
+/* =========================
+   GRID PRINCIPAL
+========================= */
+.grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+}
+
+/* responsive */
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================
+   PITCH / CANCHA
+========================= */
+.pitch {
+  background: #2c352d;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.pitch-header {
+  padding: 12px;
+  border-bottom: 1px solid #414e42;
+}
+
+.pitch-field {
+  position: relative;
+}
+
+.pitch-field img {
+  width: 100%;
+  display: block;
+}
+
+/* overlay círculo táctico */
+.overlay-circle {
+  position: absolute;
+  top: 20%;
+  left: 30%;
+  width: 120px;
+  height: 120px;
+
+  border: 2px dashed #2f7f33;
+  border-radius: 50%;
+}
+
+/* etiqueta táctica */
+.overlay-tag {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+
+  background: #2f7f33;
+  padding: 6px 10px;
+  font-size: 10px;
+  border-radius: 6px;
+}
+
+/* =========================
+   SIDEBAR DERECHA
+========================= */
+.sidebar-right {
+  background: #2c352d;
+  padding: 16px;
+  border-radius: 16px;
+}
+
+/* ejercicios */
+.exercise {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.exercise img {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  object-fit: cover;
+}

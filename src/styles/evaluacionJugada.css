@@ -1,0 +1,132 @@
+.evaluacion-container {
+  background: #141e15;
+  min-height: 100vh;
+  color: #f1f5f1;
+}
+
+.evaluacion-main {
+  padding: 100px 40px 40px;
+  max-width: 1400px;
+  margin: auto;
+}
+
+/* HEADER */
+.eval-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin-bottom: 30px;
+}
+
+.eval-header h1 {
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.tag {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: #2f7f33;
+  letter-spacing: 2px;
+}
+
+.btn-export {
+  background: #2f7f33;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* GRID */
+.eval-grid {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+}
+
+/* METRICS */
+.metrics-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.metric-card {
+  background: #1c261d;
+  padding: 20px;
+  border-radius: 20px;
+}
+
+.metric-top {
+  display: flex;
+  justify-content: space-between;
+  color: #aaa;
+  font-size: 12px;
+}
+
+.metric-card h2 {
+  font-size: 40px;
+  font-weight: 900;
+}
+
+/* PITCH */
+.pitch-box {
+  background: #1c261d;
+  border-radius: 20px;
+  padding: 20px;
+}
+
+.fake-pitch {
+  height: 400px;
+  border: 2px solid #2c352d;
+  position: relative;
+  margin-top: 20px;
+}
+
+.center-line {
+  position: absolute;
+  width: 2px;
+  height: 100%;
+  background: #2c352d;
+  left: 50%;
+}
+
+.circle {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  border: 2px solid #2c352d;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* BOTTOM */
+.bottom-stats {
+  margin-top: 30px;
+  display: flex;
+  gap: 20px;
+}
+
+.stat {
+  background: #1c261d;
+  padding: 20px;
+  border-radius: 20px;
+  flex: 1;
+}
+
+.stat span {
+  font-size: 12px;
+  color: #aaa;
+}
+
+.stat h3 {
+  font-size: 24px;
+  font-weight: 800;
+}

@@ -1,0 +1,520 @@
+.formaciones-container {
+  background: #141e15;
+  min-height: 100vh;
+  color: #f1f5f1;
+}
+
+/* MAIN */
+.formaciones-main {
+  padding: 90px 30px 40px;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 30px;
+}
+
+/* LEFT */
+.left-panel h1 {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.left-panel p {
+  color: #a3b2a4;
+  font-size: 13px;
+}
+
+/* PITCH */
+/* PITCH */
+
+.pitch-box {
+  position: relative;
+  background: #1c261d;
+  border-radius: 16px;
+  padding: 20px;
+  border: 1px solid #2c352d;
+}
+
+.pitch-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.08;
+  background-image: radial-gradient(#2f7f33 1px, transparent 1px);
+  background-size: 30px 30px;
+}
+
+.pitch-inner {
+  position: relative;
+  height: 420px;
+
+  border-radius: 12px;
+
+  overflow: hidden;
+
+  border: 2px solid rgba(255,255,255,.25);
+
+  background-color: #2a6f2d;
+
+  background-image: linear-gradient(
+    90deg,
+    #2f7f33 50%,
+    transparent 50%
+  );
+
+  background-size: 120px 100%;
+  
+}
+
+/* Línea central */
+
+.center-line {
+  position: absolute;
+
+  top: 0;
+  left: 50%;
+
+  width: 2px;
+  height: 100%;
+
+  background: rgba(255,255,255,.7);
+
+  transform: translateX(-50%);
+}
+
+/* Círculo central */
+
+.center-circle {
+  position: absolute;
+
+  top: 50%;
+  left: 50%;
+
+  width: 120px;
+  height: 120px;
+
+  border: 2px solid rgba(255,255,255,.7);
+  border-radius: 50%;
+
+  transform: translate(-50%, -50%);
+}
+
+.center-circle::after {
+  content: "";
+
+  position: absolute;
+
+  top: 50%;
+  left: 50%;
+
+  width: 8px;
+  height: 8px;
+
+  border-radius: 50%;
+  background: white;
+
+  transform: translate(-50%, -50%);
+}
+
+/* =========================
+ÁREA IZQUIERDA
+========================= */
+
+.penalty-left {
+  position: absolute;
+
+  left: 0;
+  top: 50%;
+
+  width: 120px;
+  height: 220px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,.8);
+  border-left: none;
+}
+
+.small-box-left {
+  position: absolute;
+
+  left: 0;
+  top: 50%;
+
+  width: 55px;
+  height: 100px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,.9);
+  border-left: none;
+}
+
+.goal-left {
+  position: absolute;
+
+  left: 0;
+  top: 50%;
+
+  width: 18px;
+  height: 60px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid white;
+  border-left: none;
+}
+
+/* =========================
+ÁREA DERECHA
+========================= */
+
+.penalty-right {
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  width: 120px;
+  height: 220px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,.8);
+  border-right: none;
+}
+
+.small-box-right {
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  width: 55px;
+  height: 100px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,.9);
+  border-right: none;
+}
+
+.goal-right {
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  width: 18px;
+  height: 60px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid white;
+  border-right: none;
+}
+
+/* PLAYERS */
+.player {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  background: #2f7f33;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+/* posiciones */
+.gk { bottom: 10px; left: 50%; transform: translateX(-50%); }
+.ld { bottom: 80px; left: 15%; }
+.df1 { bottom: 70px; left: 35%; }
+.df2 { bottom: 70px; left: 65%; }
+.li { bottom: 80px; left: 85%; }
+
+.mc1 { bottom: 45%; left: 50%; transform: translateX(-50%); }
+.mc2 { bottom: 50%; left: 30%; }
+.mc3 { bottom: 50%; left: 70%; }
+
+.ed { top: 25%; left: 15%; }
+.dc { top: 20%; left: 50%; transform: translateX(-50%); }
+.ei { top: 25%; left: 85%; }
+
+/* CARDS */
+.card {
+  background: #1c261d;
+  border: 1px solid #2c352d;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.highlight {
+  border: 1px solid #2f7f33;
+}
+
+/* GRID CONFIG */
+.config-grid {
+  display: grid;
+  gap: 20px;
+}
+
+/* FORMATIONS */
+.formations {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 8px;
+}
+
+.formations button {
+  padding: 8px;
+  border-radius: 8px;
+  background: #2c352d;
+  border: 1px solid #414e42;
+  color: #a3b2a4;
+  font-size: 12px;
+}
+
+.formations button:hover {
+  border-color: #2f7f33;
+  color: #2f7f33;
+}
+
+/* SLIDER */
+.slider {
+  margin-top: 10px;
+}
+
+.bar {
+  height: 6px;
+  background: #2c352d;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.bar div {
+  height: 100%;
+  background: #2f7f33;
+}
+
+/* RIGHT */
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.stat {
+  margin-top: 10px;
+}
+
+/* BUTTON */
+.save-btn {
+  background: #2f7f33;
+  color: white;
+  padding: 14px;
+  border-radius: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.save-btn:hover {
+  background-color: #266729;
+  transform: translateY(-2px);
+}
+
+.save-btn:active {
+  transform: scale(0.98);
+}
+
+.player{
+  width:36px;
+  height:36px;
+
+  border-radius:50%;
+
+  background:#2196f3;
+
+  color:white;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  font-size:11px;
+  font-weight:700;
+
+  position:absolute;
+}
+
+.player.goalkeeper{
+  background:#ff9800;
+}
+
+.player.defense{
+  background:#1976d2;
+}
+
+.player.midfield{
+  background:#43a047;
+}
+
+.player.attack{
+  background:#e53935;
+}
+
+
+.custom-select {
+  width: 100%;
+
+  margin-top: 10px;
+  padding: 12px;
+
+  border-radius: 10px;
+
+  background: #2c352d;
+  border: 1px solid #414e42;
+
+  color: #f1f5f1;
+  font-size: 14px;
+
+  cursor: pointer;
+
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  background-image: url("data:image/svg+xml;utf8,<svg fill='%23a3b2a4' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+
+.custom-select:focus {
+  outline: none;
+  border-color: #2f7f33;
+  box-shadow: 0 0 0 2px rgba(47, 127, 51, 0.2);
+}
+.legend-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* bloque por grupo */
+.legend-group {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #2c352d;
+}
+
+/* títulos */
+.legend-title {
+  font-size: 13px;
+  margin-bottom: 8px;
+  opacity: 0.9;
+}
+
+/* items */
+.legend-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.03);
+}
+
+.count {
+  opacity: 0.7;
+  font-weight: bold;
+}
+
+.legend-role {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.legend-item.goalkeeper {
+  background: rgba(255, 152, 0, 0.08);
+}
+
+.legend-item.defense {
+  background: rgba(25, 118, 210, 0.08);
+}
+
+.legend-item.midfield {
+  background: rgba(67, 160, 71, 0.08);
+}
+
+.legend-item.attack {
+  background: rgba(229, 57, 53, 0.08);
+}
+.formation-btn {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.formation-btn.default {
+  border-left: 3px solid #facc15; /* amarillo */
+}
+
+.formation-btn.user {
+  border-left: 3px solid #3b82f6; /* azul */
+}
+
+.badge {
+  font-size: 12px;
+}
+.formation-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.8;
+}
+
+.material-symbols-outlined {
+  font-size: 18px;
+}
+.save-btn.secondary {
+  background: #2c352d;
+  color: #f1f5f1;
+  border: 1px solid #414e42;
+}
+
+.save-btn.secondary:hover {
+  border-color: #3b82f6;
+  color: #3b82f6;
+}
+
+.save-btn.danger {
+  background: #2c352d;
+  color: #f1f5f1;
+  border: 1px solid #414e42;
+}
+
+.save-btn.danger:hover {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.save-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

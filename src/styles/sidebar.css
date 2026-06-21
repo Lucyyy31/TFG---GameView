@@ -1,0 +1,133 @@
+/* =========================
+   SIDEBAR BASE
+========================= */
+.sidebar {
+  width: 260px;
+  height: 100vh;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 99;
+
+  background: linear-gradient(
+    180deg,
+    #1c261d 0%,
+    #151d16 100%
+  );
+
+  border-right: 1px solid rgba(47, 127, 51, 0.15);
+
+  display: flex;
+  flex-direction: column;
+
+  padding: 20px;
+
+  color: #f1f5f1;
+
+  /* ANIMACIÓN CLAVE */
+  transform: translateX(0);
+  transition: transform 0.3s ease;
+  will-change: transform;
+}
+
+/* =========================
+   ESTADOS OPEN / CLOSED
+========================= */
+
+/* abierto */
+.sidebar.open {
+  transform: translateX(0);
+}
+
+/* cerrado */
+.sidebar.closed {
+  transform: translateX(-260px);
+  pointer-events: none;
+}
+
+/* =========================
+   USER SECTION
+========================= */
+.sidebar-user {
+  margin-top: 70px;
+  margin-bottom: 10px;
+  font-style: italic;
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  font-weight: 900;
+  color: rgb(119, 119, 119);
+  font-size: xx-large;
+}
+
+/* =========================
+   NAV
+========================= */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+/* ITEM BASE */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 11px 12px;
+  border-radius: 10px;
+
+  text-decoration: none;
+
+  color: rgba(241, 245, 241, 0.65);
+
+  font-size: 14px;
+  font-weight: 500;
+
+  transition: all 0.2s ease;
+
+  position: relative;
+}
+
+/* ICON */
+.nav-item span {
+  font-size: 18px;
+  opacity: 0.9;
+}
+
+/* HOVER */
+.nav-item:hover {
+  background: rgba(47, 127, 51, 0.08);
+  color: #a2f79b;
+
+  transform: translateX(2px);
+}
+
+/* ACTIVE */
+.nav-item.active {
+  background: rgba(47, 127, 51, 0.12);
+  color: #87da82;
+
+  font-weight: 700;
+
+  border-left: 3px solid #2f7f33;
+  padding-left: 9px;
+}
+
+/* glow activo */
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20%;
+  height: 60%;
+  width: 3px;
+  background: #2f7f33;
+  border-radius: 10px;
+}
+
+/* FOCUS ACCESSIBILITY */
+.nav-item:focus-visible {
+  outline: 2px solid rgba(135, 218, 130, 0.4);
+  outline-offset: 2px;
+}

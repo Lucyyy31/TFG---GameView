@@ -1,0 +1,265 @@
+.profile-root {
+  min-height: 100vh;
+  background: #141e15;
+}
+
+/* MAIN */
+.profile-main {
+  padding: 30px;
+  width: 100%;
+}
+
+/* =========================
+   PROFILE CARD
+========================= */
+.profile-card {
+  position: relative;
+  background: #1c261d;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #2c352d;
+  margin-bottom: 30px;
+}
+
+.profile-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.08;
+  background-image: radial-gradient(circle, #2f7f33 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.profile-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 30px;
+}
+
+/* AVATAR */
+.profile-avatar-wrapper {
+  position: relative;
+}
+
+.profile-avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 3px solid #2c352d;
+  object-fit: cover;
+}
+
+.avatar-edit {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+
+  width: 30px;
+  height: 30px;
+
+  border-radius: 50%;
+  border: none;
+
+  background: #2f7f33;
+  color: white;
+  cursor: pointer;
+}
+
+/* INFO */
+.profile-info h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.profile-info p {
+  margin: 4px 0;
+  color: #a3b2a4;
+}
+
+.badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 8px;
+
+  font-size: 10px;
+  font-weight: 700;
+
+  background: rgba(47, 127, 51, 0.2);
+  color: #2f7f33;
+
+  border-radius: 999px;
+  border: 1px solid rgba(47, 127, 51, 0.3);
+}
+
+/* BUTTON */
+.profile-actions {
+  margin-left: auto;
+}
+
+.btn-primary {
+  background: #2f7f33;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* =========================
+   STATS
+========================= */
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.stat-card {
+  background: #1c261d;
+  border: 1px solid #2c352d;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.stat-card h2 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.stat-card p {
+  color: #a3b2a4;
+  font-size: 12px;
+}
+
+/* =========================
+   FOOTER
+========================= */
+.profile-footer {
+  display: flex;
+  justify-content: center;
+  padding: 30px 0;
+}
+
+.logout-btn {
+  background: transparent;
+  border: 1px solid #ff4d4d;
+  color: #ff4d4d;
+
+  padding: 10px 20px;
+  border-radius: 999px;
+
+  cursor: pointer;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 30, 21, 0.8);
+  backdrop-filter: blur(8px);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  z-index: 999;
+}
+
+.modal {
+  width: 100%;
+  max-width: 420px;
+
+  background: #1c261d;
+  border: 1px solid #2c352d;
+  border-radius: 12px;
+
+  padding: 24px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.modal-header span {
+  color: #2f7f33;
+}
+
+.modal-subtitle {
+  font-size: 12px;
+  color: #a3b2a4;
+  margin-top: 6px;
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.modal-body input {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #2c352d;
+  background: #141e15;
+  color: white;
+}
+
+.modal-info {
+  margin-top: 12px;
+  font-size: 11px;
+  color: #a3b2a4;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.btn-primary {
+  flex: 1;
+  background: #2f7f33;
+  border: none;
+  padding: 10px;
+  border-radius: 8px;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-secondary {
+  flex: 1;
+  background: transparent;
+  border: 1px solid #2c352d;
+  color: #a3b2a4;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  background: #1c261d;
+  border-radius: 14px;
+  padding: 20px;
+  border: 1px solid #2c352d;
+  transition: transform 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  border-color: #2f7f33;
+}

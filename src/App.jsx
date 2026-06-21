@@ -1,0 +1,87 @@
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
+import { useState } from "react";
+
+import Login from "./pantallas/login.jsx";
+import Dashboard from "./pantallas/dashboard.jsx";
+import SubirVideo from "./pantallas/subirVideo.jsx";
+import EditorJugadas from "./pantallas/editorJugadas.jsx";
+import RecuperarPassword from "./pantallas/recuperarPassword.jsx";
+import Registro from "./pantallas/registro.jsx";
+import Perfil from "./pantallas/perfil.jsx";
+import Guia from "./pantallas/guia.jsx";
+import EvaluacionJugada from "./pantallas/evaluacionJugada.jsx";
+import Formaciones from "./pantallas/formaciones.jsx";
+import CrearFormacion from "./pantallas/crearFormacion.jsx";
+import Entrenamientos from "./pantallas/entrenamientos.jsx";
+import BibliotecaEjercicios from "./pantallas/bibliotecaEjercicios.jsx";
+
+import Header from "./componentes/header.jsx";
+import Sidebar from "./componentes/sidebar.jsx";
+
+function AppRoutes() {
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  const location = useLocation();
+
+  const hideLayout = ["/login", "/registro", "/recuperarPassword"].includes(
+    location.pathname,
+  );
+
+  const toggleSidebar = () => {
+    setIsSidebarOpen((prev) => !prev);
+  };
+
+  return (
+    <>
+      {!hideLayout && (
+        <Header toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
+      )}
+
+      <div
+        className={`app-container ${
+          isSidebarOpen ? "sidebar-open" : "sidebar-closed"
+        }`}
+      >
+        {!hideLayout && <Sidebar isOpen={isSidebarOpen} />}
+
+        <div className="app-content">
+          <Routes>
+            <Route path="/" element={<Navigate to="/login" />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/registro" element={<Registro />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/perfil" element={<Perfil />} />
+            <Route path="/subirVideo" element={<SubirVideo />} />
+            <Route path="/editorJugadas" element={<EditorJugadas />} />
+            <Route path="/recuperarPassword" element={<RecuperarPassword />} />
+            <Route path="/guia" element={<Guia />} />
+            <Route path="/evaluacion" element={<EvaluacionJugada />} />
+            <Route path="/formaciones" element={<Formaciones />} />
+            <Route path="/crearFormacion" element={<CrearFormacion />} />
+            <Route path="/entrenamientos" element={<Entrenamientos />} />
+            <Route
+              path="/bibliotecaEjercicios"
+              element={<BibliotecaEjercicios />}
+            />
+          </Routes>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  );
+}
+
+export default App;

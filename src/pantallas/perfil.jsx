@@ -1,0 +1,237 @@
+import "../styles/perfil.css";
+import Header from "../componentes/header";
+import Sidebar from "../componentes/sidebar";
+import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+
+const API_URL = "http://localhost:8000";
+
+export default function Perfil() {
+  const navigate = useNavigate();
+  const [user] = useState(() => {
+    const stored = localStorage.getItem("usuario");
+    return stored ? JSON.parse(stored) : null;
+  });
+
+  const [openModal, setOpenModal] = useState(false);
+  const [userData, setUserData] = useState(null);
+  const [stats, setStats] = useState(null);
+
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [showPass, setShowPass] = useState(false);
+
+  const [modalMsg, setModalMsg] = useState("");
+
+  const handleLogout = () => {
+    localStorage.removeItem("usuario");
+    navigate("/login");
+  };
+
+  // ---------------- LOAD DATA ----------------
+  useEffect(() => {
+    if (!user?.id_usuario) return;
+
+    const load = async () => {
+      try {
+        const u = await fetch(`${API_URL}/user/${user.id_usuario}`);
+        const uData = await u.json();
+
+        const s = await fetch(`${API_URL}/user-stats/${user.id_usuario}`);
+        const sData = await s.json();
+
+        if (uData.success) setUserData(uData.user);
+        setStats(sData);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    load();
+  }, [user?.id_usuario]);
+  // ---------------- FORMAT DATE ----------------
+  const formatDate = (dateStr) => {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString("es-ES");
+  };
+
+  // ---------------- VALIDATIONS ----------------
+  const validations = {
+    length: password.length >= 8,
+    uppercase: /[A-Z]/.test(password),
+    number: /\d/.test(password),
+  };
+
+  const allValid =
+    validations.length && validations.uppercase && validations.number;
+
+  // ---------------- CHANGE PASSWORD ----------------
+  const handleChangePassword = async () => {
+    if (!allValid) {
+      setModalMsg("La contraseña no cumple los requisitos");
+      return;
+    }
+
+    if (password !== repeat) {
+      setModalMsg("Las contraseñas no coinciden");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: userData.email,
+          password,
+        }),
+      });
+
+      const data = await res.json();
+      setModalMsg(data.message);
+    } catch {
+      setModalMsg("Error de conexión");
+    }
+  };
+
+  return (
+    <>
+      <div className="profile-root">
+        <Header />
+
+        <div className="layout">
+          <Sidebar />
+
+          <main className="profile-main">
+            {/* PROFILE CARD */}
+            <section className="profile-card">
+              <div className="profile-bg" />
+
+              <div className="profile-content">
+                {/* AVATAR */}
+                <div className="profile-avatar-wrapper">
+                  <img
+                    className="profile-avatar"
+                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvXPmEWonCn__yvrfFKF3OTEhBQs7WsLohTODm8pCO0VCKjZfTqRSorZhZB6W2mv2soU-ZlnGK7508QfbiT_vResMlyncgtnOZCwemKUQuMeueL4ZxphFrk_1GAhfseIHW67mvyVBjRCyTMR5sz92Se4dYPA_YM68TU2zPBCsWxfcfd-MhGUi8UM7oX8I40d9boM6TmxHe5yY5mJ0rvlqi4PwBqddjYH5sDV0rHWHWOB15TIlkAWCFWt4ulpLxVLA4y6shIAr9b"
+                    alt="profile"
+                  />
+
+                  <button className="avatar-edit">✎</button>
+                </div>
+
+                {/* INFO */}
+                <div className="profile-info">
+                  <h1>{userData?.nombre}</h1>
+                  <p>{userData?.email}</p>
+                  <span className="badge">
+                    {userData?.fecha_creacion &&
+                      formatDate(userData.fecha_creacion)}
+                  </span>
+                </div>
+
+                {/* ACTIONS */}
+                <div className="profile-actions">
+                  <button
+                    className="btn-primary"
+                    onClick={() => setOpenModal(true)}
+                  >
+                    Cambiar contraseña
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* STATS */}
+            <section className="profile-stats">
+              <div className="stat-card">
+                <h2>{stats?.total_formaciones || 0}</h2>
+                <p>Formaciones creadas</p>
+              </div>
+
+              <div className="stat-card">
+                <h2>{stats?.top_tipo || "-"}</h2>
+                <p>Tipo más usado</p>
+              </div>
+
+              <div className="stat-card">
+                <h2>{userData?.rol}</h2>
+                <p>Rol del usuario</p>
+              </div>
+
+              <div className="stat-card">
+                <h2>Activo</h2>
+                <p>Estado de cuenta</p>
+              </div>
+            </section>
+
+            {/* LOGOUT */}
+            <section className="profile-footer">
+              <button className="logout-btn" onClick={handleLogout}>
+                Cerrar sesión
+              </button>
+            </section>
+          </main>
+        </div>
+      </div>
+
+      {/* ================= MODAL ================= */}
+      {openModal && (
+        <div className="modal-overlay" onClick={() => setOpenModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            {/* HEADER */}
+            <div className="modal-header">
+              <span className="material-symbols-outlined">lock_reset</span>
+              <h2>Cambiar Contraseña</h2>
+            </div>
+
+            <p className="modal-subtitle">
+              Introduce tu nueva clave de acceso.
+            </p>
+
+            {/* FORM */}
+            <div className="modal-body">
+              <input
+                type={showPass ? "text" : "password"}
+                placeholder="Nueva contraseña"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+
+              <input
+                type={showPass ? "text" : "password"}
+                placeholder="Repetir contraseña"
+                value={repeat}
+                onChange={(e) => setRepeat(e.target.value)}
+              />
+              <button onClick={() => setShowPass(!showPass)}>
+                {showPass ? "Ocultar" : "Mostrar"}
+              </button>
+            </div>
+
+            {/* REGLAS */}
+            <div className="modal-info">
+              <p style={{ color: validations.length ? "green" : "red" }}>
+                Mínimo 8 caracteres
+              </p>
+              <p style={{ color: validations.uppercase ? "green" : "red" }}>
+                Una mayúscula
+              </p>
+              <p style={{ color: validations.number ? "green" : "red" }}>
+                Un número
+              </p>
+            </div>
+
+            {/* MENSAJE */}
+            {modalMsg && <p>{modalMsg}</p>}
+
+            <div className="modal-actions">
+              <button onClick={() => setOpenModal(false)}>Cancelar</button>
+
+              <button onClick={handleChangePassword}>Confirmar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
