@@ -598,7 +598,7 @@ export default function Entrenamientos() {
             >
               <span className="material-symbols-outlined">line_weight</span>+
             </button>
-
+            <p>HOla</p>
             <button
               className="tool-btn"
               onClick={() =>
