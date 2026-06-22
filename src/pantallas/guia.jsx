@@ -11,78 +11,102 @@ export default function Guia() {
         <Sidebar />
 
         <main className="guia-main">
-          {/* HEADER SECTION */}
-          <header className="guia-header">
-            <div className="badge">Manual de Operaciones Tácticas</div>
-            <h1>Guía de Usuario</h1>
-            <p>
-              Domina el ecosistema GameView. Desde el análisis cinemático hasta
-              el diseño de sesiones de entrenamiento.
-            </p>
-          </header>
+          {/* HERO */}
+          <section className="hero-visual">
+            <div className="hero-text">
+              <span className="badge">GAMEVIEW FOOTBALL</span>
 
-          {/* GRID */}
-          <div className="guia-grid">
-            {/* BIG CARD */}
-            <section className="card big">
-              <div className="card-image">
-                <img
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuAM86zvkQcHWj7WK6O46VoJEC5tbCQCXP-LQIpbpEmYc5ZfnwRciKEELkX12f192O8Jxbi7PoayxJHqHe6JUBj4663F1xH38uu_0UEFC-5-bDOgKz1oF1-SXS9atSofhVARvVeIFIwM5y6D4HIJvFJ57m6xI0UZ9nFBnN87xqqgOZPk7D5RS_z9Ff0HMDpXm0VR3A9f5dMdhIf0OqEIKb1eP9qLkzWcDUHUhR1Xwmkto95VQHv1OCqlnpMUtCiUpquc7ooAXLh3-zaM"
-                  alt=""
-                />
-              </div>
-              <div className="card-body">
-                <h2>Dashboard & Métricas</h2>
-                <p>
-                  Visualiza el rendimiento en tiempo real con más de 200 KPIs
-                  por partido.
-                </p>
+              <h1>Plataforma de análisis táctico</h1>
 
-                <div className="stats-mini">
-                  <div>xG</div>
-                  <div>PPDA</div>
-                  <div>85%</div>
-                  <div>12km</div>
-                </div>
-              </div>
-            </section>
+              <p>
+                Sistema de visión por computador para analizar jugadas de EA
+                Sports FC 24, reconstruir el juego en 2D y optimizar decisiones
+                tácticas.
+              </p>
 
-            {/* SIDE COLUMN */}
-            <div className="side-col">
-              <div className="card upload">
-                <h3>Carga de Vídeo</h3>
-                <p>Subida 4K con IA de eventos automáticos.</p>
-              </div>
-
-              <div className="card tactical">
-                <h3>Tactical Player</h3>
-                <p>Análisis táctico sobre vídeo en tiempo real.</p>
+              <div className="hero-tags">
+                <span>YOLOv8</span>
+                <span>DeepSORT</span>
+                <span>Tracking IA</span>
+                <span>2D Tactical Engine</span>
               </div>
             </div>
 
-            {/* SMALL CARDS */}
-            <section className="card">
-              <h3>Pizarra Táctica</h3>
-              <p>Diseña sistemas de juego en 2D.</p>
-            </section>
+            <div className="hero-image">
+              <img
+                src="https://images.unsplash.com/photo-1522778119026-d647f0596c20"
+                alt="tactical football analysis"
+              />
+            </div>
+          </section>
 
-            <section className="card">
-              <h3>Redes de Pase</h3>
-              <p>Analiza conexiones reales del equipo.</p>
-            </section>
+          {/* GRID */}
+          <section className="grid-visual">
+            <Card
+              img="https://images.unsplash.com/photo-1508098682722-e99c43a406b2"
+              title="Análisis de vídeo IA"
+              text="Tracking automático de jugadores y balón en tiempo real."
+            />
 
-            <section className="card">
-              <h3>Diseñador de Entrenos</h3>
-              <p>Crea sesiones completas profesionales.</p>
-            </section>
-          </div>
+            <Card
+              img="https://upload.wikimedia.org/wikipedia/commons/6/6e/Football_pitch_metric.svg"
+              title="Visualización 2D"
+              text="Reconstrucción táctica del campo con posiciones reales."
+            />
 
-          {/* FOOTER */}
-          <footer className="guia-footer">
-            <span>EMERALD PITCH</span>
-            <small>v4.2.0 Tactical Suite</small>
-          </footer>
+            <Card
+              img="https://images.unsplash.com/photo-1521412644187-c49fa049e84d"
+              title="Edición táctica"
+              text="Diseña jugadas y modifica posicionamientos manualmente."
+            />
+
+            <Card
+              img="https://upload.wikimedia.org/wikipedia/commons/3/3f/Soccer_Field_Formation_4-3-3.svg"
+              title="Recomendación de formaciones"
+              text="4-3-3, 4-4-2, 3-5-2 según contexto táctico."
+            />
+
+            <Card
+              img="https://images.unsplash.com/photo-1551958219-acbc608c6377"
+              title="Evaluación IA"
+              text="Clasificación automática ofensiva / defensiva."
+            />
+
+            <Card
+              img="https://images.unsplash.com/photo-1522778119026-d647f0596c20"
+              title="Exportación de resultados"
+              text="PDF táctico, imágenes 2D y vídeo de jugadas."
+            />
+          </section>
+
+          {/* FINAL */}
+          <section className="final-banner">
+            <div>
+              <h2>Entrenamiento táctico inteligente</h2>
+              <p>
+                Simulación de ejercicios con feedback automático, evaluación de
+                decisiones y análisis de rendimiento.
+              </p>
+            </div>
+
+            <img
+              src="https://images.unsplash.com/photo-1505666287802-931dc83948e9"
+              alt="football training"
+            />
+          </section>
         </main>
+      </div>
+    </div>
+  );
+}
+
+function Card({ img, title, text }) {
+  return (
+    <div className="visual-card">
+      <img src={img} alt={title} />
+      <div className="card-overlay">
+        <h3>{title}</h3>
+        <p>{text}</p>
       </div>
     </div>
   );

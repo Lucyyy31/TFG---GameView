@@ -619,3 +619,36 @@ def create_ejercicio(data: EjercicioCreate):
         "success": True,
         "id_ejercicio": id_ejercicio
     }
+
+@app.get("/user-exercise-stats/{id_usuario}")
+def get_user_exercise_stats(id_usuario: int):
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    # total ejercicios
+    cursor.execute("""
+        SELECT COUNT(*) as total
+        FROM ejercicios_entrenamiento
+        WHERE id_usuario = %s
+    """, (id_usuario,))
+    total = cursor.fetchone()["total"]
+
+    # tipo más usado (si tienes columna tipo)
+    cursor.execute("""
+        SELECT tipo, COUNT(*) as c
+        FROM ejercicios_entrenamiento
+        WHERE id_usuario = %s
+        GROUP BY tipo
+        ORDER BY c DESC
+        LIMIT 1
+    """, (id_usuario,))
+    top = cursor.fetchone()
+
+    cursor.close()
+    conn.close()
+
+    return {
+        "total_ejercicios": total,
+        "top_tipo": top["tipo"] if top else None
+    }

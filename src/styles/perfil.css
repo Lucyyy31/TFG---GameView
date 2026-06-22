@@ -263,3 +263,13 @@
   transform: translateY(-4px);
   border-color: #2f7f33;
 }
+
+.profile-stats-section {
+  margin-bottom: 30px;
+}
+
+.profile-stats-section h2 {
+  color: #fff;
+  margin-bottom: 12px;
+  font-size: 18px;
+}

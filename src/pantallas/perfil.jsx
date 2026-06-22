@@ -12,6 +12,7 @@ export default function Perfil() {
     const stored = localStorage.getItem("usuario");
     return stored ? JSON.parse(stored) : null;
   });
+  const [exerciseStats, setExerciseStats] = useState(null);
 
   const [openModal, setOpenModal] = useState(false);
   const [userData, setUserData] = useState(null);
@@ -45,6 +46,12 @@ export default function Perfil() {
       } catch (err) {
         console.error(err);
       }
+      const e = await fetch(
+        `${API_URL}/user-exercise-stats/${user.id_usuario}`,
+      );
+      const eData = await e.json();
+
+      setExerciseStats(eData);
     };
 
     load();
@@ -142,25 +149,33 @@ export default function Perfil() {
             </section>
 
             {/* STATS */}
-            <section className="profile-stats">
-              <div className="stat-card">
-                <h2>{stats?.total_formaciones || 0}</h2>
-                <p>Formaciones creadas</p>
-              </div>
+            <section className="profile-stats-section">
+              <h2>Formaciones</h2>
+              <div className="profile-stats">
+                <div className="stat-card">
+                  <h2>{stats?.total_formaciones || 0}</h2>
+                  <p>Formaciones creadas</p>
+                </div>
 
-              <div className="stat-card">
-                <h2>{stats?.top_tipo || "-"}</h2>
-                <p>Tipo más usado</p>
+                <div className="stat-card">
+                  <h2>{stats?.top_tipo || "-"}</h2>
+                  <p>Tipo más usado</p>
+                </div>
               </div>
+            </section>
 
-              <div className="stat-card">
-                <h2>{userData?.rol}</h2>
-                <p>Rol del usuario</p>
-              </div>
+            <section className="profile-stats-section">
+              <h2>Ejercicios</h2>
+              <div className="profile-stats">
+                <div className="stat-card">
+                  <h2>{exerciseStats?.total_ejercicios || 0}</h2>
+                  <p>Ejercicios creados</p>
+                </div>
 
-              <div className="stat-card">
-                <h2>Activo</h2>
-                <p>Estado de cuenta</p>
+                <div className="stat-card">
+                  <h2>{exerciseStats?.top_tipo || "-"}</h2>
+                  <p>Tipo más usado</p>
+                </div>
               </div>
             </section>
 

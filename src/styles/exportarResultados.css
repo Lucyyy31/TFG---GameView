@@ -58,10 +58,13 @@
   background: #1a241b;
   border-radius: 14px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 20px;
+  overflow: hidden; 
 }
+
+
 
 .preview-placeholder {
   opacity: .6;
@@ -75,25 +78,31 @@
 }
 .pdf-preview {
   width: 100%;
-  max-width: 700px;
-  background: white;
-  color: #222;
+  max-width: 620px;
+  background: linear-gradient(180deg, #072f07, #3a493a);
+  color: #1a1a1a;
   border-radius: 18px;
-  padding: 22px;
-  box-shadow: 0 20px 50px rgba(0,0,0,.35);
-  overflow-y: auto;
+  padding: 28px;
+  box-shadow: 0 25px 60px rgba(0,0,0,.35);
+  font-family: system-ui;
+  max-height: 100%;
+  overflow: auto;
 }
 
 .pdf-cover {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 18px;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 22px;
+  border-bottom: 2px solid #e8e8e8;
+  padding-bottom: 14px;
 }
 
 .pdf-cover h2 {
   margin: 0;
   color: #1e7a2d;
+  font-size: 20px;
+  letter-spacing: .3px;
 }
 
 .pdf-badge {
@@ -113,23 +122,25 @@
 }
 
 .pdf-info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .info-card {
-  background: #f7f8f9;
-  border-radius: 12px;
-  padding: 12px;
+  background: #18421a;
+  border-left: 4px solid #2f7f33;
+  border-radius: 10px;
+  padding: 12px 14px;
 }
 
 .info-card h4 {
-  margin: 0 0 8px;
-  color: #1e7a2d;
-  font-size: 14px;
+  margin: 0 0 6px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: white;
 }
-
 .info-card p {
   margin: 0;
   font-size: 13px;
@@ -138,17 +149,16 @@
 
 .materials-preview {
   margin-top: 18px;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .materials-preview div {
-  background: #f1f4f1;
-  padding: 10px;
-  border-radius: 10px;
-  text-align: center;
-  font-weight: 600;
+  background: #eaf3ea;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 13px;
 }
 /* FILENAME */
 .filename-box {
@@ -177,22 +187,50 @@
 
 /* GLASS CARDS */
 .glass-card {
-  background: rgba(28, 38, 29, 0.8);
-  backdrop-filter: blur(10px);
-  border-radius: 16px;
-  padding: 16px;
-  border: 1px solid rgba(47,127,51,.25);
+  background: rgba(28, 38, 29, 0.75);
+  backdrop-filter: blur(18px);
+  border-radius: 20px;
+  padding: 20px;
+  border: 1px solid rgba(47,127,51,.35);
+  box-shadow: 0 12px 35px rgba(0,0,0,.25);
+  transition: all .25s ease;
+  position: relative;
+  overflow: hidden;
+}
+.glass-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, #2f7f33, #3fbf4a, #87da82);
+}
+
+.glass-card:hover {
+  transform: translateY(-2px);
 }
 
 .glass-card h3 {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   color: #87da82;
+  font-size: 14px;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+}
+.glass-card .row {
+  margin-top: 14px;
+  gap: 12px;
 }
 
 /* SEGMENTED CONTROL */
 .segmented {
   display: flex;
-  gap: 8px;
+  gap: 10px;
+  padding: 6px;
+  background: #111a12;
+  border-radius: 14px;
+  border: 1px solid rgba(47,127,51,.25);
 }
 
 .segmented button {
@@ -200,27 +238,38 @@
   padding: 10px;
   border-radius: 10px;
   border: none;
-  background: #1a241b;
+  background: transparent;
   color: white;
   cursor: pointer;
+  transition: .2s;
 }
 
 .segmented button.active {
-  background: #2f7f33;
+  background: linear-gradient(135deg, #2f7f33, #3fbf4a);
+  box-shadow: 0 5px 15px rgba(47,127,51,.25);
 }
 
 /* TOGGLES */
 .toggle-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 14px;
 }
 
 .toggle-item {
   display: flex;
-  gap: 10px;
   align-items: center;
-  opacity: .9;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #111a12;
+  border: 1px solid rgba(47,127,51,.2);
+  transition: .2s ease;
+}
+
+.toggle-item:hover {
+  background: #162017;
+  transform: translateY(-1px);
 }
 
 /* ROWS */
@@ -274,6 +323,8 @@
   overflow: hidden;
   border: 1px solid rgba(47,127,51,.25);
   box-shadow: 0 15px 35px rgba(0,0,0,.35);
+  max-height: 100%;
+  
 }
 
 .image-preview-header {
@@ -304,8 +355,9 @@
 
 .image-preview-img {
   width: 100%;
-  display: block;
-  background: white;
+  height: auto;
+  object-fit: contain;
+  flex: 1;
 }
 
 .image-preview-footer {

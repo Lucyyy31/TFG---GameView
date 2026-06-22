@@ -4,9 +4,38 @@ import Sidebar from "../componentes/sidebar";
 import { useLocation } from "react-router-dom";
 import { useState } from "react";
 import jsPDF from "jspdf";
+function getRoleName(role) {
+  const names = {
+    GK: "Portero",
 
+    CB: "Defensa Central",
+    LB: "Lateral Izquierdo",
+    RB: "Lateral Derecho",
+    LWB: "Carrilero Izquierdo",
+    RWB: "Carrilero Derecho",
+
+    CDM: "Medio Defensivo",
+    CM: "Centrocampista",
+    LM: "Interior Izquierdo",
+    RM: "Interior Derecho",
+    CAM: "Media Punta",
+
+    LW: "Extremo Izquierdo",
+    RW: "Extremo Derecho",
+    CF: "Segundo Delantero",
+    ST: "Delantero Centro",
+  };
+
+  return names[role] || role;
+}
 export default function ExportarResultados() {
   const location = useLocation();
+  const roleCategories = {
+    PORTERO: ["GK"],
+    DEFENSA: ["CB", "LB", "RB", "LWB", "RWB"],
+    MEDIOCAMPO: ["CDM", "CM", "LM", "RM", "CAM"],
+    ATAQUE: ["LW", "RW", "CF", "ST"],
+  };
 
   const {
     ejercicio = {},
@@ -42,45 +71,61 @@ export default function ExportarResultados() {
       format: "a4",
     });
 
-    const margin = 10;
-    let y = 15;
+    const margin = 15;
+    let y = 20;
 
-    // TITULO
-    doc.setFontSize(18);
-    doc.text(ejercicio?.titulo || "Ejercicio", margin, y);
-    y += 10;
+    const addTitle = (text) => {
+      doc.setFontSize(18);
+      doc.setTextColor(30, 122, 45);
+      doc.text(text, margin, y);
+      y += 10;
+    };
 
-    // DESCRIPCIÓN
-    doc.setFontSize(11);
+    const addSectionTitle = (text) => {
+      doc.setFontSize(12);
+      doc.setTextColor(30, 122, 45);
+      doc.text(text, margin, y);
+      y += 6;
+    };
 
+    const addText = (text) => {
+      doc.setFontSize(11);
+      doc.setTextColor(40, 40, 40);
+
+      const lines = doc.splitTextToSize(text || "-", 170);
+      doc.text(lines, margin, y);
+      y += lines.length * 5 + 4;
+    };
+
+    // ===== TITLE =====
+    addTitle(`EJERCICIO: ${ejercicio?.titulo || ""}`);
+
+    // ===== SECTIONS =====
     if (pdfOptions.descripcion) {
-      doc.text(`Descripción: ${ejercicio?.descripcion || ""}`, margin, y);
-      y += 7;
+      addSectionTitle("Descripción");
+      addText(ejercicio?.descripcion);
     }
 
     if (pdfOptions.objetivos) {
-      doc.text(`Objetivos: ${ejercicio?.objetivos || ""}`, margin, y);
-      y += 7;
+      addSectionTitle("Objetivos");
+      addText(ejercicio?.objetivos);
     }
 
     if (pdfOptions.beneficios) {
-      doc.text(`Beneficios: ${ejercicio?.beneficios || ""}`, margin, y);
-      y += 7;
+      addSectionTitle("Beneficios");
+      addText(ejercicio?.beneficios);
     }
 
     if (pdfOptions.duracion) {
-      doc.text(`Duración: ${ejercicio?.duracion} min`, margin, y);
-      y += 7;
+      addSectionTitle("Duración");
+      addText(`${ejercicio?.duracion} min`);
     }
 
-    // 👇 JUGADORES (NUEVO)
-    doc.text(
-      `Jugadores: ${elements.filter((e) => e.type === "player").length}`,
-      margin,
-      y,
-    );
-    y += 7;
+    // ===== JUGADORES =====
+    addSectionTitle("Jugadores");
+    addText(`Total: ${elements.filter((e) => e.type === "player").length}`);
 
+    // ===== ROLES =====
     const roles = elements
       .filter((e) => e.type === "player")
       .reduce((acc, p) => {
@@ -88,30 +133,40 @@ export default function ExportarResultados() {
         return acc;
       }, {});
 
-    doc.text("Roles:", margin, y);
-    y += 6;
+    addSectionTitle("Roles del ejercicio");
 
-    Object.entries(roles).forEach(([role, count]) => {
-      doc.text(`- ${role}: ${count}`, margin + 5, y);
-      y += 6;
+    Object.entries(roleCategories).forEach(([category, roleList]) => {
+      const filtered = roleList
+        .filter((r) => roles[r])
+        .map((r) => ({
+          short: r,
+          name: getRoleName(r),
+          count: roles[r],
+        }));
+
+      if (filtered.length === 0) return;
+
+      addText(`${category}`);
+
+      filtered.forEach(({ short, name, count }) => {
+        addText(`- ${name} (${short}): ${count}`);
+      });
     });
 
-    // 👇 IMAGEN DEL CAMPO (CLAVE)
-    const imgData = pitchImage;
+    // ===== IMAGEN =====
+    if (pitchImage) {
+      addSectionTitle("Imagen del ejercicio");
 
-    const img = new Image();
+      const img = new Image();
+      img.src = pitchImage;
 
-    img.src = imgData;
+      await new Promise((resolve) => (img.onload = resolve));
 
-    await new Promise((resolve) => {
-      img.onload = resolve;
-    });
+      const imgWidth = 170;
+      const imgHeight = (img.height * imgWidth) / img.width;
 
-    const imgWidth = 180;
-    const imgHeight = (img.height * imgWidth) / img.width;
-
-    doc.addPage();
-    doc.addImage(imgData, "PNG", 10, 10, imgWidth, imgHeight);
+      doc.addImage(pitchImage, "PNG", margin, y, imgWidth, imgHeight);
+    }
 
     doc.save(`${settings.filename}.pdf`);
   };
