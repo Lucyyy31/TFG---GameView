@@ -4,6 +4,7 @@ import Sidebar from "../componentes/sidebar";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useRef } from "react";
+import html2canvas from "html2canvas";
 
 const useDrag = (onMove) => {
   const startDrag = (e, id) => {
@@ -117,6 +118,15 @@ export default function Entrenamientos() {
       icon: "fence",
     },
   ];
+
+  const [exerciseData, setExerciseData] = useState({
+    titulo: "",
+    tipo: "Rondo",
+    descripcion: "",
+    objetivos: "",
+    beneficios: "",
+    duracion: "",
+  });
 
   const addPlayer = (role) => {
     setElements((prev) => [
@@ -521,6 +531,124 @@ export default function Entrenamientos() {
     setSelectedLine(null);
   };
 
+  const buildExportPayload = async () => {
+    const canvas = await html2canvas(pitchRef.current, {
+      scale: 2,
+    });
+
+    return {
+      ejercicio: exerciseData,
+      elements,
+      lines,
+      exerciseMaterials,
+      pitchImage: canvas.toDataURL("image/png"),
+      createdAt: new Date().toISOString(),
+    };
+  };
+
+  const handleStrokeUp = () => {
+    setStrokeWidth((prev) => Math.min(MAX_STROKE, prev + 0.25));
+    setTool(TOOLS.MASGROSOR);
+  };
+  const handleStrokeDown = () => {
+    setStrokeWidth((prev) => Math.min(MIN_STROKE, prev - 0.25));
+    setTool(TOOLS.MENOSGROSOR);
+  };
+
+  const pitchRef = useRef(null);
+
+  const validateExercise = () => {
+    const missing =
+      !exerciseData.titulo.trim() ||
+      !exerciseData.descripcion.trim() ||
+      !exerciseData.objetivos.trim() ||
+      !exerciseData.beneficios.trim() ||
+      !exerciseData.tipo.trim() ||
+      !exerciseData.duracion;
+
+    if (missing) {
+      setPopupMessage(
+        "Rellena todos los campos del ejercicio antes de guardar.",
+      );
+      setSaveSuccess(false);
+      setPopupOpen(true);
+    }
+
+    if (elements.filter((e) => e.type === "player").length === 0) {
+      setPopupMessage("Debes añadir al menos un jugador");
+      setSaveSuccess(false);
+      setPopupOpen(true);
+    }
+
+    return null;
+  };
+
+  const [popupOpen, setPopupOpen] = useState(false);
+  const [popupMessage, setPopupMessage] = useState("");
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  const saveExercise = async () => {
+    const error = validateExercise();
+
+    if (error) {
+      setPopupMessage(error);
+      setSaveSuccess(false);
+      setPopupOpen(true);
+      return;
+    }
+
+    // 3. CONSTRUIR PAYLOAD
+    const payload = {
+      nombre: exerciseData.titulo,
+      descripcion: exerciseData.descripcion,
+      objetivos: exerciseData.objetivos,
+      beneficios: exerciseData.beneficios,
+      tipo: exerciseData.tipo,
+      duracion_min: Number(exerciseData.duracion),
+      id_usuario: localStorage.getItem("id_usuario"),
+
+      jugadores: elements
+        .filter((el) => el.type === "player")
+        .map((el) => ({
+          rol: el.subType,
+          equipo: el.team,
+          x_inicial: el.x,
+          y_inicial: el.y,
+        })),
+
+      materiales: Object.entries(exerciseMaterials).map(([key, value]) => ({
+        nombre_material: key,
+        cantidad: value,
+      })),
+    };
+
+    // 4. PETICIÓN
+    try {
+      const res = await fetch("http://localhost:8000/ejercicios", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        setPopupMessage("Ejercicio guardado correctamente");
+        setSaveSuccess(true);
+        setPopupOpen(true);
+      } else {
+        setPopupMessage("Error al guardar el ejercicio");
+        setSaveSuccess(false);
+        setPopupOpen(true);
+      }
+    } catch (err) {
+      console.error(err);
+      setPopupMessage("Error de servidor");
+      setSaveSuccess(false);
+      setPopupOpen(true);
+    }
+  };
+
   return (
     <>
       <Header />
@@ -590,22 +718,16 @@ export default function Entrenamientos() {
             </button>
             <button
               className="tool-btn"
-              onClick={() =>
-                setStrokeWidth((prev) => Math.min(MAX_STROKE, prev + 0.25))
-              }
               title="MASGROSOR"
-              onClick={() => changeTool(TOOLS.MASGROSOR)}
+              onClick={handleStrokeUp}
             >
               <span className="material-symbols-outlined">line_weight</span>+
             </button>
 
             <button
               className="tool-btn"
-              onClick={() =>
-                setStrokeWidth((prev) => Math.max(MIN_STROKE, prev - 0.25))
-              }
               title="MENOSGROSOR"
-              onClick={() => changeTool(TOOLS.MENOSGROSOR)}
+              onClick={handleStrokeDown}
             >
               <span className="material-symbols-outlined">line_weight</span>-
             </button>
@@ -692,6 +814,7 @@ export default function Entrenamientos() {
           <div className="left">
             <div
               className="pitch"
+              ref={pitchRef}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
@@ -831,12 +954,29 @@ export default function Entrenamientos() {
               <div className="form-grid">
                 <div className="form-field">
                   <label>Título del ejercicio</label>
-                  <input placeholder="Ej: Rondo 4v2" />
+                  <input
+                    placeholder="Ej: Rondo 4v2"
+                    value={exerciseData.titulo}
+                    onChange={(e) =>
+                      setExerciseData((prev) => ({
+                        ...prev,
+                        titulo: e.target.value,
+                      }))
+                    }
+                  />
                 </div>
 
                 <div className="form-field">
                   <label>Tipo</label>
-                  <select>
+                  <select
+                    value={exerciseData.tipo}
+                    onChange={(e) =>
+                      setExerciseData((prev) => ({
+                        ...prev,
+                        tipo: e.target.value,
+                      }))
+                    }
+                  >
                     <option>Rondo</option>
                     <option>Finalización</option>
                     <option>Transiciones</option>
@@ -845,22 +985,58 @@ export default function Entrenamientos() {
 
                 <div className="form-field full">
                   <label>Descripción</label>
-                  <textarea placeholder="Explica el ejercicio..." />
+                  <textarea
+                    placeholder="Explica el ejercicio..."
+                    value={exerciseData.descripcion}
+                    onChange={(e) =>
+                      setExerciseData((prev) => ({
+                        ...prev,
+                        descripcion: e.target.value,
+                      }))
+                    }
+                  />
                 </div>
 
                 <div className="form-field">
                   <label>Objetivos</label>
-                  <input placeholder="Objetivos..." />
+                  <input
+                    placeholder="Objetivos..."
+                    value={exerciseData.objetivos}
+                    onChange={(e) =>
+                      setExerciseData((prev) => ({
+                        ...prev,
+                        objetivos: e.target.value,
+                      }))
+                    }
+                  />
                 </div>
 
                 <div className="form-field">
                   <label>Beneficios</label>
-                  <input placeholder="Beneficios..." />
+                  <input
+                    placeholder="Beneficios..."
+                    value={exerciseData.beneficios}
+                    onChange={(e) =>
+                      setExerciseData((prev) => ({
+                        ...prev,
+                        beneficios: e.target.value,
+                      }))
+                    }
+                  />
                 </div>
 
                 <div className="form-field">
                   <label>Duración (min)</label>
-                  <input type="number" />
+                  <input
+                    type="number"
+                    value={exerciseData.duracion}
+                    onChange={(e) =>
+                      setExerciseData((prev) => ({
+                        ...prev,
+                        duracion: e.target.value,
+                      }))
+                    }
+                  />
                 </div>
 
                 <div className="form-field">
@@ -890,12 +1066,22 @@ export default function Entrenamientos() {
                 </div>
               </div>
             </div>
-            <button className="btn-primary save-exercise-btn">
+            <button
+              className="btn-primary save-exercise-btn"
+              onClick={saveExercise}
+            >
               Guardar ejercicio
             </button>
-            <button className="save-btn secondary">Editar ejercicio</button>
-
-            <button className="save-btn danger">Eliminar ejercicio</button>
+            <button
+              className="save-btn secondary"
+              onClick={async () =>
+                navigate("/exportarResultados", {
+                  state: await buildExportPayload(),
+                })
+              }
+            >
+              Exportar ejercicio
+            </button>
           </div>
 
           {/* RIGHT */}
@@ -980,6 +1166,27 @@ export default function Entrenamientos() {
           </div>
         </div>
       </div>
+      {popupOpen && (
+        <div className="popup-overlay">
+          <div className="popup">
+            <h3>Información</h3>
+
+            <p>{popupMessage}</p>
+
+            <button
+              onClick={() => {
+                setPopupOpen(false);
+
+                if (saveSuccess) {
+                  // opcional: reset o navegación
+                }
+              }}
+            >
+              Aceptar
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

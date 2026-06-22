@@ -63,6 +63,29 @@ class PasswordReset(BaseModel):
     email: EmailStr
     password: str
 
+class JugadorEjercicio(BaseModel):
+    rol: str
+    equipo: str
+    x_inicial: float
+    y_inicial: float
+
+
+class MaterialEjercicio(BaseModel):
+    nombre_material: str
+    cantidad: int
+
+
+class EjercicioCreate(BaseModel):
+    nombre: str
+    descripcion: str
+    objetivos: str
+    beneficios: str
+    tipo: str
+    duracion_min: int
+    id_usuario: int
+
+    jugadores: List[JugadorEjercicio]
+    materiales: List[MaterialEjercicio]
 # -----------------------------
 # REGISTRO
 # -----------------------------
@@ -534,4 +557,65 @@ def get_user_stats(id_usuario: int):
     return {
         "total_formaciones": total,
         "top_tipo": top["tipo_base"] if top else None
+    }
+
+# -----------------------------
+# GUARDAR EJERCICIO
+# -----------------------------
+@app.post("/ejercicios")
+def create_ejercicio(data: EjercicioCreate):
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    # 1. INSERT ejercicio principal
+    cursor.execute("""
+        INSERT INTO ejercicios_entrenamiento
+        (id_usuario, nombre, descripcion, objetivos, beneficios, tipo, duracion_min, creado_en)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,NOW())
+    """, (
+        data.id_usuario,
+        data.nombre,
+        data.descripcion,
+        data.objetivos,
+        data.beneficios,
+        data.tipo,
+        data.duracion_min
+    ))
+
+    id_ejercicio = cursor.lastrowid
+
+    # 2. INSERT jugadores
+    for j in data.jugadores:
+        cursor.execute("""
+            INSERT INTO jugadores_ejercicios
+            (id_ejercicio, rol, equipo, x_inicial, y_inicial)
+            VALUES (%s,%s,%s,%s,%s)
+        """, (
+            id_ejercicio,
+            j.rol,
+            j.equipo,
+            j.x_inicial,
+            j.y_inicial
+        ))
+
+    # 3. INSERT materiales
+    for m in data.materiales:
+        cursor.execute("""
+            INSERT INTO materiales_ejercicios
+            (id_ejercicio, nombre_material, cantidad)
+            VALUES (%s,%s,%s)
+        """, (
+            id_ejercicio,
+            m.nombre_material,
+            m.cantidad
+        ))
+
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+    return {
+        "success": True,
+        "id_ejercicio": id_ejercicio
     }

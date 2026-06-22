@@ -20,6 +20,7 @@ import Formaciones from "./pantallas/formaciones.jsx";
 import CrearFormacion from "./pantallas/crearFormacion.jsx";
 import Entrenamientos from "./pantallas/entrenamientos.jsx";
 import BibliotecaEjercicios from "./pantallas/bibliotecaEjercicios.jsx";
+import ExportarResultados from "./pantallas/exportarResultados.jsx";
 
 import Header from "./componentes/header.jsx";
 import Sidebar from "./componentes/sidebar.jsx";
@@ -68,6 +69,10 @@ function AppRoutes() {
             <Route
               path="/bibliotecaEjercicios"
               element={<BibliotecaEjercicios />}
+            />
+            <Route
+              path="/exportarResultados"
+              element={<ExportarResultados />}
             />
           </Routes>
         </div>
