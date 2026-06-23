@@ -236,3 +236,18 @@
 .password-rules li {
   margin-bottom: 4px;
 }
+
+/* ERRORES */
+
+.input-error {
+  border: 1px solid #ff4d4f !important;
+  box-shadow: 0 0 0 2px rgba(255, 77, 79, 0.15);
+}
+
+.field-error {
+  display: block;
+  margin-top: 6px;
+  color: #ff6b6b;
+  font-size: 12px;
+  font-weight: 500;
+}

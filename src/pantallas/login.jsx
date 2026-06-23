@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import "../styles/login.css";
 import logo from "../imagenes/logoTFG-sinFondo.png";
 import { useState } from "react";
+import Popup from "../componentes/Popup";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -19,9 +20,43 @@ export default function Login() {
     message: "",
   });
 
+  const [errors, setErrors] = useState({
+    email: "",
+    password: "",
+  });
+  const validateForm = () => {
+    const newErrors = {
+      email: "",
+      password: "",
+    };
+
+    let isValid = true;
+
+    // EMAIL
+    if (!email.trim()) {
+      newErrors.email = "Debes introducir un correo electrónico";
+      isValid = false;
+    } else if (!email.includes("@")) {
+      newErrors.email = "El correo electrónico no es válido";
+      isValid = false;
+    }
+
+    // PASSWORD
+    if (!password.trim()) {
+      newErrors.password = "Debes introducir una contraseña";
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+
+    return isValid;
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
-
+    if (!validateForm()) {
+      return;
+    }
     try {
       const response = await fetch(`${API_URL}/login`, {
         method: "POST",
@@ -68,33 +103,60 @@ export default function Login() {
           </div>
 
           {/* FORM */}
-          <form onSubmit={handleLogin} className="login-form">
+          <form onSubmit={handleLogin} className="login-form" noValidate>
             <div className="input-group">
               <label>Email</label>
-              <div className="input-box">
+
+              <div className={`input-box ${errors.email ? "input-error" : ""}`}>
                 <span className="material-symbols-outlined">mail</span>
+
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+
+                    if (errors.email) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        email: "",
+                      }));
+                    }
+                  }}
                   placeholder="coach@gameview.com"
                 />
               </div>
+
+              {errors.email && (
+                <span className="field-error">{errors.email}</span>
+              )}
             </div>
 
             <div className="input-group">
               <label>Password</label>
 
-              <div className="input-box password-box">
+              <div
+                className={`input-box password-box ${
+                  errors.password ? "input-error" : ""
+                }`}
+              >
                 <span className="material-symbols-outlined">lock</span>
 
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+
+                    if (errors.password) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        password: "",
+                      }));
+                    }
+                  }}
                   placeholder="••••••••"
                 />
-
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
@@ -105,6 +167,10 @@ export default function Login() {
                   </span>
                 </button>
               </div>
+
+              {errors.password && (
+                <span className="field-error">{errors.password}</span>
+              )}
 
               {/* BOTÓN REGLAS */}
               <button
@@ -161,24 +227,19 @@ export default function Login() {
           </div>
         </div>
       </main>
-      {popup.open && (
-        <div className="popup-overlay">
-          <div className="popup">
-            <p>{popup.message}</p>
-
-            <button
-              onClick={() =>
-                setPopup({
-                  open: false,
-                  message: "",
-                })
-              }
-            >
-              Aceptar
-            </button>
-          </div>
-        </div>
-      )}
+      <Popup
+        open={popup.open}
+        title="Error de acceso"
+        message={popup.message}
+        icon="error"
+        type="error"
+        onClose={() =>
+          setPopup({
+            open: false,
+            message: "",
+          })
+        }
+      />
     </div>
   );
 }

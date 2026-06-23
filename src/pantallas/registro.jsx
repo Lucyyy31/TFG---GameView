@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import "../styles/registro.css";
 import { useState } from "react";
 import logo from "../imagenes/logoTFG-sinFondo.png";
+import Popup from "../componentes/Popup";
 
 export default function Registro() {
   const navigate = useNavigate();
@@ -23,6 +24,12 @@ export default function Registro() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [errors, setErrors] = useState({
+    nombre: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
 
   const validations = {
     length: password.length >= 8,
@@ -31,37 +38,66 @@ export default function Registro() {
     symbol: /[^A-Za-z0-9]/.test(password),
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const validateForm = () => {
+    const newErrors = {
+      nombre: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+    };
 
-    const validName = nombre.trim().split(" ").length >= 2;
+    let isValid = true;
 
-    if (!validName) {
-      setPopup({
-        open: true,
-        message: "Debe introducir nombre y al menos un apellido",
-      });
-      return;
+    // NOMBRE
+    if (!nombre.trim()) {
+      newErrors.nombre = "Debes introducir tu nombre completo";
+      isValid = false;
+    } else if (nombre.trim().split(" ").length < 2) {
+      newErrors.nombre = "Introduce nombre y al menos un apellido";
+      isValid = false;
     }
 
-    if (
+    // EMAIL
+    if (!email.trim()) {
+      newErrors.email = "Debes introducir un correo electrónico";
+      isValid = false;
+    } else if (!email.includes("@")) {
+      newErrors.email = "Correo electrónico no válido";
+      isValid = false;
+    }
+
+    // PASSWORD
+    if (!password.trim()) {
+      newErrors.password = "Debes introducir una contraseña";
+      isValid = false;
+    } else if (
       !validations.length ||
       !validations.uppercase ||
       !validations.number ||
       !validations.symbol
     ) {
-      setPopup({
-        open: true,
-        message: "La contraseña no cumple los requisitos",
-      });
-      return;
+      newErrors.password = "La contraseña no cumple los requisitos";
+      isValid = false;
     }
 
-    if (password !== confirmPassword) {
-      setPopup({
-        open: true,
-        message: "Las contraseñas no coinciden",
-      });
+    // CONFIRMAR
+    if (!confirmPassword.trim()) {
+      newErrors.confirmPassword = "Debes confirmar la contraseña";
+      isValid = false;
+    } else if (password !== confirmPassword) {
+      newErrors.confirmPassword = "Las contraseñas no coinciden";
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+
+    return isValid;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!validateForm()) {
       return;
     }
 
@@ -132,28 +168,46 @@ export default function Registro() {
           <form onSubmit={handleSubmit} className="registro-form">
             <div className="input-group">
               <label>Nombre Completo</label>
-              <div className="input-box">
+              <div
+                className={`input-box ${errors.nombre ? "input-error" : ""}`}
+              >
                 <span className="material-symbols-outlined">person</span>
                 <input
                   type="text"
                   value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
+                  onChange={(e) => {
+                    setNombre(e.target.value);
+
+                    if (errors.nombre) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        nombre: "",
+                      }));
+                    }
+                  }}
                   placeholder="Tu nombre y apellidos"
                 />
               </div>
+              {errors.nombre && (
+                <span className="field-error">{errors.nombre}</span>
+              )}
             </div>
 
             <div className="input-group">
               <label>Correo Electrónico</label>
-              <div className="input-box">
+              <div className={`input-box ${errors.email ? "input-error" : ""}`}>
                 <span className="material-symbols-outlined">mail</span>
                 <input
                   type="email"
                   value={email}
+                  noValidate
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="coach@gameview.com"
                 />
               </div>
+              {errors.email && (
+                <span className="field-error">{errors.email}</span>
+              )}
             </div>
 
             <div className="input-group">
@@ -179,7 +233,11 @@ export default function Registro() {
               <div className="input-group">
                 <label>Contraseña</label>
 
-                <div className="input-box">
+                <div
+                  className={`input-box ${
+                    errors.password ? "input-error" : ""
+                  }`}
+                >
                   <span className="material-symbols-outlined">lock</span>
 
                   <input
@@ -200,7 +258,9 @@ export default function Registro() {
                     </span>
                   </button>
                 </div>
-
+                {errors.password && (
+                  <span className="field-error">{errors.password}</span>
+                )}
                 {/* BOTÓN REGLAS */}
                 <button
                   type="button"
@@ -250,7 +310,11 @@ export default function Registro() {
 
               <div className="input-group">
                 <label>Confirmar</label>
-                <div className="input-box">
+                <div
+                  className={`input-box ${
+                    errors.confirmPassword ? "input-error" : ""
+                  }`}
+                >
                   <span className="material-symbols-outlined">lock_reset</span>
                   <input
                     type={showPassword ? "text" : "password"}
@@ -270,6 +334,9 @@ export default function Registro() {
                     </span>
                   </button>
                 </div>
+                {errors.confirmPassword && (
+                  <span className="field-error">{errors.confirmPassword}</span>
+                )}
               </div>
             </div>
 
@@ -285,31 +352,26 @@ export default function Registro() {
           </div>
         </div>
       </main>
-      {popup.open && (
-        <div className="popup-overlay">
-          <div className="popup">
-            <p>{popup.message}</p>
+      <Popup
+        open={popup.open}
+        title={popup.success ? "Registro completado" : "Error"}
+        message={popup.message}
+        icon={popup.success ? "check_circle" : "error"}
+        type={popup.success ? "success" : "error"}
+        onClose={() => {
+          const success = popup.success;
 
-            <button
-              onClick={() => {
-                const success = popup.success;
+          setPopup({
+            open: false,
+            message: "",
+            success: false,
+          });
 
-                setPopup({
-                  open: false,
-                  message: "",
-                  success: false,
-                });
-
-                if (success) {
-                  navigate("/login");
-                }
-              }}
-            >
-              Aceptar
-            </button>
-          </div>
-        </div>
-      )}
+          if (success) {
+            navigate("/login");
+          }
+        }}
+      />
     </div>
   );
 }
