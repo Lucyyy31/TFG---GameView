@@ -3,6 +3,7 @@ import Header from "../componentes/header";
 import Sidebar from "../componentes/sidebar";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
+import Popup from "../componentes/Popup";
 
 export default function CrearFormacion() {
   const [players, setPlayers] = useState([]);
@@ -32,10 +33,19 @@ export default function CrearFormacion() {
 
     Ataque: ["LW", "RW", "CF", "ST"],
   };
-
-  const [popupOpen, setPopupOpen] = useState(false);
-  const [popupMessage, setPopupMessage] = useState("");
-  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [popup, setPopup] = useState({
+    open: false,
+    title: "",
+    message: "",
+    type: "info",
+    success: false,
+  });
+  const [errors, setErrors] = useState({
+    name: false,
+    desc: false,
+    type: false,
+    players: false,
+  });
 
   const API_URL = "http://localhost:8000";
 
@@ -43,11 +53,22 @@ export default function CrearFormacion() {
     // VALIDACIONES
 
     if (!name.trim() || !desc.trim() || !type || players.length !== 11) {
-      setPopupMessage(
-        "Debes rellenar todos los campos y colocar exactamente 11 jugadores en el campo.",
-      );
-      setSaveSuccess(false);
-      setPopupOpen(true);
+      setErrors({
+        name: !name.trim(),
+        desc: !desc.trim(),
+        type: !type,
+        players: players.length !== 11,
+      });
+
+      setPopup({
+        open: true,
+        title: "Error",
+        message:
+          "Debes rellenar todos los campos y colocar exactamente 11 jugadores en el campo.",
+        type: "error",
+        success: false,
+      });
+
       return;
     }
 
@@ -86,18 +107,23 @@ export default function CrearFormacion() {
         throw new Error("Error guardando");
       }
 
-      setPopupMessage("La formación ha sido guardada correctamente.");
-      setSaveSuccess(true);
-      setPopupOpen(true);
+      setPopup({
+        open: true,
+        title: "Éxito",
+        message: "La formación ha sido guardada correctamente.",
+        type: "success",
+        success: true,
+      });
     } catch (error) {
       console.error(error);
 
-      setPopupMessage(
-        "Ha habido un problema a la hora de guardar la formación.",
-      );
-
-      setSaveSuccess(false);
-      setPopupOpen(true);
+      setPopup({
+        open: true,
+        title: "Error",
+        message: "Ha habido un problema a la hora de guardar la formación.",
+        type: "error",
+        success: false,
+      });
     }
   };
   const resetForm = () => {
@@ -195,6 +221,7 @@ export default function CrearFormacion() {
               selectedPlayer={selectedPlayer}
               setSelectedPlayer={setSelectedPlayer}
               deletePlayer={deletePlayer}
+              errors={errors}
             />
 
             <RoleSelector roles={roles} onAdd={addPlayer} />
@@ -210,6 +237,7 @@ export default function CrearFormacion() {
               setDesc={setDesc}
               setType={setType}
               saveFormation={saveFormation}
+              errors={errors}
             />
             <div className="panel">
               <h3>Análisis táctico</h3>
@@ -242,27 +270,61 @@ export default function CrearFormacion() {
           </aside>
         </div>
       </main>
-      {popupOpen && (
-        <div className="popup-overlay">
-          <div className="popup">
-            <h3>Información</h3>
+      <Popup
+        open={popup.open}
+        title={popup.title}
+        message={popup.message}
+        type={popup.type}
+        icon={
+          popup.type === "success"
+            ? "check_circle"
+            : popup.type === "error"
+              ? "error"
+              : "info"
+        }
+        buttonText={popup.success ? "Aceptar" : "Revisar"}
+        onClose={() => {
+          setPopup((prev) => ({ ...prev, open: false }));
 
-            <p>{popupMessage}</p>
+          if (!popup.success) {
+            // highlight ya existe por errors
+            // focus automático
+            const firstError = errors.name
+              ? "name"
+              : errors.type
+                ? "type"
+                : errors.desc
+                  ? "desc"
+                  : errors.players
+                    ? "pitch"
+                    : null;
 
-            <button
-              onClick={() => {
-                setPopupOpen(false);
+            if (firstError === "name") document.querySelector("input")?.focus();
+            if (firstError === "desc")
+              document.querySelector("textarea")?.focus();
+            if (firstError === "type")
+              document.querySelector("select")?.focus();
 
-                if (saveSuccess) {
-                  resetForm();
-                }
-              }}
-            >
-              Aceptar
-            </button>
-          </div>
-        </div>
-      )}
+            if (firstError === "pitch") {
+              document.querySelector(".pitch")?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+              });
+            }
+          }
+
+          if (popup.success) {
+            setErrors({
+              name: false,
+              desc: false,
+              type: false,
+              players: false,
+            });
+
+            resetForm();
+          }
+        }}
+      />
     </div>
   );
 }
@@ -275,9 +337,10 @@ function Pitch({
   selectedPlayer,
   setSelectedPlayer,
   deletePlayer,
+  errors,
 }) {
   return (
-    <div className="pitch">
+    <div className={`pitch ${errors.players ? "pitch-error" : ""}`}>
       <div className="pitch-midline" />
       <div className="pitch-center-circle" />
 
@@ -381,6 +444,7 @@ function FormacionPanel({
   setDesc,
   setType,
   saveFormation,
+  errors,
 }) {
   return (
     <div className="panel form-card">
@@ -392,12 +456,17 @@ function FormacionPanel({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Ej: 4-3-3 ofensivo"
+          className={errors.name ? "input-error" : ""}
         />
       </div>
 
       <div className="form-group">
         <label>Tipo de formación</label>
-        <select value={type} onChange={(e) => setType(e.target.value)}>
+        <select
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+          className={errors.type ? "input-error" : ""}
+        >
           <option>Ofensiva</option>
           <option>Defensiva</option>
           <option>Equilibrada</option>
@@ -410,6 +479,7 @@ function FormacionPanel({
           value={desc}
           onChange={(e) => setDesc(e.target.value)}
           placeholder="Describe la idea táctica..."
+          className={errors.desc ? "input-error" : ""}
         />
       </div>
 

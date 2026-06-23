@@ -720,3 +720,25 @@ POPUP (ESTILO APP)
   font-weight: 700;
   cursor: pointer;
 }
+.input-error {
+  border: 1px solid #ff4d4d !important;
+  box-shadow: 0 0 8px rgba(255, 77, 77, 0.4);
+  animation: shake 0.25s;
+}
+
+.pitch-error {
+  box-shadow: 0 0 0 2px rgba(255, 77, 77, 0.5);
+  border-radius: 18px;
+}
+
+.shake {
+  animation: shake 0.25s;
+}
+
+@keyframes shake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}

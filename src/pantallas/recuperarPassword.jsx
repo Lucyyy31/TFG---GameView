@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import "../styles/recuperarPassword.css";
 import logo from "../imagenes/logoTFG-sinFondo.png";
+import Popup from "../componentes/Popup";
 
 export default function RecuperarPassword() {
   const navigate = useNavigate();
@@ -15,6 +16,12 @@ export default function RecuperarPassword() {
     open: false,
     message: "",
     success: false,
+  });
+
+  const [errors, setErrors] = useState({
+    email: "",
+    password: "",
+    confirmPassword: "",
   });
   const API_URL = "http://localhost:8000";
 
@@ -31,24 +38,51 @@ export default function RecuperarPassword() {
     validations.number &&
     validations.symbol;
 
+  const validateForm = () => {
+    const newErrors = {
+      email: "",
+      password: "",
+      confirmPassword: "",
+    };
+
+    let isValid = true;
+
+    // EMAIL
+    if (!email.trim()) {
+      newErrors.email = "Debes introducir un correo electrónico";
+      isValid = false;
+    } else if (!email.includes("@")) {
+      newErrors.email = "El correo electrónico no es válido";
+      isValid = false;
+    }
+
+    // PASSWORD
+    if (!password.trim()) {
+      newErrors.password = "Debes introducir una contraseña";
+      isValid = false;
+    } else if (!allValid) {
+      newErrors.password = "La contraseña no cumple los requisitos";
+      isValid = false;
+    }
+
+    // CONFIRM PASSWORD
+    if (!confirmPassword.trim()) {
+      newErrors.confirmPassword = "Debes repetir la contraseña";
+      isValid = false;
+    } else if (password !== confirmPassword) {
+      newErrors.confirmPassword = "Las contraseñas no coinciden";
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+
+    return isValid;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!allValid) {
-      setPopup({
-        open: true,
-        message: "La contraseña no cumple los requisitos",
-        success: false,
-      });
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setPopup({
-        open: true,
-        message: "Las contraseñas no coinciden",
-        success: false,
-      });
+    if (!validateForm()) {
       return;
     }
 
@@ -84,17 +118,16 @@ export default function RecuperarPassword() {
 
       <main className="recovery-main">
         <div className="recovery-container">
-          {/* LOGO */}
-          <div className="recovery-logo">
-            <img src={logo} alt="logo" className="login-logo" />
-
-            <h1>
-              GameView <span>Football</span>
-            </h1>
-          </div>
-
           {/* CARD */}
           <div className="recovery-card">
+            {/* LOGO */}
+            <div className="recovery-logo">
+              <img src={logo} alt="logo" className="login-logo" />
+
+              <h1>
+                GameView <span>Football</span>
+              </h1>
+            </div>
             <div className="card-header">
               <h2>Recuperar Contraseña</h2>
               <p>Introduce tu correo electrónico y actualiza tu contraseña</p>
@@ -104,28 +137,57 @@ export default function RecuperarPassword() {
               {/* EMAIL */}
               <div className="input-group">
                 <label>Correo Electrónico</label>
-                <div className="input-box">
+
+                <div
+                  className={`input-box ${errors.email ? "input-error" : ""}`}
+                >
                   <span className="material-symbols-outlined">mail</span>
+
                   <input
-                    type="email"
+                    type="text"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+
+                      if (errors.email) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          email: "",
+                        }));
+                      }
+                    }}
                   />
                 </div>
+
+                {errors.email && (
+                  <span className="field-error">{errors.email}</span>
+                )}
               </div>
 
               {/* PASSWORD */}
               <div className="input-group">
                 <label>Nueva Contraseña</label>
-                <div className="input-box">
+
+                <div
+                  className={`input-box ${errors.password ? "input-error" : ""}`}
+                >
                   <span className="material-symbols-outlined">lock</span>
+
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+
+                      if (errors.password) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          password: "",
+                        }));
+                      }
+                    }}
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
@@ -133,19 +195,38 @@ export default function RecuperarPassword() {
                     👁
                   </button>
                 </div>
+
+                {errors.password && (
+                  <span className="field-error">{errors.password}</span>
+                )}
               </div>
 
               {/* REPEAT PASSWORD */}
               <div className="input-group">
                 <label>Repetir Nueva Contraseña</label>
-                <div className="input-box">
+
+                <div
+                  className={`input-box ${
+                    errors.confirmPassword ? "input-error" : ""
+                  }`}
+                >
                   <span className="material-symbols-outlined">lock_reset</span>
+
                   <input
                     type={showPassword ? "text" : "password"}
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    required
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+
+                      if (errors.confirmPassword) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          confirmPassword: "",
+                        }));
+                      }
+                    }}
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
@@ -153,6 +234,10 @@ export default function RecuperarPassword() {
                     👁
                   </button>
                 </div>
+
+                {errors.confirmPassword && (
+                  <span className="field-error">{errors.confirmPassword}</span>
+                )}
               </div>
               {/* REGLAS */}
               <ul className="password-rules">
@@ -179,27 +264,26 @@ export default function RecuperarPassword() {
                 <span className="material-symbols-outlined">check_circle</span>
               </button>
             </form>
-            {popup.open && (
-              <div className="popup-overlay">
-                <div className="popup">
-                  <p>{popup.message}</p>
+            <Popup
+              open={popup.open}
+              title={popup.success ? "Contraseña actualizada" : "Error"}
+              message={popup.message}
+              icon={popup.success ? "check_circle" : "error"}
+              type={popup.success ? "success" : "error"}
+              onClose={() => {
+                const ok = popup.success;
 
-                  <button
-                    onClick={() => {
-                      const ok = popup.success;
+                setPopup({
+                  open: false,
+                  message: "",
+                  success: false,
+                });
 
-                      setPopup({ open: false, message: "", success: false });
-
-                      if (ok) {
-                        navigate("/login");
-                      }
-                    }}
-                  >
-                    Aceptar
-                  </button>
-                </div>
-              </div>
-            )}
+                if (ok) {
+                  navigate("/login");
+                }
+              }}
+            />
             {/* BACK TO LOGIN */}
             <div className="back-login">
               <button onClick={() => navigate("/login")}>
@@ -216,17 +300,6 @@ export default function RecuperarPassword() {
       {/* FOOTER */}
       <footer className="recovery-footer">
         <div>© 2026 GameView Football Analysis</div>
-
-        <div className="footer-links">
-          <span>Privacy</span>
-          <span>Terms</span>
-          <span>Support</span>
-        </div>
-
-        <div className="status">
-          <div className="dot"></div>
-          <span>System Active</span>
-        </div>
       </footer>
     </div>
   );

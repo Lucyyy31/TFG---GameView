@@ -146,10 +146,6 @@ export default function Registro() {
   return (
     <div className="registro-page">
       <div className="registro-bg">
-        <img
-          src="https://lh3.googleusercontent.com/aida-public/AB6AXuDBPm5zi1r6l76EPCyInlj8PlviibOPO2rELN4_WPvEGo0RcdM6fpKuT3N9bmJ_QaU8IiYCPqqJzewneA5fyTsoyiKAF6pwxE0GbxaFWHCrs_cCLcesw3EvoeJ2swdS1fvKoamp11fjj5_eLxgWCAmpfi4gNYHQDLMBy61n5sw-qFmrXSoq_wJR7BNPUk5lAcq85Ne7Ub8e8evmlmw2uwoUNUdb__620VNTJKjtBthQrjaDXna82ib62REAkV9BTyaboa-rDxQr3Zrm"
-          alt="bg"
-        />
         <div className="overlay"></div>
       </div>
 

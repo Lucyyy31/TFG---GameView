@@ -3,6 +3,7 @@ import Header from "../componentes/header";
 import Sidebar from "../componentes/sidebar";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
+import Popup from "../componentes/Popup";
 
 const API_URL = "http://localhost:8000";
 
@@ -22,7 +23,16 @@ export default function Perfil() {
   const [repeat, setRepeat] = useState("");
   const [showPass, setShowPass] = useState(false);
 
-  const [modalMsg, setModalMsg] = useState("");
+  const [popup, setPopup] = useState({
+    open: false,
+    title: "",
+    message: "",
+    type: "info",
+  });
+  const [errors, setErrors] = useState({
+    password: "",
+    repeat: "",
+  });
 
   const handleLogout = () => {
     localStorage.removeItem("usuario");
@@ -69,25 +79,48 @@ export default function Perfil() {
     number: /\d/.test(password),
   };
 
-  const allValid =
-    validations.length && validations.uppercase && validations.number;
-
   // ---------------- CHANGE PASSWORD ----------------
   const handleChangePassword = async () => {
-    if (!allValid) {
-      setModalMsg("La contraseña no cumple los requisitos");
-      return;
+    const newErrors = {
+      password: "",
+      repeat: "",
+    };
+
+    let valid = true;
+
+    if (!password.trim()) {
+      newErrors.password = "Debes introducir una contraseña";
+      valid = false;
     }
 
-    if (password !== repeat) {
-      setModalMsg("Las contraseñas no coinciden");
-      return;
+    if (!repeat.trim()) {
+      newErrors.repeat = "Debes repetir la contraseña";
+      valid = false;
     }
+
+    if (
+      password &&
+      (!validations.length || !validations.uppercase || !validations.number)
+    ) {
+      newErrors.password = "La contraseña no cumple los requisitos";
+      valid = false;
+    }
+
+    if (password && repeat && password !== repeat) {
+      newErrors.repeat = "Las contraseñas no coinciden";
+      valid = false;
+    }
+
+    setErrors(newErrors);
+
+    if (!valid) return;
 
     try {
       const res = await fetch(`${API_URL}/reset-password`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           email: userData.email,
           password,
@@ -95,9 +128,34 @@ export default function Perfil() {
       });
 
       const data = await res.json();
-      setModalMsg(data.message);
+
+      if (data.success) {
+        setOpenModal(false);
+
+        setPassword("");
+        setRepeat("");
+
+        setPopup({
+          open: true,
+          title: "Contraseña actualizada",
+          message: "La contraseña se ha cambiado correctamente",
+          type: "success",
+        });
+      } else {
+        setPopup({
+          open: true,
+          title: "Error",
+          message: data.message,
+          type: "error",
+        });
+      }
     } catch {
-      setModalMsg("Error de conexión");
+      setPopup({
+        open: true,
+        title: "Error de conexión",
+        message: "No se pudo conectar con el servidor",
+        type: "error",
+      });
     }
   };
 
@@ -205,48 +263,126 @@ export default function Perfil() {
 
             {/* FORM */}
             <div className="modal-body">
-              <input
-                type={showPass ? "text" : "password"}
-                placeholder="Nueva contraseña"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div
+                className={`password-input ${
+                  errors.password ? "input-error" : ""
+                }`}
+              >
+                <input
+                  type={showPass ? "text" : "password"}
+                  placeholder="Nueva contraseña"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
 
-              <input
-                type={showPass ? "text" : "password"}
-                placeholder="Repetir contraseña"
-                value={repeat}
-                onChange={(e) => setRepeat(e.target.value)}
-              />
-              <button onClick={() => setShowPass(!showPass)}>
-                {showPass ? "Ocultar" : "Mostrar"}
+                    if (errors.password) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        password: "",
+                      }));
+                    }
+                  }}
+                />
+              </div>
+
+              {errors.password && (
+                <span className="field-error">{errors.password}</span>
+              )}
+
+              <div
+                className={`password-input ${
+                  errors.repeat ? "input-error" : ""
+                }`}
+              >
+                <input
+                  type={showPass ? "text" : "password"}
+                  placeholder="Repetir contraseña"
+                  value={repeat}
+                  onChange={(e) => {
+                    setRepeat(e.target.value);
+
+                    if (errors.repeat) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        repeat: "",
+                      }));
+                    }
+                  }}
+                />
+              </div>
+
+              {errors.repeat && (
+                <span className="field-error">{errors.repeat}</span>
+              )}
+
+              <button
+                className="show-password-btn"
+                onClick={() => setShowPass(!showPass)}
+              >
+                {showPass ? "Ocultar contraseña" : "Mostrar contraseña"}
               </button>
             </div>
 
             {/* REGLAS */}
             <div className="modal-info">
-              <p style={{ color: validations.length ? "green" : "red" }}>
-                Mínimo 8 caracteres
+              <p className={validations.length ? "rule-valid" : "rule-invalid"}>
+                {validations.length ? "✔" : "✖"} Mínimo 8 caracteres
               </p>
-              <p style={{ color: validations.uppercase ? "green" : "red" }}>
-                Una mayúscula
+
+              <p
+                className={
+                  validations.uppercase ? "rule-valid" : "rule-invalid"
+                }
+              >
+                {validations.uppercase ? "✔" : "✖"} Una mayúscula
               </p>
-              <p style={{ color: validations.number ? "green" : "red" }}>
-                Un número
+
+              <p className={validations.number ? "rule-valid" : "rule-invalid"}>
+                {validations.number ? "✔" : "✖"} Un número
               </p>
             </div>
 
             {/* MENSAJE */}
-            {modalMsg && <p>{modalMsg}</p>}
 
             <div className="modal-actions">
-              <button onClick={() => setOpenModal(false)}>Cancelar</button>
+              <button
+                className="btn-secondary"
+                onClick={() => {
+                  setOpenModal(false);
 
-              <button onClick={handleChangePassword}>Confirmar</button>
+                  setPassword("");
+                  setRepeat("");
+
+                  setErrors({
+                    password: "",
+                    repeat: "",
+                  });
+                }}
+              >
+                Cancelar
+              </button>
+
+              <button className="btn-primary" onClick={handleChangePassword}>
+                Confirmar
+              </button>
             </div>
           </div>
         </div>
       )}
+      <Popup
+        open={popup.open}
+        title={popup.title}
+        message={popup.message}
+        type={popup.type}
+        onClose={() =>
+          setPopup({
+            open: false,
+            title: "",
+            message: "",
+            type: "info",
+          })
+        }
+      />
     </>
   );
 }
