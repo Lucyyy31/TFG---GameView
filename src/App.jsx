@@ -21,6 +21,7 @@ import CrearFormacion from "./pantallas/crearFormacion.jsx";
 import Entrenamientos from "./pantallas/entrenamientos.jsx";
 import BibliotecaEjercicios from "./pantallas/bibliotecaEjercicios.jsx";
 import ExportarResultados from "./pantallas/exportarResultados.jsx";
+import RecommendationModal from "./pantallas/recomendacionModal.jsx";
 
 import Header from "./componentes/header.jsx";
 import Sidebar from "./componentes/sidebar.jsx";
@@ -73,6 +74,10 @@ function AppRoutes() {
             <Route
               path="/exportarResultados"
               element={<ExportarResultados />}
+            />
+            <Route
+              path="/recomendacionModal"
+              element={<RecommendationModal />}
             />
           </Routes>
         </div>

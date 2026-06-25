@@ -1,5 +1,6 @@
 from fastapi import FastAPI, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from recommendation_service import recommend_formations
 
 import shutil
 import os
@@ -7,7 +8,7 @@ import os
 from database import get_connection
 from pipeline import run_pipeline
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, model_validator
 from typing import List
 from datetime import datetime
 import bcrypt
@@ -86,6 +87,36 @@ class EjercicioCreate(BaseModel):
 
     jugadores: List[JugadorEjercicio]
     materiales: List[MaterialEjercicio]
+
+
+class ZonePreferences(BaseModel):
+    defensa: float
+    mediocampo: float
+    ataque: float
+
+
+class RecommendationRequest(BaseModel):
+    enfoque: str
+    control: str
+    situacion: str
+    riesgo: str
+
+    usar_zonas: bool = False
+    zonas: ZonePreferences | None = None
+
+    cantidad: int
+
+    @model_validator(mode="after")
+    def validate_zones(self):
+
+        if self.usar_zonas and self.zonas is None:
+            self.zonas = ZonePreferences(
+                defensa=33,
+                mediocampo=33,
+                ataque=34
+            )
+
+        return self
 # -----------------------------
 # REGISTRO
 # -----------------------------
@@ -652,3 +683,46 @@ def get_user_exercise_stats(id_usuario: int):
         "total_ejercicios": total,
         "top_tipo": top["tipo"] if top else None
     }
+
+
+
+# -----------------------------
+# RECOMENDAR FORMACIONES
+# -----------------------------
+@app.post("/formations/recommend")
+def recommend_formations_endpoint(
+    request: RecommendationRequest
+):
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    # Obtener todas las formaciones
+    cursor.execute("""
+        SELECT *
+        FROM formaciones
+    """)
+
+    formations = cursor.fetchall()
+    normalized_zones = None
+
+    
+    # Obtener posiciones de cada formación
+    for formation in formations:
+
+        cursor.execute("""
+            SELECT *
+            FROM posiciones_formacion
+            WHERE id_formacion = %s
+        """, (
+            formation["id_formacion"],
+        ))
+
+        formation["posiciones"] = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return recommend_formations(
+        formations,
+        request
+    )

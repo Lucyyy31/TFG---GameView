@@ -515,6 +515,131 @@
 }
 
 .save-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: not-allowed;
+  transform: none !important;
+  filter: grayscale(20%);
+}
+
+.save-btn.recommendation {
+  position: relative;
+  width: 100%;
+
+  padding: 16px 18px;
+  border-radius: 14px;
+
+  background: #141e15;
+  border: 1px solid #2c352d;
+
+  color: #cfe6d1;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+
+  justify-content: center;
+
+  transition: all 0.25s ease;
+  overflow: hidden;
+}
+
+/* ICONO FIJO A LA IZQUIERDA */
+.save-btn.recommendation::before {
+  content: "⟡";
+
+  position: absolute;
+  left: 16px;
+
+  font-size: 16px;
+  color: #4ade80;
+
+  opacity: 0.9;
+}
+
+/* TEXTO REALMENTE CENTRADO */
+.save-btn.recommendation {
+  text-align: center;
+}
+
+/* barra inferior tipo scan */
+.save-btn.recommendation::after {
+  content: "";
+  position: absolute;
+
+  bottom: 0;
+  left: 0;
+
+  height: 2px;
+  width: 100%;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #4ade80,
+    #2f7f33,
+    transparent
+  );
+
+  opacity: 0.6;
+  transform: translateX(-60%);
+  transition: transform 0.6s ease;
+}
+
+/* hover */
+.save-btn.recommendation:hover {
+  border-color: #2f7f33;
+  background: #182118;
+  color: #ffffff;
+
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(47, 127, 51, 0.15);
+}
+
+.save-btn.recommendation:hover::after {
+  transform: translateX(60%);
+}
+
+/* click */
+.save-btn.recommendation:active {
+  transform: scale(0.98);
+}
+.recommendation-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recommendation-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 14px;
+  border-radius: 12px;
+
+  background: #171717;
+  border: 1px solid #2a2a2a;
+
+  cursor: pointer;
+}
+
+.recommendation-item:hover {
+  border-color: #3b82f6;
+}
+
+.compatibility {
+  font-weight: 700;
+  color: #22c55e;
+}
+
+.recommendation-item:first-child {
+  border-color: #f59e0b;
+}
+
+.recommendation-item:first-child .compatibility {
+  color: #f59e0b;
 }

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import "../styles/formaciones.css";
 import Header from "../componentes/header";
 import Sidebar from "../componentes/sidebar";
+import RecommendationModal from "../pantallas/recomendacionModal";
 
 const API_URL = "http://localhost:8000";
 
@@ -14,8 +15,6 @@ export default function Formaciones() {
   const [selectedType, setSelectedType] = useState("");
   const [selectedFormation, setSelectedFormation] = useState(null);
   const storedUser = JSON.parse(localStorage.getItem("usuario"));
-  const isUserFormation =
-    selectedFormation && selectedFormation.id_usuario !== null;
 
   const roleMap = {
     GK: "Portero",
@@ -37,6 +36,19 @@ export default function Formaciones() {
     CF: "Segundo Delantero",
     ST: "Delantero Centro",
   };
+  const [recommendations, setRecommendations] = useState([]);
+  const [recommendationMode, setRecommendationMode] = useState(false);
+  const [isRecommendationModalOpen, setIsRecommendationModalOpen] =
+    useState(false);
+
+  const handleApplyRecommendations = async (results) => {
+    setRecommendations(results);
+    setRecommendationMode(true);
+
+    if (results.length > 0) {
+      await handleSelectFormation(results[0].id_formacion);
+    }
+  };
   // ---------------- INIT ----------------
   useEffect(() => {
     const init = async () => {
@@ -52,8 +64,19 @@ export default function Formaciones() {
     };
 
     init();
-  }, [storedUser?.id_usuario]);
+  }, [storedUser?.id_usuario, recommendationMode, recommendations]);
 
+  const resetRecommendations = async () => {
+    setRecommendationMode(false);
+    setRecommendations([]);
+
+    const res = await fetch(
+      `${API_URL}/formations?id_usuario=${storedUser.id_usuario}`,
+    );
+
+    const data = await res.json();
+    setFormations(data);
+  };
   // ---------------- FILTER ----------------
   const handleFilter = async (type) => {
     setSelectedType(type);
@@ -149,6 +172,11 @@ export default function Formaciones() {
     handleFilter(selectedType);
   };
 
+  const canEditOrDelete =
+    selectedFormation &&
+    selectedFormation.id_usuario !== null &&
+    !recommendationMode;
+
   return (
     <div className="formaciones-container">
       <Header />
@@ -205,6 +233,7 @@ export default function Formaciones() {
 
               <select
                 className="custom-select"
+                disabled={recommendationMode}
                 value={selectedType}
                 onChange={(e) => handleFilter(e.target.value)}
               >
@@ -217,46 +246,92 @@ export default function Formaciones() {
 
             {/* FORMATIONS */}
             <div className="card">
-              <label>Esquema Táctico</label>
+              <label>
+                {recommendationMode
+                  ? "Ranking de recomendaciones"
+                  : "Esquema Táctico"}
+              </label>
 
-              <div className="formations">
-                {formations.map((f) => {
-                  const isUserFormation = f.id_usuario !== null;
+              {!recommendationMode ? (
+                <div className="formations">
+                  {formations.map((f) => {
+                    const isUserFormation = f.id_usuario !== null;
 
-                  return (
-                    <button
-                      key={f.id_formacion}
-                      onClick={() => handleSelectFormation(f.id_formacion)}
-                      className={`formation-btn ${isUserFormation ? "user" : "default"}`}
-                    >
-                      <span className="material-symbols-outlined icon">
-                        {isUserFormation ? "workspace_premium" : "public"}
-                      </span>
-
-                      <span className="name">{f.nombre}</span>
-
-                      <span
-                        className={`badge ${isUserFormation ? "user" : "default"}`}
+                    return (
+                      <button
+                        key={f.id_formacion}
+                        onClick={() => handleSelectFormation(f.id_formacion)}
+                        className={`formation-btn ${
+                          isUserFormation ? "user" : "default"
+                        }`}
                       >
-                        <span className="material-symbols-outlined">
-                          {isUserFormation ? "shield_person" : "public"}
+                        <span className="material-symbols-outlined icon">
+                          {isUserFormation ? "workspace_premium" : "public"}
                         </span>
-                      </span>
+
+                        <span className="name">{f.nombre}</span>
+
+                        <span
+                          className={`badge ${
+                            isUserFormation ? "user" : "default"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined">
+                            {isUserFormation ? "shield_person" : "public"}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="recommendation-ranking">
+                  {recommendations.map((recommendation, index) => (
+                    <button
+                      key={recommendation.id_formacion}
+                      className="recommendation-item"
+                      onClick={() =>
+                        handleSelectFormation(recommendation.id_formacion)
+                      }
+                    >
+                      <div>
+                        <strong>#{index + 1}</strong>{" "}
+                        {recommendation.formation.nombre}
+                      </div>
+
+                      <div className="compatibility">
+                        {recommendation.compatibility}%
+                      </div>
                     </button>
-                  );
-                })}
-              </div>
+                  ))}
+                  {recommendationMode && (
+                    <button
+                      className="save-btn secondary"
+                      onClick={resetRecommendations}
+                    >
+                      Reiniciar formaciones
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
+            <button
+              className="save-btn recommendation"
+              onClick={() => setIsRecommendationModalOpen(true)}
+            >
+              Recomendador táctico
+            </button>
             <button
               className="save-btn"
               onClick={() => navigate("/crearFormacion")}
+              disabled={recommendationMode}
             >
               Crear Formación
             </button>
 
             <button
               className="save-btn secondary"
-              disabled={!isUserFormation}
+              disabled={!canEditOrDelete}
               onClick={() =>
                 navigate(`/crearFormacion/${selectedFormation.id_formacion}`)
               }
@@ -266,7 +341,7 @@ export default function Formaciones() {
 
             <button
               className="save-btn danger"
-              disabled={!isUserFormation}
+              disabled={!canEditOrDelete}
               onClick={handleDeleteFormation}
             >
               Eliminar Formación
@@ -371,6 +446,11 @@ export default function Formaciones() {
           </div>
         </div>
       </main>
+      <RecommendationModal
+        isOpen={isRecommendationModalOpen}
+        onClose={() => setIsRecommendationModalOpen(false)}
+        onApplyRecommendations={handleApplyRecommendations}
+      />
     </div>
   );
 }
