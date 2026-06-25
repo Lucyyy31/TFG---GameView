@@ -556,7 +556,12 @@ export default function RecommendationModal({
         </div>
 
         <div className="modal-footer">
-          <button onClick={() => setStep(Math.max(1, step - 1))}>Atrás</button>
+          <button
+            onClick={() => setStep(Math.max(1, step - 1))}
+            disabled={step === 4}
+          >
+            Atrás
+          </button>
           {step < 3 && (
             <button className="primary" onClick={handleNext}>
               Siguiente

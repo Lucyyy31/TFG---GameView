@@ -606,6 +606,7 @@
 .save-btn.recommendation:active {
   transform: scale(0.98);
 }
+
 .recommendation-ranking {
   display: flex;
   flex-direction: column;

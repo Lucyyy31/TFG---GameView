@@ -23,7 +23,12 @@ ATAQUE_ROLES = {
 FORMATION_CACHE = {}
 
 def get_f(f, key, default=0):
-    return f.get(key, default)
+    if isinstance(f, dict):
+        return f.get(key, default)
+    return getattr(f, key, default)
+
+def get_rol(p):
+    return getattr(p, "rol", None) if hasattr(p, "rol") else p.get("rol")
 
 def cache_formations(formations):
     global FORMATION_CACHE
@@ -36,19 +41,18 @@ def cache_formations(formations):
 
 
 def get_cached_formation(formation):
+
     fid = formation["id_formacion"]
 
-    if fid in FORMATION_CACHE:
-        cached = copy.deepcopy(FORMATION_CACHE[fid])
+    if fid not in FORMATION_CACHE:
+        FORMATION_CACHE[fid] = copy.deepcopy(formation)
 
-        return {
-            **cached,
-            "posiciones": formation.get("posiciones") or cached.get("posiciones", [])
-        }
+    cached = copy.deepcopy(FORMATION_CACHE[fid])
 
-    FORMATION_CACHE[fid] = formation
-    return formation
-
+    return copy.deepcopy({
+    **cached,
+    "posiciones": formation.get("posiciones") or cached.get("posiciones", [])
+})
 # =====================================================
 # PERFIL USUARIO
 # =====================================================
@@ -61,7 +65,7 @@ def build_user_profile(request):
         "Defensivo": (0.20, 0.90)
     }
 
-    ofensivo, defensivo = enfoque_map.get(request.enfoque, (0.5, 0.5))
+    ofensivo, defensivo = enfoque_map.get(request.enfoque, (0.50, 0.50))
 
     control_map = {
         "Baja": 0.25,
@@ -69,7 +73,11 @@ def build_user_profile(request):
         "Alta": 0.90
     }
 
-    control = control_map.get(request.control, 0.5)
+    control = control_map.get(request.control, 0.50)
+
+    # ==========================
+    # Situación
+    # ==========================
 
     if request.situacion == "Necesito marcar":
         ofensivo += 0.15
@@ -79,25 +87,31 @@ def build_user_profile(request):
         defensivo += 0.15
         ofensivo -= 0.10
 
+    # ==========================
+    # Riesgo
+    # ==========================
+
     if request.riesgo == "Alto":
         ofensivo += 0.10
-        control = max(0, min(1, control))
+        control -= 0.05
 
     elif request.riesgo == "Bajo":
         defensivo += 0.10
-        control = max(0, min(1, control))
+        control += 0.05
+
+    # ==========================
+    # Clamp final (única verdad)
+    # ==========================
 
     ofensivo = max(0, min(1, ofensivo))
     defensivo = max(0, min(1, defensivo))
     control = max(0, min(1, control))
 
     return {
-        "ofensivo": ofensivo,
-        "defensivo": defensivo,
-        "control": control
+        "ofensivo": round(ofensivo, 4),
+        "defensivo": round(defensivo, 4),
+        "control": round(control, 4)
     }
-
-
 # =====================================================
 # SCORE TÁCTICO (con ponderación dinámica)
 # =====================================================
@@ -125,17 +139,23 @@ def calculate_tactical_score(profile, formation, request):
     elif request.control == "Baja":
         base_weights["control"] -= 0.05
 
+
+    total_weight = sum(base_weights.values())
+
+    base_weights = {
+        k: v / total_weight
+        for k, v in base_weights.items()
+    }
+
     distance = (
         base_weights["ofensivo"] * abs(profile["ofensivo"] - formation["indice_ofensivo"])
         + base_weights["defensivo"] * abs(profile["defensivo"] - formation["indice_defensivo"])
         + base_weights["control"] * abs(profile["control"] - formation["indice_control"])
     )
 
-    distance = min(1, distance)
-    similarity = 1 - distance
+    similarity = max(0, 1 - distance)
 
     return round(max(0, similarity), 4)
-
 
 # =====================================================
 # DISTRIBUCIÓN POR ZONAS
@@ -148,7 +168,7 @@ def calculate_zone_distribution(posiciones):
 
     for p in posiciones:
 
-        rol = p.get("rol")
+        rol = get_rol(p)
 
         if rol == "GK":
             continue
@@ -228,8 +248,8 @@ def generate_explanations(formation, profile, rank, user_zones=None, posiciones=
         if zone_match(distribution["defensa"], user_zones["defensa"]):
             reasons.append("Buen equilibrio defensivo.")
 
-        off = formation.get("indice_ofensivo", 0.5)
-        deff = formation.get("indice_defensivo", 0.5)
+        off = get_f(formation, "indice_ofensivo", 0.5)
+        deff = get_f(formation, "indice_defensivo", 0.5)
 
         balance = abs(off - deff)
 
@@ -376,12 +396,13 @@ def get_formation_shape(posiciones):
     defensa = medio = ataque = 0
 
     for p in posiciones:
+        rol = get_rol(p)
 
-        if p.rol in DEFENSA_ROLES:
+        if rol in DEFENSA_ROLES:
             defensa += 1
-        elif p.rol in MEDIOCAMPO_ROLES:
+        elif rol in MEDIOCAMPO_ROLES:
             medio += 1
-        elif p.rol in ATAQUE_ROLES:
+        elif rol in ATAQUE_ROLES:
             ataque += 1
 
     return f"{defensa}-{medio}-{ataque}"

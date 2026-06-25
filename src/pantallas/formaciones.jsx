@@ -69,6 +69,8 @@ export default function Formaciones() {
   const resetRecommendations = async () => {
     setRecommendationMode(false);
     setRecommendations([]);
+    setSelectedFormation(null);
+    setSelectedType("");
 
     const res = await fetch(
       `${API_URL}/formations?id_usuario=${storedUser.id_usuario}`,
