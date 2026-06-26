@@ -1,6 +1,11 @@
 import "../styles/guia.css";
 import Header from "../componentes/header";
 import Sidebar from "../componentes/sidebar";
+import imagenInicial from "../imagenes/imagen-inicial.png";
+import imagenDiseñoJugadas from "../imagenes/diseño-jugadas.jpg";
+import imagenDeteccionJugadores from "../imagenes/deteccion-jugadores.png";
+import imagenEvaluacion from "../imagenes/evaluacion.jpg";
+import imagenEntrenamiento from "../imagenes/entrenamientos.jpg";
 
 export default function Guia() {
   return (
@@ -25,27 +30,25 @@ export default function Guia() {
               </p>
 
               <div className="hero-tags">
-                <span>YOLOv8</span>
-                <span>DeepSORT</span>
-                <span>Tracking IA</span>
-                <span>2D Tactical Engine</span>
+                <span>Tracking YOLOv8</span>
+                <span>Entrenamientos</span>
+                <span>Formaciones</span>
+                <span>Recomendaciones</span>
+                <span>Evaluaciones</span>
               </div>
             </div>
 
             <div className="hero-image">
-              <img
-                src="https://images.unsplash.com/photo-1522778119026-d647f0596c20"
-                alt="tactical football analysis"
-              />
+              <img src={imagenInicial} alt="Imagen inicials" />
             </div>
           </section>
 
           {/* GRID */}
           <section className="grid-visual">
             <Card
-              img="https://images.unsplash.com/photo-1508098682722-e99c43a406b2"
-              title="Análisis de vídeo IA"
-              text="Tracking automático de jugadores y balón en tiempo real."
+              img={imagenDeteccionJugadores}
+              title="Análisis de vídeo automático"
+              text="Tracking automático de jugadores y balón gracias a YOLOv8"
             />
 
             <Card
@@ -55,7 +58,7 @@ export default function Guia() {
             />
 
             <Card
-              img="https://images.unsplash.com/photo-1521412644187-c49fa049e84d"
+              img={imagenDiseñoJugadas}
               title="Edición táctica"
               text="Diseña jugadas y modifica posicionamientos manualmente."
             />
@@ -67,9 +70,9 @@ export default function Guia() {
             />
 
             <Card
-              img="https://images.unsplash.com/photo-1551958219-acbc608c6377"
-              title="Evaluación IA"
-              text="Clasificación automática ofensiva / defensiva."
+              img={imagenEvaluacion}
+              title="Evaluación táctica"
+              text="Clasificación automática ofensiva / defensiva, además de obtención de valores como superficie recorrida"
             />
 
             <Card
@@ -89,10 +92,7 @@ export default function Guia() {
               </p>
             </div>
 
-            <img
-              src="https://images.unsplash.com/photo-1505666287802-931dc83948e9"
-              alt="football training"
-            />
+            <img src={imagenEntrenamiento} alt="football training" />
           </section>
         </main>
       </div>

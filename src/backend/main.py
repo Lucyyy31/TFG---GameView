@@ -120,7 +120,7 @@ class RecommendationRequest(BaseModel):
 # -----------------------------
 # REGISTRO
 # -----------------------------
-@app.post("/register")
+@app.post("/api/register")
 def register(user: UserRegister):
 
     conn = get_connection()
@@ -181,7 +181,7 @@ def register(user: UserRegister):
 # -----------------------------
 # LOGIN
 # -----------------------------
-@app.post("/login")
+@app.post("/api/login")
 def login(user: UserLogin):
 
     conn = get_connection()
@@ -224,7 +224,7 @@ def login(user: UserLogin):
 # -----------------------------
 # RECUPERAR CONTRASEÑA
 # -----------------------------
-@app.post("/reset-password")
+@app.post("/api/reset-password")
 def reset_password(data: PasswordReset):
 
     conn = get_connection()
@@ -273,7 +273,7 @@ def reset_password(data: PasswordReset):
 # SUBIR VIDEO
 # -----------------------------
 
-@app.post("/upload-video")
+@app.post("/api/upload-video")
 async def upload_video(file: UploadFile = File(...)):
 
     video_path = os.path.join(
@@ -310,7 +310,7 @@ async def upload_video(file: UploadFile = File(...)):
 # TIPOS DE FORMACION
 # -----------------------------
 
-@app.get("/formation-types")
+@app.get("/api/formation-types")
 def get_formation_types():
 
     conn = get_connection()
@@ -334,7 +334,7 @@ def get_formation_types():
 # FORMACIONES
 # -----------------------------
 
-@app.get("/formations")
+@app.get("/api/formations")
 def get_formations(tipo=None, id_usuario: int = None):
 
     conn = get_connection()
@@ -365,7 +365,7 @@ def get_formations(tipo=None, id_usuario: int = None):
 # DETALLE FORMACION
 # -----------------------------
 
-@app.get("/formations/{id_formacion}")
+@app.get("/api/formations/{id_formacion}")
 def get_formation(id_formacion: int):
 
     conn = get_connection()
@@ -399,7 +399,7 @@ def get_formation(id_formacion: int):
 # CREAR FORMACIÓN
 # -----------------------------
 
-@app.post("/formations")
+@app.post("/api/formations")
 def create_formation(data: FormationCreate):
 
     conn = get_connection()
@@ -450,7 +450,7 @@ def create_formation(data: FormationCreate):
 # -----------------------------
 # BORRAR UNA FORMACIÓN 
 # -----------------------------
-@app.delete("/formations/{id_formacion}")
+@app.delete("/api/formations/{id_formacion}")
 def delete_formation(id_formacion: int):
 
     conn = get_connection()
@@ -477,7 +477,7 @@ def delete_formation(id_formacion: int):
 # -----------------------------
 # EDITAR UNA FORMACIÓN DE UN USUARIO 
 # -----------------------------
-@app.put("/formations/{id_formacion}")
+@app.put("/api/formations/{id_formacion}")
 def update_formation(id_formacion: int, data: FormationCreate):
 
     conn = get_connection()
@@ -533,7 +533,7 @@ def update_formation(id_formacion: int, data: FormationCreate):
 # OBTENER USUARIO ACTUAL
 # -----------------------------
 
-@app.get("/user/{id_usuario}")
+@app.get("/api/user/{id_usuario}")
 def get_user(id_usuario: int):
 
     conn = get_connection()
@@ -557,7 +557,7 @@ def get_user(id_usuario: int):
 
 
 
-@app.get("/user-stats/{id_usuario}")
+@app.get("/api/user-stats/{id_usuario}")
 def get_user_stats(id_usuario: int):
 
     conn = get_connection()
@@ -593,7 +593,7 @@ def get_user_stats(id_usuario: int):
 # -----------------------------
 # GUARDAR EJERCICIO
 # -----------------------------
-@app.post("/ejercicios")
+@app.post("/api/ejercicios")
 def create_ejercicio(data: EjercicioCreate):
 
     conn = get_connection()
@@ -689,7 +689,7 @@ def get_user_exercise_stats(id_usuario: int):
 # -----------------------------
 # RECOMENDAR FORMACIONES
 # -----------------------------
-@app.post("/formations/recommend")
+@app.post("/api/formations/recommend")
 def recommend_formations_endpoint(
     request: RecommendationRequest
 ):

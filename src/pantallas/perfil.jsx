@@ -5,8 +5,6 @@ import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Popup from "../componentes/Popup";
 
-const API_URL = "http://localhost:8000";
-
 export default function Perfil() {
   const navigate = useNavigate();
   const [user] = useState(() => {
@@ -45,10 +43,10 @@ export default function Perfil() {
 
     const load = async () => {
       try {
-        const u = await fetch(`${API_URL}/user/${user.id_usuario}`);
+        const u = await fetch("/api/user/${user.id_usuario}");
         const uData = await u.json();
 
-        const s = await fetch(`${API_URL}/user-stats/${user.id_usuario}`);
+        const s = await fetch("/api/user-stats/${user.id_usuario}");
         const sData = await s.json();
 
         if (uData.success) setUserData(uData.user);
@@ -56,9 +54,7 @@ export default function Perfil() {
       } catch (err) {
         console.error(err);
       }
-      const e = await fetch(
-        `${API_URL}/user-exercise-stats/${user.id_usuario}`,
-      );
+      const e = await fetch("/api/user-exercise-stats/${user.id_usuario}");
       const eData = await e.json();
 
       setExerciseStats(eData);
@@ -116,7 +112,7 @@ export default function Perfil() {
     if (!valid) return;
 
     try {
-      const res = await fetch(`${API_URL}/reset-password`, {
+      const res = await fetch("/api/reset-password}", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

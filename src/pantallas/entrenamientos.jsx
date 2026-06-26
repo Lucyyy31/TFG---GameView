@@ -624,7 +624,7 @@ export default function Entrenamientos() {
 
     // 4. PETICIÓN
     try {
-      const res = await fetch("http://localhost:8000/ejercicios", {
+      const res = await fetch("/apis/ejercicios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

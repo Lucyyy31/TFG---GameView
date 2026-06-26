@@ -6,8 +6,6 @@ import Header from "../componentes/header";
 import Sidebar from "../componentes/sidebar";
 import RecommendationModal from "../pantallas/recomendacionModal";
 
-const API_URL = "http://localhost:8000";
-
 export default function Formaciones() {
   const navigate = useNavigate();
 
@@ -54,7 +52,7 @@ export default function Formaciones() {
     const init = async () => {
       try {
         const res = await fetch(
-          `${API_URL}/formations?id_usuario=${storedUser.id_usuario}`,
+          "/api/formations?id_usuario=${storedUser.id_usuario}",
         );
         const data = await res.json();
         setFormations(data);
@@ -71,11 +69,9 @@ export default function Formaciones() {
     setRecommendations([]);
     setSelectedFormation(null);
     setSelectedType("");
-
     const res = await fetch(
-      `${API_URL}/formations?id_usuario=${storedUser.id_usuario}`,
+      "/api/formations?id_usuario=${storedUser.id_usuario}",
     );
-
     const data = await res.json();
     setFormations(data);
   };
@@ -84,7 +80,7 @@ export default function Formaciones() {
     setSelectedType(type);
 
     try {
-      let url = `${API_URL}/formations?id_usuario=${storedUser.id_usuario}`;
+      let url = "/api/formations?id_usuario=${storedUser.id_usuario}";
       if (type) url += `&tipo=${type}`;
 
       const res = await fetch(url);
@@ -100,7 +96,7 @@ export default function Formaciones() {
   // ---------------- SELECT FORMATION ----------------
   const handleSelectFormation = async (id) => {
     try {
-      const res = await fetch(`${API_URL}/formations/${id}`);
+      const res = await fetch(`/api/formations/${id}`);
       const data = await res.json();
       setSelectedFormation(data);
     } catch (err) {
@@ -164,7 +160,7 @@ export default function Formaciones() {
   const handleDeleteFormation = async () => {
     if (!selectedFormation) return;
 
-    await fetch(`${API_URL}/formations/${selectedFormation.id_formacion}`, {
+    await fetch(`/api/formations/${selectedFormation.id_formacion}`, {
       method: "DELETE",
     });
 

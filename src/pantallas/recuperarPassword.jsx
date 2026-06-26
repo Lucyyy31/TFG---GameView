@@ -23,7 +23,6 @@ export default function RecuperarPassword() {
     password: "",
     confirmPassword: "",
   });
-  const API_URL = "http://localhost:8000";
 
   const validations = {
     length: password.length >= 8,
@@ -87,7 +86,7 @@ export default function RecuperarPassword() {
     }
 
     try {
-      const res = await fetch(`${API_URL}/reset-password`, {
+      const res = await fetch("/api/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),

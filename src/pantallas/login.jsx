@@ -10,8 +10,6 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [showRules, setShowRules] = useState(false);
 
-  const API_URL = "http://localhost:8000";
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -58,7 +56,7 @@ export default function Login() {
       return;
     }
     try {
-      const response = await fetch(`${API_URL}/login`, {
+      const response = await fetch("/api/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -1,8 +1,6 @@
 import { useState } from "react";
 import "../styles/recomendacionModal.css";
 
-const API_URL = "http://localhost:8000";
-
 export default function RecommendationModal({
   isOpen,
   onClose,
@@ -113,8 +111,7 @@ export default function RecommendationModal({
         zonas: usarZonas ? zonas : null,
         cantidad,
       };
-
-      const res = await fetch(`${API_URL}/formations/recommend`, {
+      const res = await fetch("/api/formations/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

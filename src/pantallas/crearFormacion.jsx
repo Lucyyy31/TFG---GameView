@@ -47,8 +47,6 @@ export default function CrearFormacion() {
     players: false,
   });
 
-  const API_URL = "http://localhost:8000";
-
   const saveFormation = async () => {
     // VALIDACIONES
 
@@ -88,11 +86,8 @@ export default function CrearFormacion() {
         y: p.y / 100,
       })),
     };
-
     try {
-      const url = isEdit
-        ? `${API_URL}/formations/${id}`
-        : `${API_URL}/formations`;
+      const url = isEdit ? `/api/formations/${id}` : `$/api/formations`;
 
       const method = isEdit ? "PUT" : "POST";
       const response = await fetch(url, {
@@ -179,7 +174,7 @@ export default function CrearFormacion() {
     if (!isEdit) return;
 
     const loadFormation = async () => {
-      const res = await fetch(`${API_URL}/formations/${id}`);
+      const res = await fetch(`/api/formations/${id}`);
       const data = await res.json();
 
       setName(data.nombre);

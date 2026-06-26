@@ -18,8 +18,6 @@ export default function Registro() {
     success: false,
   });
 
-  const API_URL = "http://localhost:8000";
-
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -108,7 +106,7 @@ export default function Registro() {
     };
 
     try {
-      const response = await fetch(`${API_URL}/register`, {
+      const response = await fetch("/api/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
