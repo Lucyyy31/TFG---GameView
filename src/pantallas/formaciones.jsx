@@ -12,7 +12,7 @@ export default function Formaciones() {
   const [formations, setFormations] = useState([]);
   const [selectedType, setSelectedType] = useState("");
   const [selectedFormation, setSelectedFormation] = useState(null);
-  const storedUser = JSON.parse(localStorage.getItem("usuario"));
+  const storedUser = JSON.parse(localStorage.getItem("usuario") || "{}");
 
   const roleMap = {
     GK: "Portero",
@@ -52,7 +52,7 @@ export default function Formaciones() {
     const init = async () => {
       try {
         const res = await fetch(
-          "/api/formations?id_usuario=${storedUser.id_usuario}",
+          `/api/formations?id_usuario=${storedUser.id_usuario}`,
         );
         const data = await res.json();
         setFormations(data);
@@ -70,7 +70,7 @@ export default function Formaciones() {
     setSelectedFormation(null);
     setSelectedType("");
     const res = await fetch(
-      "/api/formations?id_usuario=${storedUser.id_usuario}",
+      `/api/formations?id_usuario=${storedUser.id_usuario}`,
     );
     const data = await res.json();
     setFormations(data);
@@ -80,7 +80,7 @@ export default function Formaciones() {
     setSelectedType(type);
 
     try {
-      let url = "/api/formations?id_usuario=${storedUser.id_usuario}";
+      let url = `/api/formations?id_usuario=${storedUser.id_usuario}`;
       if (type) url += `&tipo=${type}`;
 
       const res = await fetch(url);
@@ -177,9 +177,6 @@ export default function Formaciones() {
 
   return (
     <div className="formaciones-container">
-      <Header />
-      <Sidebar />
-
       <main className="formaciones-main">
         {/* LEFT */}
         <div className="left-panel">
@@ -229,17 +226,39 @@ export default function Formaciones() {
             <div className="card">
               <label>Tipo de Formación</label>
 
-              <select
-                className="custom-select"
-                disabled={recommendationMode}
-                value={selectedType}
-                onChange={(e) => handleFilter(e.target.value)}
-              >
-                <option value="">Todas</option>
-                <option value="Ofensiva">Ofensiva</option>
-                <option value="Defensa">Defensiva</option>
-                <option value="Equilibrada">Equilibrada</option>
-              </select>
+              <div className="type-chips centered">
+                <button
+                  className={`type-chip ${selectedType === "" ? "active" : ""}`}
+                  onClick={() => handleFilter("")}
+                  disabled={recommendationMode}
+                >
+                  Todas
+                </button>
+
+                <button
+                  className={`type-chip ${selectedType === "Ofensiva" ? "active" : ""}`}
+                  onClick={() => handleFilter("Ofensiva")}
+                  disabled={recommendationMode}
+                >
+                  Ofensiva
+                </button>
+
+                <button
+                  className={`type-chip ${selectedType === "Defensiva" ? "active" : ""}`}
+                  onClick={() => handleFilter("Defensiva")}
+                  disabled={recommendationMode}
+                >
+                  Defensiva
+                </button>
+
+                <button
+                  className={`type-chip ${selectedType === "Equilibrada" ? "active" : ""}`}
+                  onClick={() => handleFilter("Equilibrada")}
+                  disabled={recommendationMode}
+                >
+                  Equilibrada
+                </button>
+              </div>
             </div>
 
             {/* FORMATIONS */}
@@ -363,7 +382,7 @@ export default function Formaciones() {
 
               {/* OFFENSIVE */}
               <div className="stat">
-                <span>Ofensivo</span>
+                <span>Ofensivo: </span>
                 <span>
                   {Math.round(selectedFormation.indice_ofensivo * 100)}%
                 </span>
@@ -378,7 +397,7 @@ export default function Formaciones() {
 
               {/* DEFENSIVE */}
               <div className="stat">
-                <span>Defensivo</span>
+                <span>Defensivo: </span>
                 <span>
                   {Math.round(selectedFormation.indice_defensivo * 100)}%
                 </span>
@@ -393,7 +412,7 @@ export default function Formaciones() {
 
               {/* CONTROL */}
               <div className="stat">
-                <span>Control</span>
+                <span>Control: </span>
                 <span>
                   {Math.round(selectedFormation.indice_control * 100)}%
                 </span>

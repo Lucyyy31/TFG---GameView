@@ -5,8 +5,6 @@ import Sidebar from "../componentes/sidebar";
 export default function BibliotecaEjercicios() {
   return (
     <div className="biblioteca-root">
-      <Header showBack />
-      <Sidebar />
       <div className="content">
         {/* LEFT: LISTA */}
         <section className="list">

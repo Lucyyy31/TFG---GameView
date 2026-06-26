@@ -192,9 +192,6 @@ export default function ExportarResultados() {
 
   return (
     <>
-      <Header showBack />
-      <Sidebar />
-
       <div className="export-root">
         <div className="export-layout">
           {/* LEFT - PREVIEW */}

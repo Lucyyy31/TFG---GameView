@@ -8,14 +8,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   return (
     <div className="dashboard-root">
-      {/* TOP NAV */}
-      <Header />
-
       <div className="layout">
-        {/* SIDEBAR */}
-        <Sidebar />
-
-        {/* MAIN */}
         <main className="main">
           {/* CARDS */}
           <section className="cards">

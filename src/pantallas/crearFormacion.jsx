@@ -196,9 +196,6 @@ export default function CrearFormacion() {
 
   return (
     <div className="layout">
-      <Header showBack />
-      <Sidebar />
-
       <main className="main">
         <div className="header">
           <div>

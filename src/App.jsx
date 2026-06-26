@@ -31,9 +31,18 @@ function AppRoutes() {
 
   const location = useLocation();
 
+  // ❌ pantallas SIN layout
   const hideLayout = ["/login", "/registro", "/recuperarPassword"].includes(
     location.pathname,
   );
+
+  // ✅ pantallas CON botón back en header
+  const showBackPages = [
+    "/bibliotecaEjercicios",
+    "/crearFormacion",
+    "/guia",
+    "/exportarResultados",
+  ].includes(location.pathname);
 
   const toggleSidebar = () => {
     setIsSidebarOpen((prev) => !prev);
@@ -42,7 +51,11 @@ function AppRoutes() {
   return (
     <>
       {!hideLayout && (
-        <Header toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
+        <Header
+          toggleSidebar={toggleSidebar}
+          isSidebarOpen={isSidebarOpen}
+          showBack={showBackPages}
+        />
       )}
 
       <div
@@ -55,26 +68,34 @@ function AppRoutes() {
         <div className="app-content">
           <Routes>
             <Route path="/" element={<Navigate to="/login" />} />
+
+            {/* AUTH (sin layout) */}
             <Route path="/login" element={<Login />} />
             <Route path="/registro" element={<Registro />} />
+            <Route path="/recuperarPassword" element={<RecuperarPassword />} />
+
+            {/* APP */}
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/perfil" element={<Perfil />} />
             <Route path="/subirVideo" element={<SubirVideo />} />
             <Route path="/editorJugadas" element={<EditorJugadas />} />
-            <Route path="/recuperarPassword" element={<RecuperarPassword />} />
             <Route path="/guia" element={<Guia />} />
+
             <Route path="/evaluacion" element={<EvaluacionJugada />} />
             <Route path="/formaciones" element={<Formaciones />} />
             <Route path="/crearFormacion" element={<CrearFormacion />} />
+
             <Route path="/entrenamientos" element={<Entrenamientos />} />
             <Route
               path="/bibliotecaEjercicios"
               element={<BibliotecaEjercicios />}
             />
+
             <Route
               path="/exportarResultados"
               element={<ExportarResultados />}
             />
+
             <Route
               path="/recomendacionModal"
               element={<RecommendationModal />}
@@ -86,12 +107,10 @@ function AppRoutes() {
   );
 }
 
-function App() {
+export default function App() {
   return (
     <BrowserRouter>
       <AppRoutes />
     </BrowserRouter>
   );
 }
-
-export default App;

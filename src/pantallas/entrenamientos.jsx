@@ -624,7 +624,7 @@ export default function Entrenamientos() {
 
     // 4. PETICIÓN
     try {
-      const res = await fetch("/apis/ejercicios", {
+      const res = await fetch("/api/ejercicios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -651,9 +651,6 @@ export default function Entrenamientos() {
 
   return (
     <>
-      <Header />
-      <Sidebar />
-
       <div className="training-root">
         {/* TOOLBAR */}
         <div className="toolbar">

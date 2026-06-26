@@ -4,8 +4,6 @@ import Header from "../componentes/header";
 export default function EvaluacionJugada() {
   return (
     <div className="evaluacion-container">
-      <Header showBack />
-
       <main className="evaluacion-main">
         {/* HEADER */}
         <div className="eval-header">

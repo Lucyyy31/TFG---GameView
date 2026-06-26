@@ -39,6 +39,7 @@ export default function RecommendationModal({
     setZonas({ defensa: 33, mediocampo: 33, ataque: 34 });
     setCantidad(3);
     setResults([]);
+    setErrors({});
   };
 
   const handleClose = () => {
@@ -555,7 +556,7 @@ export default function RecommendationModal({
         <div className="modal-footer">
           <button
             onClick={() => setStep(Math.max(1, step - 1))}
-            disabled={step === 4}
+            disabled={step === 1 || step === 4}
           >
             Atrás
           </button>

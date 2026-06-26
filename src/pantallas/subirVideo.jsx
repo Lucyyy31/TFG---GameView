@@ -47,9 +47,6 @@ function SubirVideo() {
 
   return (
     <div className="subir-container">
-      <Header />
-      <Sidebar />
-
       <main className="subir-main">
         <div className="card-upload">
           <div className="upload-header">

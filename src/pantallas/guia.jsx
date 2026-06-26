@@ -10,11 +10,7 @@ import imagenEntrenamiento from "../imagenes/entrenamientos.jpg";
 export default function Guia() {
   return (
     <div className="guia-root">
-      <Header showBack />
-
       <div className="layout">
-        <Sidebar />
-
         <main className="guia-main">
           {/* HERO */}
           <section className="hero-visual">

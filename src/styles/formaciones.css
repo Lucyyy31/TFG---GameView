@@ -644,3 +644,45 @@
 .recommendation-item:first-child .compatibility {
   color: #f59e0b;
 }
+.type-chips {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* CENTRADO REAL */
+.type-chips.centered {
+  justify-content: center;
+}
+
+/* CHIP un poco más grande */
+.type-chip {
+  padding: 7px 14px;
+  font-size: 15px;
+  border-radius: 999px;
+  background: #2c352d;
+  border: 1px solid #414e42;
+  color: #a3b2a4;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1;
+  font-weight: 500;
+}
+
+.type-chip:hover {
+  border-color: #2f7f33;
+  color: #2f7f33;
+  transform: translateY(-1px);
+}
+
+.type-chip.active {
+  background: rgba(47, 127, 51, 0.2);
+  border-color: #2f7f33;
+  color: #ffffff;
+}
+
+.type-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}

@@ -6,7 +6,6 @@ function EditorJugadas() {
   const navigate = useNavigate();
   return (
     <div className="editor-container">
-      <Header showBack />
       <div className="layout">
         {/* SIDEBAR */}
         <aside className="sidebar">
