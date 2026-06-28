@@ -43,10 +43,10 @@ export default function Perfil() {
 
     const load = async () => {
       try {
-        const u = await fetch("/api/user/${user.id_usuario}");
+        const u = await fetch(`/api/user/${user.id_usuario}`);
         const uData = await u.json();
 
-        const s = await fetch("/api/user-stats/${user.id_usuario}");
+        const s = await fetch(`/api/user-stats/${user.id_usuario}`);
         const sData = await s.json();
 
         if (uData.success) setUserData(uData.user);
@@ -54,7 +54,7 @@ export default function Perfil() {
       } catch (err) {
         console.error(err);
       }
-      const e = await fetch("/api/user-exercise-stats/${user.id_usuario}");
+      const e = await fetch(`/api/user-exercise-stats/${user.id_usuario}`);
       const eData = await e.json();
 
       setExerciseStats(eData);
@@ -158,11 +158,7 @@ export default function Perfil() {
   return (
     <>
       <div className="profile-root">
-        <Header />
-
         <div className="layout">
-          <Sidebar />
-
           <main className="profile-main">
             {/* PROFILE CARD */}
             <section className="profile-card">

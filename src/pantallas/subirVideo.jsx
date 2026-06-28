@@ -1,111 +1,185 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
 import "../styles/subirVideo.css";
-
-import Header from "../componentes/header";
-import Sidebar from "../componentes/sidebar";
 
 function SubirVideo() {
   const [file, setFile] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [title, setTitle] = useState("");
+
+  const [tagInput, setTagInput] = useState("");
+  const [tags, setTags] = useState([]);
+
+  const [uploading, setUploading] = useState(false);
+  const [progress] = useState(0);
+
+  const [errors, setErrors] = useState({});
 
   const navigate = useNavigate();
+  const usuario = JSON.parse(localStorage.getItem("usuario"));
+
+  const addTag = () => {
+    const value = tagInput.trim();
+
+    if (!value) return;
+    if (tags.includes(value)) return;
+
+    setTags([...tags, value]);
+    setTagInput("");
+  };
+
+  const removeTag = (tag) => {
+    setTags(tags.filter((t) => t !== tag));
+  };
+
+  const validate = () => {
+    const newErrors = {};
+
+    if (!file) newErrors.file = "Selecciona un vídeo";
+    if (!title.trim()) newErrors.title = "Añade un título";
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleUpload = async () => {
-    if (!file) {
-      alert("Selecciona un vídeo");
+    if (!validate()) return;
+
+    if (!usuario) {
+      navigate("/login");
       return;
     }
 
-    try {
-      setLoading(true);
+    setUploading(true);
 
+    try {
       const formData = new FormData();
 
       formData.append("file", file);
+      formData.append("title", title);
+      formData.append("tags", JSON.stringify(tags));
+      formData.append("id_usuario", usuario.id_usuario);
 
-      const response = await fetch("/api/upload-video", {
+      const res = await fetch("/api/upload-video", {
         method: "POST",
         body: formData,
       });
 
-      const data = await response.json();
+      const data = await res.json();
 
-      console.log(data);
-
-      alert("Vídeo procesado correctamente");
-
-      navigate("/dashboard");
-    } catch (error) {
-      console.error(error);
-      alert("Error al subir el vídeo");
+      if (data.success) {
+        navigate("/bibliotecaVideos");
+      }
+    } catch (e) {
+      console.error(e);
     } finally {
-      setLoading(false);
+      setUploading(false);
     }
   };
 
   return (
     <div className="subir-container">
-      <main className="subir-main">
-        <div className="card-upload">
-          <div className="upload-header">
-            <h1>Upload Match Video</h1>
-            <p>Sube tu vídeo para análisis</p>
+      <div className="upload-card">
+        <div className="upload-header">
+          <h1>Subir vídeo</h1>
+          <p>Prepara el análisis táctico del partido</p>
+        </div>
+
+        <div className="upload-content">
+          {/* DROPZONE */}
+          <div className={`drop-zone ${errors.file ? "error" : ""}`}>
+            <span className="material-symbols-outlined icon">cloud_upload</span>
+
+            <h3>{file ? "Vídeo cargado" : "Selecciona o arrastra un vídeo"}</h3>
+            <p>MP4 · Máx 2GB</p>
+
+            <input
+              type="file"
+              accept="video/mp4"
+              onChange={(e) => setFile(e.target.files[0])}
+            />
+
+            {file && <div className="file-name">{file.name}</div>}
+            {errors.file && <div className="error-text">{errors.file}</div>}
           </div>
 
-          <div className="upload-content">
-            <div className="drop-zone">
-              <span className="material-symbols-outlined icon">
-                cloud_upload
-              </span>
-
-              <h3>Selecciona tu vídeo</h3>
-              <p>Máx: 2GB (MP4)</p>
-
+          {/* FORM */}
+          <div className="upload-form">
+            {/* TITLE */}
+            <div className={`field ${errors.title ? "error" : ""}`}>
+              <label className="field-label">Título del vídeo *</label>
               <input
-                type="file"
-                accept=".mp4"
-                onChange={(e) => setFile(e.target.files[0])}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Ej: Barça vs Madrid"
               />
-
-              {file && <p className="file-name">{file.name}</p>}
+              {errors.title && (
+                <span className="error-text">{errors.title}</span>
+              )}
             </div>
 
-            <div className="form">
-              <div>
-                <label>Título del partido</label>
-                <input type="text" placeholder="Ej: Final Barça vs Madrid" />
+            {/* TAGS INPUT */}
+            <div className="field">
+              <label className="field-label">Tags</label>
+
+              <div className="tag-input-wrapper">
+                <input
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addTag();
+                    }
+                  }}
+                  placeholder="Escribe un tag y pulsa Enter"
+                />
+                <button type="button" onClick={addTag} className="tag-add-btn">
+                  ✔
+                </button>
               </div>
 
-              <div>
-                <label>Tags</label>
-                <input type="text" placeholder="Añadir tags" />
+              {/* TAGS LIST */}
+              <div className="tags-container">
+                {tags.map((tag) => (
+                  <div key={tag} className="tag-chip">
+                    {tag}
+                    <button onClick={() => removeTag(tag)}>×</button>
+                  </div>
+                ))}
               </div>
-
-              <button className="btn-secondary">Ajustes avanzados</button>
             </div>
-          </div>
 
-          <div className="upload-footer">
-            <span>{loading ? "Procesando vídeo..." : "Procesamiento"}</span>
+            {/* PROGRESS */}
+            {uploading && (
+              <div className="progress">
+                <div className="bar">
+                  <div className="fill" style={{ width: `${progress}%` }} />
+                </div>
+                <span>{progress}% procesando...</span>
+              </div>
+            )}
 
-            <div className="actions">
-              <button className="cancel" onClick={() => navigate("/dashboard")}>
+            {/* ACTIONS */}
+            <div className="upload-actions">
+              <button
+                className="c"
+                onClick={() => navigate("/bibliotecaVideos")}
+                disabled={uploading}
+              >
                 Cancelar
               </button>
 
               <button
-                className="submit"
+                className="btn-primary"
                 onClick={handleUpload}
-                disabled={loading}
+                disabled={uploading}
               >
-                {loading ? "Procesando..." : "Subir vídeo"}
+                {uploading ? "Subiendo..." : "Subir"}
               </button>
             </div>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

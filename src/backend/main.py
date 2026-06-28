@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, BackgroundTasks, Form
 from fastapi.middleware.cors import CORSMiddleware
 from recommendation_service import recommend_formations
 
@@ -12,6 +12,9 @@ from pydantic import BaseModel, EmailStr, model_validator
 from typing import List
 from datetime import datetime
 import bcrypt
+import uuid
+import json
+import cv2
 
 app = FastAPI()
 
@@ -272,40 +275,207 @@ def reset_password(data: PasswordReset):
 # -----------------------------
 # SUBIR VIDEO
 # -----------------------------
+def process_video_pipeline(id_video: int, video_path: str):
 
-@app.post("/api/upload-video")
-async def upload_video(file: UploadFile = File(...)):
-
-    video_path = os.path.join(
-        UPLOAD_DIR,
-        file.filename
-    )
-
-    with open(video_path, "wb") as buffer:
-        shutil.copyfileobj(
-            file.file,
-            buffer
-        )
+    conn = get_connection()
+    cursor = conn.cursor()
 
     try:
 
-        result = run_pipeline(video_path)
+        cursor.execute("""
+            UPDATE videos
+            SET estado_procesamiento=%s
+            WHERE id_video=%s
+        """, (
+            "procesando",
+            id_video
+        ))
 
-        return {
-            "message": "Procesado correctamente",
-            "stats": result["stats"],
-            "video_url": result["video_url"],
-            "field_url": result["field_url"]
-        }
+        conn.commit()
+
+        cap = cv2.VideoCapture(video_path)
+
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+
+        duration = 0
+
+        if fps > 0:
+            duration = frames / fps
+
+        cap.release()
+
+        run_pipeline(video_path)
+
+        cursor.execute("""
+            UPDATE videos
+            SET
+                duracion_segundos=%s,
+                fps=%s,
+                estado_procesamiento=%s
+            WHERE id_video=%s
+        """, (
+            duration,
+            int(fps),
+            "completado",
+            id_video
+        ))
+
+        conn.commit()
 
     except Exception as e:
 
+        cursor.execute("""
+            UPDATE videos
+            SET estado_procesamiento=%s
+            WHERE id_video=%s
+        """, (
+            "error",
+            id_video
+        ))
+
+        conn.commit()
+
+        print(e)
+
+    finally:
+
+        cursor.close()
+        conn.close()
+        
+        
+@app.post("/api/upload-video")
+async def upload_video(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    title: str = Form(...),
+    tags: str = Form(...),
+    id_usuario: int = Form(...)
+):
+
+    extension = os.path.splitext(file.filename)[1]
+
+    unique_name = f"{uuid.uuid4()}{extension}"
+
+    video_path = os.path.join(
+        UPLOAD_DIR,
+        unique_name
+    )
+
+    with open(video_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        INSERT INTO videos
+        (
+            id_usuario,
+            nombre_archivo,
+            ruta,
+            duracion_segundos,
+            fps,
+            estado_procesamiento,
+            tags
+        )
+        VALUES
+        (
+            %s,%s,%s,%s,%s,%s,%s
+        )
+    """, (
+        id_usuario,
+        title,
+        video_path,
+        0,
+        0,
+        "pendiente",
+        tags
+    ))
+
+    conn.commit()
+
+    id_video = cursor.lastrowid
+
+    cursor.close()
+    conn.close()
+
+    background_tasks.add_task(
+        process_video_pipeline,
+        id_video,
+        video_path
+    )
+
+    return {
+        "success": True,
+        "id_video": id_video,
+        "estado": "pendiente"
+    }
+    
+# -----------------------------
+# OBTENER VIDEOS DEL USUARIO
+# -----------------------------
+
+@app.get("/api/videos/{id_usuario}")
+def get_videos(id_usuario: int):
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT *
+        FROM videos
+        WHERE id_usuario=%s
+        ORDER BY id_video DESC
+    """, (id_usuario,))
+
+    videos = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    for video in videos:
+
+        if video["tags"]:
+            video["tags"] = json.loads(video["tags"])
+        else:
+            video["tags"] = []
+
+    return videos
+# -----------------------------
+# OBTENER VIDEO
+# -----------------------------
+
+@app.get("/api/video/{id_video}")
+def get_video(id_video: int):
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT *
+        FROM videos
+        WHERE id_video=%s
+    """, (id_video,))
+
+    video = cursor.fetchone()
+
+    cursor.close()
+    conn.close()
+
+    if not video:
+
         return {
-            "message": "Error",
-            "error": str(e)
+            "success": False
         }
 
+    video["tags"] = json.loads(video["tags"]) if video["tags"] else []
 
+    return {
+        "success": True,
+        "video": video
+    }
+ 
 # -----------------------------
 # TIPOS DE FORMACION
 # -----------------------------
@@ -335,15 +505,17 @@ def get_formation_types():
 # -----------------------------
 
 @app.get("/api/formations")
-def get_formations(tipo=None, id_usuario: int = None):
-
+def get_formations(
+    id_usuario: int,
+    tipo: str | None = None
+):
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
 
     base_query = """
         SELECT *
         FROM formaciones
-        WHERE id_usuario IS NULL OR id_usuario = %s
+        WHERE (id_usuario IS NULL OR id_usuario = %s)
     """
 
     params = [id_usuario]
@@ -353,14 +525,12 @@ def get_formations(tipo=None, id_usuario: int = None):
         params.append(tipo)
 
     cursor.execute(base_query, tuple(params))
-
     formations = cursor.fetchall()
 
     cursor.close()
     conn.close()
 
     return formations
-
 # -----------------------------
 # DETALLE FORMACION
 # -----------------------------

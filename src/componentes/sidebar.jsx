@@ -15,7 +15,7 @@ function Sidebar({ isOpen }) {
           Pantalla de inicio
         </NavLink>
 
-        <NavLink to="/subirVideo" className="nav-item">
+        <NavLink to="/bibliotecaVideos" className="nav-item">
           <span className="material-symbols-outlined">upload_file</span>
           Subir vídeo
         </NavLink>

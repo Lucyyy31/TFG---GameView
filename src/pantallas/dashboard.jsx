@@ -13,8 +13,8 @@ export default function Dashboard() {
           {/* CARDS */}
           <section className="cards">
             <CardButton
-              title="Subir vídeo"
-              onClick={() => navigate("/subirVideo")}
+              title="Biblioteca de vídeos"
+              onClick={() => navigate("/bibliotecaVideos")}
             />
             <div className="card">Vídeos: 24</div>
             <div className="card">Ejercicios: 12</div>

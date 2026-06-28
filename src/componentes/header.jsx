@@ -29,7 +29,7 @@ export default function Header({
 
       {/* RIGHT */}
       <div className="header-right">
-        {/* SEARCH */}
+        {/* SEARCH 
         <div className="search-box">
           <span className="material-symbols-outlined search-icon">search</span>
 
@@ -39,7 +39,7 @@ export default function Header({
             className="search-input"
           />
         </div>
-
+        */}
         {/* HELP */}
         <button className="icon-btn">
           <span

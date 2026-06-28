@@ -22,6 +22,7 @@ import Entrenamientos from "./pantallas/entrenamientos.jsx";
 import BibliotecaEjercicios from "./pantallas/bibliotecaEjercicios.jsx";
 import ExportarResultados from "./pantallas/exportarResultados.jsx";
 import RecommendationModal from "./pantallas/recomendacionModal.jsx";
+import VideosLibrary from "./pantallas/bibliotecaVideos.jsx";
 
 import Header from "./componentes/header.jsx";
 import Sidebar from "./componentes/sidebar.jsx";
@@ -42,6 +43,7 @@ function AppRoutes() {
     "/crearFormacion",
     "/guia",
     "/exportarResultados",
+    "/subirVideo",
   ].includes(location.pathname);
 
   const toggleSidebar = () => {
@@ -76,6 +78,7 @@ function AppRoutes() {
 
             {/* APP */}
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/bibliotecaVideos" element={<VideosLibrary />} />
             <Route path="/perfil" element={<Perfil />} />
             <Route path="/subirVideo" element={<SubirVideo />} />
             <Route path="/editorJugadas" element={<EditorJugadas />} />

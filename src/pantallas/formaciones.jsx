@@ -80,10 +80,15 @@ export default function Formaciones() {
     setSelectedType(type);
 
     try {
-      let url = `/api/formations?id_usuario=${storedUser.id_usuario}`;
-      if (type) url += `&tipo=${type}`;
+      const params = new URLSearchParams();
 
-      const res = await fetch(url);
+      params.append("id_usuario", storedUser.id_usuario);
+
+      if (type) {
+        params.append("tipo", type);
+      }
+
+      const res = await fetch(`/api/formations?${params.toString()}`);
       const data = await res.json();
 
       setFormations(data);
