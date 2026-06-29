@@ -23,9 +23,10 @@ import BibliotecaEjercicios from "./pantallas/bibliotecaEjercicios.jsx";
 import ExportarResultados from "./pantallas/exportarResultados.jsx";
 import RecommendationModal from "./pantallas/recomendacionModal.jsx";
 import VideosLibrary from "./pantallas/bibliotecaVideos.jsx";
-
+import VideoPlayer from "./pantallas/reproductorJugadas.jsx";
 import Header from "./componentes/header.jsx";
 import Sidebar from "./componentes/sidebar.jsx";
+import TacticalMetricsPanel from "./pantallas/panelMetricasVideo.jsx";
 
 function AppRoutes() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -79,10 +80,16 @@ function AppRoutes() {
             {/* APP */}
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/bibliotecaVideos" element={<VideosLibrary />} />
+            <Route path="/reproductorJugadas" element={<VideoPlayer />} />
+
             <Route path="/perfil" element={<Perfil />} />
             <Route path="/subirVideo" element={<SubirVideo />} />
             <Route path="/editorJugadas" element={<EditorJugadas />} />
             <Route path="/guia" element={<Guia />} />
+            <Route
+              path="/panelMetricasVideo"
+              element={<TacticalMetricsPanel />}
+            />
 
             <Route path="/evaluacion" element={<EvaluacionJugada />} />
             <Route path="/formaciones" element={<Formaciones />} />

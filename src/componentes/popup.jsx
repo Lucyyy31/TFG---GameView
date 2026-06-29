@@ -23,11 +23,13 @@ export default function Popup({
 
         <p className="popup-message">{message}</p>
 
-        {children}
+        <div className="popup-buttons">
+          {children}
 
-        <button className="popup-btn" onClick={onClose}>
-          {buttonText}
-        </button>
+          <button className="popup-btn" onClick={onClose}>
+            {buttonText}
+          </button>
+        </div>
       </div>
     </div>
   );

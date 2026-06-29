@@ -1,0 +1,241 @@
+/* LAYOUT ROOT */
+.va {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #141e15;
+  color: #f1f5f1;
+  font-family: Lexend, sans-serif;
+}
+
+/* HEADER (respeta sidebar externo -> margen izquierdo lo decides fuera) */
+.va__header {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: rgba(20, 30, 21, 0.9);
+  border-bottom: 1px solid #2c352d;
+}
+
+.va__title {
+  font-weight: 800;
+}
+
+.va__search {
+  width: 300px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  border: none;
+  background: #2c352d;
+  color: white;
+}
+
+.va__actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.va__profile {
+  background: #2f7f33;
+  border: none;
+  color: white;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+/* MAIN */
+.va__main {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* VIDEO */
+.va__video {
+  flex: 1;
+  position: relative;
+  background: black;
+}
+
+.va__videoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.9;
+}
+
+/* OVERLAY */
+.va__overlay {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  background: rgba(28, 38, 29, 0.9);
+  padding: 12px;
+  border-left: 4px solid #2f7f33;
+  border-radius: 6px;
+}
+
+/* CONTROLS */
+.va__controls {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(10, 15, 10, 0.8);
+}
+
+.va__controls button {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.va__controls .play {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: white;
+  color: black;
+}
+
+.va__timeline {
+  flex: 1;
+  height: 6px;
+  background: #2c352d;
+  border-radius: 10px;
+  position: relative;
+}
+
+.va__progress {
+  width: 40%;
+  height: 100%;
+  background: #2f7f33;
+}
+
+/* PANEL */
+.va__panel {
+  width: 340px;
+  background: #1c261d;
+  border-left: 1px solid #2c352d;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+/* CARD */
+.va__card {
+  background: #2c352d;
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.va__label {
+  font-size: 10px;
+  opacity: 0.6;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+/* SWITCH */
+.va__switch {
+  display: flex;
+  gap: 6px;
+}
+
+.va__switch button {
+  flex: 1;
+  padding: 6px;
+  border-radius: 8px;
+  border: none;
+  background: #141e15;
+  color: #aaa;
+  cursor: pointer;
+}
+
+.va__switch .active {
+  background: #2f7f33;
+  color: white;
+}
+
+/* MINI CARDS */
+.va__miniCard {
+  background: #2c352d;
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.va__miniHeader {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.va__miniHeader button {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+}
+
+.va__miniBox {
+  height: 120px;
+  border-radius: 8px;
+  background: #0b0f0a;
+}
+
+/* VISUAL PLACEHOLDERS */
+.heatmap {
+  background: radial-gradient(circle, #2f7f33 0%, transparent 70%);
+  opacity: 0.6;
+}
+
+.network {
+  background: linear-gradient(45deg, #2f7f33 1px, transparent 1px);
+}
+
+/* METRICS BUTTON */
+.va__metricsBtn {
+  width: 100%;
+  padding: 10px;
+  background: #2f7f33;
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* MODAL */
+.va__modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.va__modalContent {
+  width: 80%;
+  height: 80%;
+  background: #1c261d;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.va__big {
+  width: 100%;
+  height: 90%;
+  margin-top: 10px;
+  border-radius: 10px;
+}

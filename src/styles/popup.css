@@ -94,3 +94,9 @@
 .popup-info .popup-icon {
   color: #87da82;
 }
+.popup-buttons{
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    margin-top:20px;
+}

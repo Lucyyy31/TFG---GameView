@@ -2,9 +2,10 @@
   background: #141e15;
   color: #f1f5f1;
   height: 100vh;
-  padding: 30px;
+  padding:90px 35px 35px;
   font-family: "Lexend", sans-serif;
 }
+
 
 .content {
   display: flex;
@@ -147,7 +148,9 @@
   position: relative;
   border-radius: 8px;
 }
-
+.search-input{
+    margin-bottom:18px;
+}
 /* líneas */
 .vertical {
   position: absolute;
@@ -263,4 +266,108 @@
   padding: 8px 14px;
   border-radius: 8px;
   color: white;
+}
+button:disabled{
+    opacity:.45;
+    cursor:not-allowed;
+}
+.exercise-info{
+    display:flex;
+    gap:16px;
+    margin-top:10px;
+    align-items:center;
+    font-size:13px;
+    opacity:.8;
+}
+.empty-preview{
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    color:#b8b8b8;
+    gap:14px;
+}
+
+.empty-icon{
+    font-size:60px;
+    color:white;
+}
+.filters{
+    display:flex;
+    gap:10px;
+    margin-bottom:24px;
+    flex-wrap:wrap;
+}
+.filter-chip{
+    padding:8px 16px;
+    border:none;
+    border-radius:20px;
+    background:#283229;
+    color:white;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.filter-chip:hover{
+    background:#364137;
+}
+
+.filter-chip.active{
+    background:#2f7f33;
+}
+.search-input{
+    width:100%;
+    padding:12px 14px;
+    border-radius:10px;
+    border:none;
+    outline:none;
+    background:#232c24;
+    color:white;
+    font-size:14px;
+}
+
+.preview-title{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:20px;
+}
+
+.preview-title h2{
+    margin:0;
+    font-size:24px;
+    font-weight:600;
+}
+
+.exercise-info{
+    display:flex;
+    gap:18px;
+}
+
+.info-card{
+    flex:1;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background:#232c24;
+    padding:14px 18px;
+    border-radius:12px;
+}
+.info-card .material-symbols-outlined{
+    font-size:28px;
+    color:#87da82;
+}
+
+.info-card small{
+    display:block;
+    color:#9fa8a1;
+    font-size:11px;
+    margin-bottom:3px;
+}
+
+.info-card strong{
+    font-size:15px;
+    color:white;
 }

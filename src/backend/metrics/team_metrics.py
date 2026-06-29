@@ -86,6 +86,8 @@ class TeamMetrics:
         frame_metrics = {}
 
         for team, pts in teams.items():
+            if len(pts) == 0:
+                continue
             pts = np.array(pts)
 
             width = self.compute_width(pts)

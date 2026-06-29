@@ -1,114 +1,362 @@
 import "../styles/bibliotecaEjercicios.css";
-import Header from "../componentes/header";
-import Sidebar from "../componentes/sidebar";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import Popup from "../componentes/Popup";
 
 export default function BibliotecaEjercicios() {
+  const [ejercicios, setEjercicios] = useState([]);
+  const [selectedEjercicio, setSelectedEjercicio] = useState(null);
+  const [previewData, setPreviewData] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [exerciseToDelete, setExerciseToDelete] = useState(null);
+  const [search, setSearch] = useState("");
+  const [filterType, setFilterType] = useState("all");
+  const [setDeleteSuccess] = useState(false);
+
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const user = JSON.parse(localStorage.getItem("usuario"));
+
+      const res = await fetch(`/api/ejercicios/${user.id_usuario}`);
+      if (!res.ok) throw new Error("Error cargando ejercicios");
+      const data = await res.json();
+
+      setEjercicios(data);
+    };
+
+    fetchData();
+  }, []);
+  const handleEdit = () => {
+    if (!selectedEjercicio) return;
+
+    navigate(`/entrenamiento/${selectedEjercicio}`);
+  };
+  const handleSelect = async (id) => {
+    const res = await fetch(`/api/ejercicios/detalle/${id}`);
+    if (!res.ok) throw new Error("Error cargando ejercicios");
+    const data = await res.json();
+
+    // parse lines si vienen como JSON string
+    const parsed = {
+      ...data,
+      elementos: data.elementos || [],
+      lines: (data.elementos || []).filter((e) => e.tipo === "line"),
+      arrows: (data.elementos || []).filter((e) => e.tipo === "arrow"),
+    };
+
+    setPreviewData({
+      ...parsed,
+      lines: parsed.elementos.filter((e) => e.tipo === "line"),
+      arrows: parsed.elementos.filter((e) => e.tipo === "arrow"),
+    });
+    setSelectedEjercicio(id);
+    setTimeout(() => {
+      document.querySelector(".preview")?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }, 100);
+  };
+
+  const filteredEjercicios = ejercicios
+    .filter((e) => {
+      if (filterType === "all") return true;
+
+      return e.tipo === filterType;
+    })
+    .filter((e) =>
+      `${e.nombre} ${e.tipo}`.toLowerCase().includes(search.toLowerCase()),
+    );
+
+  const numJugadores =
+    previewData?.elementos.filter((e) => e.tipo === "player").length || 0;
+
+  const numMateriales =
+    previewData?.elementos.filter((e) => e.tipo === "material").length || 0;
+
   return (
     <div className="biblioteca-root">
       <div className="content">
-        {/* LEFT: LISTA */}
+        {/* LEFT */}
         <section className="list">
           <div className="list-header">
-            <h3>Ejercicios guardados (24)</h3>
+            <h3>Ejercicios guardados ({filteredEjercicios.length})</h3>
             <button className="icon-btn">
               <span className="material-symbols-outlined">filter_list</span>
             </button>
           </div>
-
+          <input
+            className="search-input"
+            placeholder="Buscar ejercicio..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <div className="filters">
+            {["all", "Rondo", "Transición", "Finalización"].map((type) => (
+              <button
+                key={type}
+                className={`filter-chip ${filterType === type ? "active" : ""}`}
+                onClick={() => setFilterType(type)}
+              >
+                {type === "all" ? "Todos" : type}
+              </button>
+            ))}
+          </div>
           <div className="exercise-list">
-            {/* ACTIVO */}
-            <div className="exercise-card active">
-              <div className="exercise-top">
-                <div>
-                  <span className="tag">Rondo dinámico</span>
-                  <h4>Transición Def-Atq 4v2</h4>
-                </div>
-                <span className="date">12 OCT</span>
-              </div>
+            {filteredEjercicios.map((ej) => (
+              <div
+                key={ej.id_ejercicio}
+                className={`exercise-card ${
+                  selectedEjercicio === ej.id_ejercicio ? "active" : ""
+                }`}
+                onClick={() => handleSelect(ej.id_ejercicio)}
+              >
+                <div className="exercise-top">
+                  <div>
+                    <span className="tag">{ej.tipo}</span>
+                    <h4>{ej.nombre}</h4>
+                  </div>
 
-              <div className="exercise-meta">
-                <span>⏱ 15 min</span>
-                <span>👥 12 jugadores</span>
-              </div>
-            </div>
-
-            {/* NORMAL */}
-            <div className="exercise-card">
-              <div className="exercise-top">
-                <div>
-                  <span className="tag muted">Finalización</span>
-                  <h4>Circuito de tiro cruzado</h4>
+                  <span className="date">
+                    {new Date(ej.creado_en).toLocaleDateString()}
+                  </span>
                 </div>
-                <span className="date">10 OCT</span>
-              </div>
-              <div className="exercise-meta">
-                <span>⏱ 20 min</span>
-                <span>👥 8 jugadores</span>
-              </div>
-            </div>
 
-            <div className="exercise-card">
-              <div className="exercise-top">
-                <div>
-                  <span className="tag muted">Posesión</span>
-                  <h4>Juego de posición</h4>
+                <div className="exercise-meta">
+                  <span>⏱ {ej.duracion_min} min</span>
+                  <span>🧩 {ej.num_elementos} elementos</span>
                 </div>
-                <span className="date">08 OCT</span>
+
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setExerciseToDelete(ej.id_ejercicio);
+                    setConfirmDelete(true);
+                  }}
+                >
+                  🗑
+                </button>
               </div>
-              <div className="exercise-meta">
-                <span>⏱ 25 min</span>
-                <span>👥 16 jugadores</span>
-              </div>
-            </div>
+            ))}
           </div>
         </section>
 
-        {/* RIGHT: PREVIEW */}
+        {/* RIGHT */}
         <section className="preview">
           <div className="preview-header">
-            <div>
-              <h3>Previsualización táctica</h3>
-              <p>Renderizado en tiempo real</p>
-            </div>
+            {!previewData ? (
+              <div>
+                <h3>Previsualización táctica</h3>
+                <p>Selecciona un ejercicio</p>
+              </div>
+            ) : (
+              <>
+                <div className="preview-title">
+                  <h2>{previewData.nombre}</h2>
 
-            <div className="actions">
-              <button>⛶</button>
-              <button>⇪</button>
-            </div>
+                  <span className="tag">{previewData.tipo}</span>
+                </div>
+
+                <div className="exercise-info">
+                  <div className="info-card">
+                    <span className="material-symbols-outlined">schedule</span>
+
+                    <div>
+                      <small>Duración</small>
+                      <strong>{previewData.duracion_min} min</strong>
+                    </div>
+                  </div>
+
+                  <div className="info-card">
+                    <span className="material-symbols-outlined">groups</span>
+
+                    <div>
+                      <small>Jugadores</small>
+                      <strong>{numJugadores}</strong>
+                    </div>
+                  </div>
+
+                  <div className="info-card">
+                    <span className="material-symbols-outlined">
+                      sports_soccer
+                    </span>
+
+                    <div>
+                      <small>Materiales</small>
+                      <strong>{numMateriales}</strong>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="pitch">
-            {/* campo */}
-            <div className="field">
-              <div className="line vertical"></div>
-              <div className="circle"></div>
+            {!previewData && (
+              <div className="empty-preview">
+                <span className="material-symbols-outlined empty-icon">
+                  sports_soccer
+                </span>
 
-              {/* jugadores */}
-              <div className="player a">10</div>
-              <div className="player b">8</div>
+                <h3>Ningún ejercicio seleccionado</h3>
 
-              <div className="player def d1">D1</div>
-              <div className="player def d2">D2</div>
+                <p>
+                  Selecciona un ejercicio de la biblioteca para visualizar su
+                  táctica y editarlo.
+                </p>
+              </div>
+            )}
 
-              {/* balón */}
-              <div className="ball">⚽</div>
-            </div>
+            {previewData && (
+              <div className="field">
+                <div className="line vertical"></div>
+                <div className="circle"></div>
+
+                {/* JUGADORES Y MATERIALES */}
+                {previewData.elementos.map((el) => {
+                  if (el.tipo === "player") {
+                    return (
+                      <div
+                        key={el.id_elemento}
+                        className="player"
+                        style={{
+                          left: `${el.x}%`,
+                          top: `${el.y}%`,
+                        }}
+                      >
+                        {el.sub_tipo}
+                      </div>
+                    );
+                  }
+
+                  if (el.tipo === "material") {
+                    return (
+                      <div
+                        key={el.id_elemento}
+                        className="player material"
+                        style={{
+                          left: `${el.x}%`,
+                          top: `${el.y}%`,
+                        }}
+                      >
+                        ⚽
+                      </div>
+                    );
+                  }
+
+                  return null;
+                })}
+
+                {/* LÍNEAS */}
+                <svg className="drawing-layer" viewBox="0 0 100 100">
+                  {previewData.elementos
+                    .filter((l) => l.tipo === "line")
+                    .map((line) => (
+                      <polyline
+                        key={line.id_elemento}
+                        points={JSON.parse(line.path || "[]")
+                          .map((p) => `${p.x},${p.y}`)
+                          .join(" ")}
+                        fill="none"
+                        stroke={line.color || "black"}
+                        strokeWidth={line.stroke_width || 1}
+                      />
+                    ))}
+                </svg>
+
+                {/* FLECHAS */}
+                <svg className="drawing-layer" viewBox="0 0 100 100">
+                  {previewData.elementos
+                    .filter((l) => l.tipo === "arrow")
+                    .map((line) => (
+                      <line
+                        key={line.id_elemento}
+                        x1={line.x}
+                        y1={line.y}
+                        x2={line.x2}
+                        y2={line.y2}
+                        stroke={line.color}
+                        strokeWidth={line.stroke_width || 1}
+                      />
+                    ))}
+                </svg>
+              </div>
+            )}
           </div>
 
           <div className="bottom-bar">
-            <div className="users">
-              <div className="avatar"></div>
-              <div className="avatar"></div>
-              <div className="avatar more">+5</div>
-            </div>
-
             <div className="buttons">
-              <button className="secondary">Editar</button>
-              <button className="primary">Cargar ejercicio</button>
+              <button
+                className="secondary"
+                onClick={handleEdit}
+                disabled={!selectedEjercicio}
+              >
+                Editar
+              </button>
+              <button
+                onClick={() => {
+                  setExerciseToDelete(selectedEjercicio);
+                  setConfirmDelete(true);
+                }}
+                disabled={!selectedEjercicio}
+              >
+                Eliminar
+              </button>
+              <button
+                className="primary"
+                onClick={() =>
+                  navigate("/entrenamiento", {
+                    state: previewData,
+                  })
+                }
+                disabled={!selectedEjercicio}
+              >
+                Cargar ejercicio
+              </button>
             </div>
           </div>
         </section>
       </div>
+      <Popup
+        open={confirmDelete}
+        title="Eliminar ejercicio"
+        message="¿Seguro que quieres eliminar este ejercicio?"
+        type="error"
+        icon="warning"
+        buttonText="Eliminar"
+        onClose={async () => {
+          const res = await fetch(`/api/ejercicios/${exerciseToDelete}`, {
+            method: "DELETE",
+          });
+
+          if (!res.ok) return;
+
+          setEjercicios((prev) =>
+            prev.filter((e) => e.id_ejercicio !== exerciseToDelete),
+          );
+
+          if (selectedEjercicio === exerciseToDelete) {
+            setSelectedEjercicio(null);
+            setPreviewData(null);
+          }
+
+          setExerciseToDelete(null);
+          setConfirmDelete(false);
+          setDeleteSuccess(true);
+        }}
+      >
+        <button
+          className="popup-btn secondary"
+          onClick={() => {
+            setConfirmDelete(false);
+            setExerciseToDelete(null);
+          }}
+        >
+          Cancelar
+        </button>
+      </Popup>
     </div>
   );
 }

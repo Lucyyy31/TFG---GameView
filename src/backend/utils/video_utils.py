@@ -52,3 +52,22 @@ def get_center_of_bbox(bbox):
 
 def get_bbox_width(bbox):
     return bbox[2] - bbox[0]
+
+def read_video_stream(video_path, skip=1):
+    cap = cv2.VideoCapture(video_path)
+
+    frames = []
+    i = 0
+
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            break
+
+        if i % skip == 0:
+            frames.append(frame)
+
+        i += 1
+
+    cap.release()
+    return frames

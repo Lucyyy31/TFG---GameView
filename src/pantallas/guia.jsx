@@ -6,6 +6,9 @@ import imagenDiseñoJugadas from "../imagenes/diseño-jugadas.jpg";
 import imagenDeteccionJugadores from "../imagenes/deteccion-jugadores.png";
 import imagenEvaluacion from "../imagenes/evaluacion.jpg";
 import imagenEntrenamiento from "../imagenes/entrenamientos.jpg";
+import imagenExportResultados from "../imagenes/exportResults.jpg";
+import imagenFormaciones from "../imagenes/formaciones.jpg";
+import imagenVisualizacion from "../imagenes/visualizacion2D.jpg";
 
 export default function Guia() {
   return (
@@ -48,21 +51,15 @@ export default function Guia() {
             />
 
             <Card
-              img="https://upload.wikimedia.org/wikipedia/commons/6/6e/Football_pitch_metric.svg"
-              title="Visualización 2D"
-              text="Reconstrucción táctica del campo con posiciones reales."
-            />
-
-            <Card
               img={imagenDiseñoJugadas}
               title="Edición táctica"
               text="Diseña jugadas y modifica posicionamientos manualmente."
             />
 
             <Card
-              img="https://upload.wikimedia.org/wikipedia/commons/3/3f/Soccer_Field_Formation_4-3-3.svg"
-              title="Recomendación de formaciones"
-              text="4-3-3, 4-4-2, 3-5-2 según contexto táctico."
+              img={imagenVisualizacion}
+              title="Visualización 2D"
+              text="Reconstrucción táctica del campo con posiciones reales."
             />
 
             <Card
@@ -72,7 +69,13 @@ export default function Guia() {
             />
 
             <Card
-              img="https://images.unsplash.com/photo-1522778119026-d647f0596c20"
+              img={imagenFormaciones}
+              title="Recomendación de formaciones"
+              text="4-3-3, 4-4-2, 3-5-2 según contexto táctico."
+            />
+
+            <Card
+              img={imagenExportResultados}
               title="Exportación de resultados"
               text="PDF táctico, imágenes 2D y vídeo de jugadas."
             />

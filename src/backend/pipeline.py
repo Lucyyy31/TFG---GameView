@@ -5,8 +5,14 @@ from metrics.team_metrics import TeamMetrics
 from homography import HomographyTransformer
 from auto_homography import AutoHomography
 from field_drawer import FieldDrawer
+import cv2
+import numpy as np
 
-
+PREDEFINED_H = np.array([
+    [1.2, 0.0, 100],
+    [0.0, 1.2, 50],
+    [0.0, 0.0, 1.0]
+], dtype=np.float32)
 # ---------------- MODELO SELECCIÓN ---------------- #
 
 def select_model(video_path):
@@ -49,85 +55,66 @@ def get_field_positions(frame_tracks, homography):
 
 def run_pipeline(video_path):
 
-    print(f"\n📥 Procesando vídeo: {video_path}")
+    print(f"📥 Procesando: {video_path}")
 
-    # ---------------- MODELO ---------------- #
+    FRAME_SKIP = 2
+
     model_path = select_model(video_path)
-    print(f"🤖 Modelo seleccionado: {model_path}")
 
-    # ---------------- CARGA DE DATOS ---------------- #
-    video_frames = read_video(video_path)
     tracker = Tracker(model_path)
+    metrics = TeamMetrics()
+    homography = HomographyTransformer()
+    drawer = FieldDrawer()
 
-    tracks = tracker.get_object_tracks(video_path)
+    # ✅ 1. VIDEO COMO LISTA REAL
+    video_frames = read_video(video_path)
 
     # ---------------- TRACKING ---------------- #
+    tracks = tracker.get_object_tracks(video_path)
+
     tracker.fit_teams(video_frames, tracks)
-    output_video_frames = tracker.draw_annotations(video_frames, tracks)
 
-    # ---------------- MÉTRICAS ---------------- #
-    metrics = TeamMetrics()
+    output_frames = []
+    field_frames = []
 
-    for i in range(len(video_frames)):
+    # ---------------- HOMOGRAPHY FIJA ---------------- #
+    homography.H = PREDEFINED_H
+
+    # ---------------- LOOP ---------------- #
+    for i in range(0, len(video_frames), FRAME_SKIP):
+
+        frame = video_frames[i]
+
         frame_tracks = {
             "players": tracks["players"][i],
             "ball": tracks["ball"][i],
         }
+
+        # -------- MÉTRICAS -------- #
         metrics.process_frame(frame_tracks)
 
-    stats = metrics.get_averages()
-
-    print("📊 Stats calculadas")
-
-    # ---------------- HOMOGRAFÍA ---------------- #
-    auto_h = AutoHomography()
-    homography = HomographyTransformer()
-
-    print("🧭 Calculando homografía...")
-
-    if len(video_frames) == 0:
-        raise Exception("No se han podido leer frames del vídeo")
-
-    H = auto_h.compute_homography(video_frames[0])
-
-    if H is None:
-        print("⚠️ No se pudo calcular homografía")
-        return {
-            "stats": stats,
-            "video_url": None,
-            "field_url": None
-        }
-
-    homography.H = H
-
-    # ---------------- CAMPO 2D ---------------- #
-    drawer = FieldDrawer()
-    field_frames = []
-
-    print("🎥 Generando campo 2D...")
-
-    for i in range(len(video_frames)):
-        frame_tracks = {
-            "players": tracks["players"][i],
-        }
-
-        team_positions = get_field_positions(frame_tracks, homography)
+        # -------- CAMPO 2D -------- #
+        team_positions = get_field_positions(
+            {"players": tracks["players"][i]},
+            homography
+        )
 
         field = drawer.draw_field()
         field = drawer.draw_players(field, team_positions)
 
         field_frames.append(field)
 
-    # ---------------- GUARDADO ---------------- #
+        # -------- VIDEO OUTPUT -------- #
+        output_frames.append(frame)
+
+    # ---------------- FINAL ---------------- #
+    stats = metrics.get_averages()
+
     video_out = f"outputs/{video_path.split('/')[-1]}"
     field_out = video_out.replace(".mp4", "_field.mp4")
 
-    print("💾 Guardando resultados...")
-
-    save_video(output_video_frames, video_out)
+    save_video(output_frames, video_out)
     save_video(field_frames, field_out)
-
-    print("✅ Pipeline completado")
 
     return {
         "stats": stats,

@@ -10,7 +10,6 @@ function SubirVideo() {
   const [tags, setTags] = useState([]);
 
   const [uploading, setUploading] = useState(false);
-  const [progress] = useState(0);
 
   const [errors, setErrors] = useState({});
 
@@ -148,16 +147,6 @@ function SubirVideo() {
                 ))}
               </div>
             </div>
-
-            {/* PROGRESS */}
-            {uploading && (
-              <div className="progress">
-                <div className="bar">
-                  <div className="fill" style={{ width: `${progress}%` }} />
-                </div>
-                <span>{progress}% procesando...</span>
-              </div>
-            )}
 
             {/* ACTIONS */}
             <div className="upload-actions">

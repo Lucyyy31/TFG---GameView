@@ -305,7 +305,7 @@ def process_video_pipeline(id_video: int, video_path: str):
 
         cap.release()
 
-        run_pipeline(video_path)
+        result = run_pipeline(video_path)
 
         cursor.execute("""
             UPDATE videos
@@ -769,7 +769,6 @@ def create_ejercicio(data: EjercicioCreate):
     conn = get_connection()
     cursor = conn.cursor()
 
-    # 1. INSERT ejercicio principal
     cursor.execute("""
         INSERT INTO ejercicios_entrenamiento
         (id_usuario, nombre, descripcion, objetivos, beneficios, tipo, duracion_min, creado_en)
@@ -786,40 +785,156 @@ def create_ejercicio(data: EjercicioCreate):
 
     id_ejercicio = cursor.lastrowid
 
-    # 2. INSERT jugadores
-    for j in data.jugadores:
-        cursor.execute("""
-            INSERT INTO jugadores_ejercicios
-            (id_ejercicio, rol, equipo, x_inicial, y_inicial)
-            VALUES (%s,%s,%s,%s,%s)
-        """, (
-            id_ejercicio,
-            j.rol,
-            j.equipo,
-            j.x_inicial,
-            j.y_inicial
-        ))
+    # TODO el canvas en una sola tabla
+    for el in data.elementos:
 
-    # 3. INSERT materiales
-    for m in data.materiales:
         cursor.execute("""
-            INSERT INTO materiales_ejercicios
-            (id_ejercicio, nombre_material, cantidad)
-            VALUES (%s,%s,%s)
+            INSERT INTO elementos_ejercicios
+            (id_ejercicio, tipo, sub_tipo, equipo, x, y, x2, y2, color, stroke_width, path)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
         """, (
             id_ejercicio,
-            m.nombre_material,
-            m.cantidad
+            el.tipo,
+            getattr(el, "sub_tipo", None),
+            getattr(el, "equipo", None),
+            getattr(el, "x", None),
+            getattr(el, "y", None),
+            getattr(el, "x2", None),
+            getattr(el, "y2", None),
+            getattr(el, "color", None),
+            getattr(el, "stroke_width", None),
+            getattr(el, "path", None),
         ))
 
     conn.commit()
     cursor.close()
     conn.close()
 
-    return {
-        "success": True,
-        "id_ejercicio": id_ejercicio
-    }
+    return {"success": True, "id_ejercicio": id_ejercicio}
+
+
+@app.get("/api/ejercicios/{id_usuario}")
+def get_ejercicios_usuario(id_usuario: int):
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT 
+            e.*,
+            COUNT(el.id_elemento) as num_elementos
+        FROM ejercicios_entrenamiento e
+        LEFT JOIN elementos_ejercicios el 
+            ON e.id_ejercicio = el.id_ejercicio
+        WHERE e.id_usuario = %s
+        GROUP BY e.id_ejercicio
+        ORDER BY e.creado_en DESC
+    """, (id_usuario,))
+
+    ejercicios = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return ejercicios
+
+@app.get("/api/ejercicios/detalle/{id_ejercicio}")
+def get_ejercicio_detalle(id_ejercicio: int):
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT *
+        FROM ejercicios_entrenamiento
+        WHERE id_ejercicio = %s
+    """, (id_ejercicio,))
+
+    ejercicio = cursor.fetchone()
+
+    cursor.execute("""
+        SELECT *
+        FROM elementos_ejercicios
+        WHERE id_ejercicio = %s
+    """, (id_ejercicio,))
+
+    ejercicio["elementos"] = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return ejercicio
+
+@app.delete("/api/ejercicios/{id_ejercicio}")
+def delete_ejercicio(id_ejercicio: int):
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("DELETE FROM elementos_ejercicios WHERE id_ejercicio=%s", (id_ejercicio,))
+    cursor.execute("DELETE FROM ejercicios_entrenamiento WHERE id_ejercicio=%s", (id_ejercicio,))
+
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+    return {"success": True}
+
+@app.put("/api/ejercicios/{id_ejercicio}")
+def update_ejercicio(id_ejercicio: int, data: EjercicioCreate):
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE ejercicios_entrenamiento
+        SET nombre=%s,
+            descripcion=%s,
+            objetivos=%s,
+            beneficios=%s,
+            tipo=%s,
+            duracion_min=%s
+        WHERE id_ejercicio=%s
+    """, (
+        data.nombre,
+        data.descripcion,
+        data.objetivos,
+        data.beneficios,
+        data.tipo,
+        data.duracion_min,
+        id_ejercicio
+    ))
+
+    cursor.execute(
+        "DELETE FROM elementos_ejercicios WHERE id_ejercicio=%s",
+        (id_ejercicio,)
+    )
+
+    for el in data.elementos:
+
+        cursor.execute("""
+            INSERT INTO elementos_ejercicios
+            (id_ejercicio, tipo, sub_tipo, equipo, x, y, x2, y2, color, stroke_width, path)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+        """, (
+            id_ejercicio,
+            el.tipo,
+            getattr(el, "sub_tipo", None),
+            getattr(el, "equipo", None),
+            getattr(el, "x", None),
+            getattr(el, "y", None),
+            getattr(el, "x2", None),
+            getattr(el, "y2", None),
+            getattr(el, "color", None),
+            getattr(el, "stroke_width", None),
+            getattr(el, "path", None),
+        ))
+
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+    return {"success": True}
 
 @app.get("/user-exercise-stats/{id_usuario}")
 def get_user_exercise_stats(id_usuario: int):

@@ -537,7 +537,10 @@ export default function Entrenamientos() {
     });
 
     return {
-      ejercicio: exerciseData,
+      ejercicio: {
+        ...exerciseData,
+        duracion_min: exerciseData.duracion,
+      },
       elements,
       lines,
       exerciseMaterials,
@@ -572,12 +575,14 @@ export default function Entrenamientos() {
       );
       setSaveSuccess(false);
       setPopupOpen(true);
+      return "Faltan campos";
     }
 
     if (elements.filter((e) => e.type === "player").length === 0) {
       setPopupMessage("Debes añadir al menos un jugador");
       setSaveSuccess(false);
       setPopupOpen(true);
+      return "Sin jugadores";
     }
 
     return null;
@@ -589,58 +594,81 @@ export default function Entrenamientos() {
 
   const saveExercise = async () => {
     const error = validateExercise();
+    if (error) return;
 
-    if (error) {
-      setPopupMessage(error);
-      setSaveSuccess(false);
-      setPopupOpen(true);
-      return;
-    }
-
-    // 3. CONSTRUIR PAYLOAD
-    const payload = {
-      nombre: exerciseData.titulo,
-      descripcion: exerciseData.descripcion,
-      objetivos: exerciseData.objetivos,
-      beneficios: exerciseData.beneficios,
-      tipo: exerciseData.tipo,
-      duracion_min: Number(exerciseData.duracion),
-      id_usuario: localStorage.getItem("id_usuario"),
-
-      jugadores: elements
-        .filter((el) => el.type === "player")
-        .map((el) => ({
-          rol: el.subType,
-          equipo: el.team,
-          x_inicial: el.x,
-          y_inicial: el.y,
-        })),
-
-      materiales: Object.entries(exerciseMaterials).map(([key, value]) => ({
-        nombre_material: key,
-        cantidad: value,
-      })),
-    };
-
-    // 4. PETICIÓN
     try {
+      const id_usuario = Number(localStorage.getItem("id_usuario"));
+
       const res = await fetch("/api/ejercicios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          nombre: exerciseData.titulo,
+          descripcion: exerciseData.descripcion,
+          objetivos: exerciseData.objetivos,
+          beneficios: exerciseData.beneficios,
+          tipo: exerciseData.tipo,
+          duracion_min: Number(exerciseData.duracion),
+          id_usuario,
+
+          // TODO el canvas completo (jugadores + materiales + líneas)
+          elementos: [
+            // jugadores y materiales
+            ...elements.map((el) => ({
+              tipo: el.type,
+              sub_tipo: el.subType || null,
+              equipo: el.team || null,
+              x: el.x ?? null,
+              y: el.y ?? null,
+              x2: null,
+              y2: null,
+              color: null,
+              stroke_width: null,
+              path: null,
+            })),
+
+            // líneas y flechas
+            ...lines.map((line) => {
+              if (line.type === "arrow") {
+                return {
+                  tipo: "arrow",
+                  sub_tipo: null,
+                  equipo: null,
+                  x: line.start.x,
+                  y: line.start.y,
+                  x2: line.end.x,
+                  y2: line.end.y,
+                  color: line.color,
+                  stroke_width: line.strokeWidth,
+                  path: null,
+                };
+              }
+
+              return {
+                tipo: "line",
+                sub_tipo: null,
+                equipo: null,
+                x: null,
+                y: null,
+                x2: null,
+                y2: null,
+                color: line.color,
+                stroke_width: line.strokeWidth,
+                path: JSON.stringify(line.points),
+              };
+            }),
+          ],
+        }),
       });
 
       const data = await res.json();
+      const { id_ejercicio } = data;
 
-      if (data.success) {
-        setPopupMessage("Ejercicio guardado correctamente");
-        setSaveSuccess(true);
-        setPopupOpen(true);
-      } else {
-        setPopupMessage("Error al guardar el ejercicio");
-        setSaveSuccess(false);
-        setPopupOpen(true);
-      }
+      setPopupMessage("Ejercicio guardado correctamente");
+      setSaveSuccess(true);
+      setPopupOpen(true);
+
+      console.log("Ejercicio creado con ID:", id_ejercicio);
     } catch (err) {
       console.error(err);
       setPopupMessage("Error de servidor");

@@ -15,6 +15,7 @@ class Tracker:
         self.team_cache = {}
         self.team_centroids = None
         self.is_fitted = False
+        self.color_cache = {}
 
     # ---------------- TRACKING (YOLO) ---------------- #
 
@@ -25,7 +26,13 @@ class Tracker:
                 return pickle.load(f)
 
         results = self.model.track(
-            source=video_path, persist=True, conf=0.3, stream=True
+            source=video_path,
+            persist=True,
+            conf=0.4,
+            stream=True,
+            half=True,
+            imgsz=512,
+            verbose=False
         )
 
         tracks = {"players": [], "goalkeeper": [], "referee": [], "ball": []}
@@ -71,20 +78,28 @@ class Tracker:
 
     # ---------------- COLOR ---------------- #
 
-    def extract_player_color(self, frame, bbox):
+    def extract_player_color(self, frame, bbox, track_id=None):
+        if track_id in self.color_cache:
+            return self.color_cache[track_id]
+
         x1, y1, x2, y2 = map(int, bbox)
         player_img = frame[y1:y2, x1:x2]
 
         if player_img.size == 0:
             return None
 
-        upper_body = player_img[0 : int(player_img.shape[0] * 0.5), :]
+        upper_body = player_img[0:int(player_img.shape[0] * 0.5), :]
 
         if upper_body.size == 0:
             return None
 
         hsv = cv2.cvtColor(upper_body, cv2.COLOR_BGR2HSV)
-        return hsv.mean(axis=(0, 1))
+        color = hsv.mean(axis=(0, 1))
+
+        if track_id is not None:
+            self.color_cache[track_id] = color
+
+        return color
 
     # ---------------- FIT EQUIPOS ---------------- #
 
@@ -95,13 +110,20 @@ class Tracker:
             frame = frames[frame_num]
             players = tracks["players"][frame_num]
 
-            for player in players.values():
-                color = self.extract_player_color(frame, player["bbox"])
+            for track_id, player in players.items():
+
+                color = self.extract_player_color(
+                 frame,
+                    player["bbox"],
+                    track_id
+                )
+
                 if color is not None:
-                    colors.append(color)
+                 colors.append(color)
 
                 if len(colors) >= num_samples:
                     break
+
             if len(colors) >= num_samples:
                 break
 
@@ -111,7 +133,6 @@ class Tracker:
         kmeans = KMeans(n_clusters=2, random_state=0).fit(colors)
         self.team_centroids = kmeans.cluster_centers_
         self.is_fitted = True
-
     # ---------------- ASIGNAR EQUIPO ---------------- #
 
     def get_player_team(self, frame, bbox, track_id):
@@ -121,7 +142,7 @@ class Tracker:
         if not self.is_fitted:
             return None
 
-        color = self.extract_player_color(frame, bbox)
+        color = self.extract_player_color(frame, bbox, track_id)
         if color is None:
             return None
 

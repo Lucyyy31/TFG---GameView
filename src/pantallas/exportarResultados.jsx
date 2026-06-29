@@ -118,7 +118,7 @@ export default function ExportarResultados() {
 
     if (pdfOptions.duracion) {
       addSectionTitle("Duración");
-      addText(`${ejercicio?.duracion} min`);
+      addText(`${ejercicio?.duracion_min} min`);
     }
 
     // ===== JUGADORES =====
@@ -250,7 +250,7 @@ export default function ExportarResultados() {
                       {pdfOptions.duracion && (
                         <div className="info-card">
                           <h4>Duración</h4>
-                          <p>{ejercicio?.duracion} min</p>
+                          <p>{ejercicio?.duracion_min} min</p>
                         </div>
                       )}
                     </div>

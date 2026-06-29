@@ -16,6 +16,10 @@ export default function Dashboard() {
               title="Biblioteca de vídeos"
               onClick={() => navigate("/bibliotecaVideos")}
             />
+            <CardButton
+              title="Visualizar jugadas"
+              onClick={() => navigate("/reproductorJugadas")}
+            />
             <div className="card">Vídeos: 24</div>
             <div className="card">Ejercicios: 12</div>
             <div className="card">Análisis: 48</div>
