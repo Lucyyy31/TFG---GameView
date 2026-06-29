@@ -241,122 +241,148 @@ export default function Perfil() {
 
       {/* ================= MODAL ================= */}
       {openModal && (
-        <div className="modal-overlay" onClick={() => setOpenModal(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="modal-overlay-tactical"
+          onClick={() => setOpenModal(false)}
+        >
+          <div className="modal-tactical" onClick={(e) => e.stopPropagation()}>
             {/* HEADER */}
-            <div className="modal-header">
-              <span className="material-symbols-outlined">lock_reset</span>
-              <h2>Cambiar Contraseña</h2>
+            <div className="modal-header-tactical">
+              <span className="material-symbols-outlined icon">lock_reset</span>
+
+              <div>
+                <h2>Cambiar Contraseña</h2>
+                <p>
+                  Introduce tu nueva clave de acceso para asegurar tu cuenta.
+                </p>
+              </div>
             </div>
 
-            <p className="modal-subtitle">
-              Introduce tu nueva clave de acceso.
-            </p>
+            {/* INPUTS */}
+            <div className="modal-body-tactical">
+              {/* PASSWORD */}
+              <div className="field-group">
+                <label>Nueva contraseña</label>
 
-            {/* FORM */}
-            <div className="modal-body">
-              <div
-                className={`password-input ${
-                  errors.password ? "input-error" : ""
-                }`}
-              >
-                <input
-                  type={showPass ? "text" : "password"}
-                  placeholder="Nueva contraseña"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
+                <div
+                  className={`input-wrapper ${errors.password ? "error" : ""}`}
+                >
+                  <span className="material-symbols-outlined">key</span>
 
-                    if (errors.password) {
-                      setErrors((prev) => ({
-                        ...prev,
-                        password: "",
-                      }));
-                    }
-                  }}
-                />
+                  <input
+                    type={showPass ? "text" : "password"}
+                    placeholder="••••••••••"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errors.password) {
+                        setErrors((prev) => ({ ...prev, password: "" }));
+                      }
+                    }}
+                  />
+
+                  {/* 👁 ICON BUTTON */}
+                  <button
+                    type="button"
+                    className="eye-toggle"
+                    onClick={() => setShowPass(!showPass)}
+                  >
+                    <span className="material-symbols-outlined">
+                      {showPass ? "visibility_off" : "visibility"}
+                    </span>
+                  </button>
+                </div>
+
+                {errors.password && (
+                  <span className="error-text">{errors.password}</span>
+                )}
               </div>
 
-              {errors.password && (
-                <span className="field-error">{errors.password}</span>
-              )}
+              {/* REPEAT */}
+              <div className="field-group">
+                <label>Repetir contraseña</label>
 
-              <div
-                className={`password-input ${
-                  errors.repeat ? "input-error" : ""
-                }`}
-              >
-                <input
-                  type={showPass ? "text" : "password"}
-                  placeholder="Repetir contraseña"
-                  value={repeat}
-                  onChange={(e) => {
-                    setRepeat(e.target.value);
+                <div
+                  className={`input-wrapper ${errors.repeat ? "error" : ""}`}
+                >
+                  <span className="material-symbols-outlined">
+                    verified_user
+                  </span>
 
-                    if (errors.repeat) {
-                      setErrors((prev) => ({
-                        ...prev,
-                        repeat: "",
-                      }));
-                    }
-                  }}
-                />
+                  <input
+                    type={showPass ? "text" : "password"}
+                    placeholder="••••••••••"
+                    value={repeat}
+                    onChange={(e) => {
+                      setRepeat(e.target.value);
+                      if (errors.repeat) {
+                        setErrors((prev) => ({ ...prev, repeat: "" }));
+                      }
+                    }}
+                  />
+
+                  {/* 👁 ICON BUTTON */}
+                  <button
+                    type="button"
+                    className="eye-toggle"
+                    onClick={() => setShowPass(!showPass)}
+                  >
+                    <span className="material-symbols-outlined">
+                      {showPass ? "visibility_off" : "visibility"}
+                    </span>
+                  </button>
+                </div>
+
+                {errors.repeat && (
+                  <span className="error-text">{errors.repeat}</span>
+                )}
               </div>
 
-              {errors.repeat && (
-                <span className="field-error">{errors.repeat}</span>
-              )}
-
-              <button
-                className="show-password-btn"
-                onClick={() => setShowPass(!showPass)}
-              >
-                {showPass ? "Ocultar contraseña" : "Mostrar contraseña"}
-              </button>
+              {/* INFO BOX */}
+              <div className="info-box">
+                <span className="material-symbols-outlined">info</span>
+                <p>
+                  La contraseña debe contener al menos 8 caracteres, una
+                  mayúscula y un número.
+                </p>
+              </div>
             </div>
 
-            {/* REGLAS */}
-            <div className="modal-info">
-              <p className={validations.length ? "rule-valid" : "rule-invalid"}>
-                {validations.length ? "✔" : "✖"} Mínimo 8 caracteres
+            {/* VALIDATIONS */}
+            <div className="rules">
+              <p className={validations.length ? "ok" : ""}>
+                {validations.length ? "✔" : "✖"} 8 caracteres mínimo
               </p>
-
-              <p
-                className={
-                  validations.uppercase ? "rule-valid" : "rule-invalid"
-                }
-              >
+              <p className={validations.uppercase ? "ok" : ""}>
                 {validations.uppercase ? "✔" : "✖"} Una mayúscula
               </p>
-
-              <p className={validations.number ? "rule-valid" : "rule-invalid"}>
+              <p className={validations.number ? "ok" : ""}>
                 {validations.number ? "✔" : "✖"} Un número
               </p>
             </div>
 
-            {/* MENSAJE */}
-
-            <div className="modal-actions">
+            {/* ACTIONS */}
+            <div className="modal-actions-tactical">
               <button
-                className="btn-secondary"
+                className="cancel"
                 onClick={() => {
                   setOpenModal(false);
-
                   setPassword("");
                   setRepeat("");
-
-                  setErrors({
-                    password: "",
-                    repeat: "",
-                  });
+                  setErrors({ password: "", repeat: "" });
                 }}
               >
                 Cancelar
               </button>
 
-              <button className="btn-primary" onClick={handleChangePassword}>
+              <button className="confirm" onClick={handleChangePassword}>
                 Confirmar
               </button>
+            </div>
+
+            {/* DECOR */}
+            <div className="decor-icon">
+              <span className="material-symbols-outlined">security</span>
             </div>
           </div>
         </div>

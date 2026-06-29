@@ -238,3 +238,177 @@ body {
   border-radius: 8px;
   object-fit: cover;
 }
+
+.dashboard-root {
+  min-height: 100vh;
+  background: #141e15;
+  color: #f1f5f1;
+}
+
+/* MAIN */
+.main {
+  padding: 90px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+/* HEADER */
+.dashboard-header h1 {
+  font-size: 32px;
+  margin-bottom: 6px;
+}
+
+.dashboard-header p {
+  opacity: 0.7;
+}
+
+/* =========================
+   MAIN ACTIONS (IMPORTANTE)
+========================= */
+.main-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+/* CARD BASE */
+.action-card {
+  background: #1c261d;
+  border: 1px solid #2c352d;
+  border-radius: 14px;
+  padding: 18px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  cursor: pointer;
+  transition: 0.25s;
+  position: relative;
+}
+
+.action-card:hover {
+  transform: translateY(-3px);
+  background: #243025;
+  border-color: #2f7f33;
+}
+
+/* ICON */
+.action-icon {
+  font-size: 26px;
+  margin-right: 14px;
+}
+
+/* TEXT */
+.action-card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.action-card p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+/* ARROW */
+.arrow {
+  font-size: 18px;
+  opacity: 0.5;
+}
+
+/* =========================
+   STATS
+========================= */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  background: #1c261d;
+  border: 1px solid #2c352d;
+  padding: 16px;
+  border-radius: 12px;
+}
+
+.stat-card h4 {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.stat-card span {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* =========================
+   WELCOME
+========================= */
+.welcome-card {
+  background: linear-gradient(135deg, #1c261d, #243025);
+  border: 1px solid #2c352d;
+  border-radius: 16px;
+  padding: 22px;
+}
+
+.welcome-card h2 {
+  margin-bottom: 8px;
+}
+
+.welcome-card p {
+  opacity: 0.8;
+  margin-bottom: 14px;
+}
+
+.welcome-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.welcome-buttons button {
+  background: #2f7f33;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+}
+
+.welcome-buttons button:hover {
+  background: #3aa83f;
+}
+
+/* =========================
+   RECENT
+========================= */
+.recent h2 {
+  margin-bottom: 12px;
+}
+
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recent-item {
+  background: #1c261d;
+  border: 1px solid #2c352d;
+  padding: 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.recent-item:hover {
+  background: #243025;
+  transform: translateX(4px);
+}
+
+.recent-item p {
+  font-size: 12px;
+  opacity: 0.6;
+}
