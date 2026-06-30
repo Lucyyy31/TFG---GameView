@@ -1,6 +1,46 @@
 import { useState } from "react";
 import "../styles/recomendacionModal.css";
 
+function Slider({ label, value, setValue, locked, setLocked, color }) {
+  const [localValue, setLocalValue] = useState(value);
+
+  return (
+    <div className="zona-control">
+      <div className="zona-header">
+        <span>{label}</span>
+
+        <div className="slider-actions">
+          <strong>{localValue}</strong>
+
+          {!locked ? (
+            <button className="mini-btn accept" onClick={() => setLocked(true)}>
+              OK
+            </button>
+          ) : (
+            <button className="mini-btn edit" onClick={() => setLocked(false)}>
+              Editar
+            </button>
+          )}
+        </div>
+      </div>
+
+      <input
+        className={`zone-slider ${color}`}
+        type="range"
+        min="0"
+        max="100"
+        value={localValue}
+        disabled={locked}
+        onChange={(e) => {
+          const v = Number(e.target.value);
+          setLocalValue(v); // 👈 fluido
+        }}
+        onMouseUp={() => setValue(localValue)} // 👈 commit al soltar
+        onTouchEnd={() => setValue(localValue)} // 👈 móvil
+      />
+    </div>
+  );
+}
 export default function RecommendationModal({
   isOpen,
   onClose,
@@ -25,6 +65,9 @@ export default function RecommendationModal({
 
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [defensaLocked, setDefensaLocked] = useState(false);
+  const [mediocampoLocked, setMediocampoLocked] = useState(false);
+  const [ataqueLocked, setAtaqueLocked] = useState(false);
 
   // =====================
   // RESET
@@ -346,55 +389,33 @@ export default function RecommendationModal({
 
           {/* SLIDERS */}
           <div className="zonas-sliders">
-            <div className="zona-control">
-              <div className="zona-header">
-                <span>🛡 Defensa</span>
-                <strong>{zonas.defensa}</strong>
-              </div>
+            <Slider
+              label="Defensa"
+              value={zonas.defensa}
+              setValue={(val) => updateZona("defensa", val)}
+              locked={defensaLocked}
+              setLocked={setDefensaLocked}
+              color="defense"
+            />
 
-              <input
-                className="zone-slider defense"
-                type="range"
-                min="0"
-                max="100"
-                value={zonas.defensa}
-                onChange={(e) => updateZona("defensa", e.target.value)}
-              />
-            </div>
+            <Slider
+              label="Mediocampo"
+              value={zonas.mediocampo}
+              setValue={(val) => updateZona("mediocampo", val)}
+              locked={mediocampoLocked}
+              setLocked={setMediocampoLocked}
+              color="midfield"
+            />
 
-            <div className="zona-control">
-              <div className="zona-header">
-                <span>⚖ Mediocampo</span>
-                <strong>{zonas.mediocampo}</strong>
-              </div>
-
-              <input
-                className="zone-slider midfield"
-                type="range"
-                min="0"
-                max="100"
-                value={zonas.mediocampo}
-                onChange={(e) => updateZona("mediocampo", e.target.value)}
-              />
-            </div>
-
-            <div className="zona-control">
-              <div className="zona-header">
-                <span>⚔ Ataque</span>
-                <strong>{zonas.ataque}</strong>
-              </div>
-
-              <input
-                className="zone-slider attack"
-                type="range"
-                min="0"
-                max="100"
-                value={zonas.ataque}
-                onChange={(e) => updateZona("ataque", e.target.value)}
-              />
-            </div>
+            <Slider
+              label="Ataque"
+              value={zonas.ataque}
+              setValue={(val) => updateZona("ataque", val)}
+              locked={ataqueLocked}
+              setLocked={setAtaqueLocked}
+              color="attack"
+            />
           </div>
-
           {/* 🔥 NORMALIZACIÓN CLARA */}
           <div className="normalization-panel">
             <div className="norm-title">

@@ -15,19 +15,12 @@ PREDEFINED_H = np.array([
 ], dtype=np.float32)
 # ---------------- MODELO SELECCIÓN ---------------- #
 
-def select_model(video_path):
-    """
-    Decide qué modelo usar según el tipo de vídeo
-    """
+def select_model(tipo_video):
 
-    if "fifa" in video_path.lower():
+    if tipo_video == "real":
         return "models/best.pt"
 
-    if "real" in video_path.lower():
-        return "models/v4.pt"
-
-    return "models/best.pt"
-
+    return "models/v4.pt"
 
 # ---------------- UTIL ---------------- #
 
@@ -53,13 +46,13 @@ def get_field_positions(frame_tracks, homography):
 
 # ---------------- PIPELINE PRINCIPAL ---------------- #
 
-def run_pipeline(video_path):
+def run_pipeline(video_path, tipo_video):
 
     print(f"📥 Procesando: {video_path}")
 
     FRAME_SKIP = 2
 
-    model_path = select_model(video_path)
+    model_path = select_model(tipo_video)
 
     tracker = Tracker(model_path)
     metrics = TeamMetrics()
@@ -68,9 +61,9 @@ def run_pipeline(video_path):
 
     # ✅ 1. VIDEO COMO LISTA REAL
     video_frames = read_video(video_path)
-
+    video_frames = video_frames[::2]
     # ---------------- TRACKING ---------------- #
-    tracks = tracker.get_object_tracks(video_path)
+    tracks = tracker.get_object_tracks_from_frames(video_frames)
 
     tracker.fit_teams(video_frames, tracks)
 
@@ -81,7 +74,7 @@ def run_pipeline(video_path):
     homography.H = PREDEFINED_H
 
     # ---------------- LOOP ---------------- #
-    for i in range(0, len(video_frames), FRAME_SKIP):
+    for i in range(0, len(video_frames)):
 
         frame = video_frames[i]
 

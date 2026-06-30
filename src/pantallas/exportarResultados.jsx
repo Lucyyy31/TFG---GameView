@@ -72,60 +72,85 @@ export default function ExportarResultados() {
     });
 
     const margin = 15;
-    let y = 20;
+    let y = 0;
 
-    const addTitle = (text) => {
-      doc.setFontSize(18);
-      doc.setTextColor(30, 122, 45);
-      doc.text(text, margin, y);
-      y += 10;
-    };
+    // 👉 DINÁMICO (clave del cambio)
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
 
-    const addSectionTitle = (text) => {
+    const boxWidth = pageWidth - margin * 2;
+
+    // ================= HEADER PORTADA =================
+    doc.setFillColor(47, 127, 51);
+    doc.rect(0, 0, pageWidth, 35, "F");
+
+    doc.setFontSize(18);
+    doc.setTextColor(255, 255, 255);
+    doc.text(`Ejercicio: ${ejercicio?.titulo || ""}`, margin, 18);
+
+    doc.setFontSize(10);
+    doc.text(`Exportado desde GameView Football`, margin, 26);
+
+    y = 45;
+
+    // ================= HELPERS =================
+    const addBox = (title, content) => {
+      if (!content) content = "-";
+
+      doc.setFillColor(240, 248, 241);
+      doc.setDrawColor(47, 127, 51);
+
+      const lines = doc.splitTextToSize(content, boxWidth - 10);
+      const boxHeight = lines.length * 5 + 18;
+
+      doc.roundedRect(margin, y, boxWidth, boxHeight, 3, 3, "FD");
+
       doc.setFontSize(12);
-      doc.setTextColor(30, 122, 45);
-      doc.text(text, margin, y);
-      y += 6;
-    };
+      doc.setTextColor(47, 127, 51);
+      doc.text(title, margin + 5, y + 7);
 
-    const addText = (text) => {
-      doc.setFontSize(11);
+      doc.setFontSize(10);
       doc.setTextColor(40, 40, 40);
+      doc.text(lines, margin + 5, y + 14);
 
-      const lines = doc.splitTextToSize(text || "-", 170);
-      doc.text(lines, margin, y);
-      y += lines.length * 5 + 4;
+      y += boxHeight + 8;
     };
 
-    // ===== TITLE =====
-    addTitle(`EJERCICIO: ${ejercicio?.titulo || ""}`);
+    const addSection = (title) => {
+      y += 4;
+      doc.setFontSize(14);
+      doc.setTextColor(47, 127, 51);
+      doc.text(title, margin, y);
+      y += 8;
+    };
 
-    // ===== SECTIONS =====
+    // ================= CONTENIDO =================
+
     if (pdfOptions.descripcion) {
-      addSectionTitle("Descripción");
-      addText(ejercicio?.descripcion);
+      addBox("Descripción", ejercicio?.descripcion);
     }
 
     if (pdfOptions.objetivos) {
-      addSectionTitle("Objetivos");
-      addText(ejercicio?.objetivos);
+      addBox("Objetivos", ejercicio?.objetivos);
     }
 
     if (pdfOptions.beneficios) {
-      addSectionTitle("Beneficios");
-      addText(ejercicio?.beneficios);
+      addBox("Beneficios", ejercicio?.beneficios);
     }
 
     if (pdfOptions.duracion) {
-      addSectionTitle("Duración");
-      addText(`${ejercicio?.duracion_min} min`);
+      addBox("Duración", `${ejercicio?.duracion_min} min`);
     }
 
-    // ===== JUGADORES =====
-    addSectionTitle("Jugadores");
-    addText(`Total: ${elements.filter((e) => e.type === "player").length}`);
+    // ================= JUGADORES =================
+    addSection("Jugadores");
 
-    // ===== ROLES =====
+    addBox(
+      "Total jugadores",
+      `${elements.filter((e) => e.type === "player").length}`,
+    );
+
+    // ================= ROLES =================
     const roles = elements
       .filter((e) => e.type === "player")
       .reduce((acc, p) => {
@@ -133,7 +158,7 @@ export default function ExportarResultados() {
         return acc;
       }, {});
 
-    addSectionTitle("Roles del ejercicio");
+    addSection("Distribución de roles");
 
     Object.entries(roleCategories).forEach(([category, roleList]) => {
       const filtered = roleList
@@ -146,27 +171,37 @@ export default function ExportarResultados() {
 
       if (filtered.length === 0) return;
 
-      addText(`${category}`);
-
-      filtered.forEach(({ short, name, count }) => {
-        addText(`- ${name} (${short}): ${count}`);
-      });
+      addBox(
+        category,
+        filtered.map((r) => `${r.name} (${r.short}): ${r.count}`).join("\n"),
+      );
     });
 
-    // ===== IMAGEN =====
+    // ================= IMAGEN =================
     if (pitchImage) {
-      addSectionTitle("Imagen del ejercicio");
+      addSection("Campo de juego");
 
       const img = new Image();
       img.src = pitchImage;
 
       await new Promise((resolve) => (img.onload = resolve));
 
-      const imgWidth = 170;
+      const imgWidth = boxWidth;
       const imgHeight = (img.height * imgWidth) / img.width;
 
       doc.addImage(pitchImage, "PNG", margin, y, imgWidth, imgHeight);
+      y += imgHeight + 10;
     }
+
+    // ================= FOOTER DINÁMICO =================
+    doc.setFontSize(9);
+    doc.setTextColor(120, 120, 120);
+
+    doc.text(
+      "Generado automáticamente por GameView Football",
+      margin,
+      pageHeight - 10,
+    );
 
     doc.save(`${settings.filename}.pdf`);
   };
@@ -174,12 +209,45 @@ export default function ExportarResultados() {
   const handleImageExport = () => {
     if (!pitchImage) return;
 
-    const link = document.createElement("a");
+    const img = new Image();
 
-    link.download = `${settings.filename}.${settings.imageFormat}`;
-    link.href = pitchImage;
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
 
-    link.click();
+      canvas.width = img.width;
+      canvas.height = img.height;
+
+      const ctx = canvas.getContext("2d");
+
+      ctx.drawImage(img, 0, 0);
+
+      const qualityMap = {
+        high: 1,
+        medium: 0.8,
+        low: 0.6,
+      };
+
+      const mimeMap = {
+        png: "image/png",
+        jpg: "image/jpeg",
+        webp: "image/webp",
+      };
+
+      const dataUrl = canvas.toDataURL(
+        mimeMap[settings.imageFormat],
+        qualityMap[settings.quality],
+      );
+
+      const link = document.createElement("a");
+
+      link.download = `${settings.filename}.${settings.imageFormat}`;
+
+      link.href = dataUrl;
+
+      link.click();
+    };
+
+    img.src = pitchImage;
   };
 
   const handleExport = () => {
@@ -339,15 +407,18 @@ export default function ExportarResultados() {
 
             {/* PDF OPTIONS */}
             {exportType === "pdf" && (
-              <div className="glass-card">
-                <h3>Contenido PDF</h3>
+              <div className="glass-card pdf-options-card">
+                <h3>Contenido del PDF</h3>
 
-                <div className="toggle-list">
-                  {Object.keys(pdfOptions).map((key) => (
-                    <label key={key} className="toggle-item">
+                <div className="pdf-toggle-grid">
+                  {Object.entries(pdfOptions).map(([key, value]) => (
+                    <label
+                      key={key}
+                      className={`pdf-toggle ${value ? "active" : ""}`}
+                    >
                       <input
                         type="checkbox"
-                        checked={pdfOptions[key]}
+                        checked={value}
                         onChange={() =>
                           setPdfOptions((prev) => ({
                             ...prev,
@@ -355,40 +426,52 @@ export default function ExportarResultados() {
                           }))
                         }
                       />
-                      <span>{key}</span>
+
+                      <div className="toggle-content">
+                        <span className="material-symbols-outlined">
+                          {key === "imagen" && "image"}
+                          {key === "descripcion" && "description"}
+                          {key === "objetivos" && "flag"}
+                          {key === "beneficios" && "emoji_events"}
+                          {key === "materiales" && "sports_soccer"}
+                          {key === "duracion" && "schedule"}
+                        </span>
+
+                        <span className="toggle-text">
+                          {key.charAt(0).toUpperCase() + key.slice(1)}
+                        </span>
+                      </div>
+
+                      <div className="toggle-dot" />
                     </label>
                   ))}
                 </div>
 
-                <div className="row">
-                  <div>
-                    <p>Orientación</p>
-                    <select
-                      value={settings.orientation}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          orientation: e.target.value,
-                        })
-                      }
-                    >
-                      <option value="portrait">Vertical</option>
-                      <option value="landscape">Horizontal</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <p>Calidad</p>
-                    <select
-                      value={settings.quality}
-                      onChange={(e) =>
-                        setSettings({ ...settings, quality: e.target.value })
-                      }
-                    >
-                      <option value="low">Baja</option>
-                      <option value="medium">Media</option>
-                      <option value="high">Alta</option>
-                    </select>
+                <div className="pdf-settings-row">
+                  <div className="setting-box">
+                    <label>Orientación</label>
+                    <div className="segmented">
+                      <button
+                        className={
+                          settings.orientation === "portrait" ? "active" : ""
+                        }
+                        onClick={() =>
+                          setSettings({ ...settings, orientation: "portrait" })
+                        }
+                      >
+                        Vertical
+                      </button>
+                      <button
+                        className={
+                          settings.orientation === "landscape" ? "active" : ""
+                        }
+                        onClick={() =>
+                          setSettings({ ...settings, orientation: "landscape" })
+                        }
+                      >
+                        Horizontal
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -400,27 +483,110 @@ export default function ExportarResultados() {
                 <h3>Exportación de imagen</h3>
 
                 <div className="row">
-                  <select
-                    value={settings.imageFormat}
-                    onChange={(e) =>
-                      setSettings({ ...settings, imageFormat: e.target.value })
-                    }
-                  >
-                    <option value="png">PNG</option>
-                    <option value="jpg">JPG</option>
-                    <option value="webp">WebP</option>
-                  </select>
+                  <div className="setting-box">
+                    <label>Formato</label>
 
-                  <select
-                    value={settings.quality}
-                    onChange={(e) =>
-                      setSettings({ ...settings, quality: e.target.value })
-                    }
-                  >
-                    <option value="high">Alta</option>
-                    <option value="medium">Media</option>
-                    <option value="low">Baja</option>
-                  </select>
+                    <div className="segmented">
+                      <button
+                        className={
+                          settings.imageFormat === "png" ? "active" : ""
+                        }
+                        onClick={() =>
+                          setSettings({
+                            ...settings,
+                            imageFormat: "png",
+                          })
+                        }
+                      >
+                        PNG
+                      </button>
+
+                      <button
+                        className={
+                          settings.imageFormat === "jpg" ? "active" : ""
+                        }
+                        onClick={() =>
+                          setSettings({
+                            ...settings,
+                            imageFormat: "jpg",
+                          })
+                        }
+                      >
+                        JPG
+                      </button>
+
+                      <button
+                        className={
+                          settings.imageFormat === "webp" ? "active" : ""
+                        }
+                        onClick={() =>
+                          setSettings({
+                            ...settings,
+                            imageFormat: "webp",
+                          })
+                        }
+                      >
+                        WebP
+                      </button>
+                    </div>
+                  </div>
+                  {settings.imageFormat !== "png" && (
+                    <div className="setting-box">
+                      <label>Calidad</label>
+
+                      <div className="segmented">
+                        <button
+                          className={settings.quality === "low" ? "active" : ""}
+                          onClick={() =>
+                            setSettings({
+                              ...settings,
+                              quality: "low",
+                            })
+                          }
+                        >
+                          Baja
+                        </button>
+
+                        <button
+                          className={
+                            settings.quality === "medium" ? "active" : ""
+                          }
+                          onClick={() =>
+                            setSettings({
+                              ...settings,
+                              quality: "medium",
+                            })
+                          }
+                        >
+                          Media
+                        </button>
+
+                        <button
+                          className={
+                            settings.quality === "high" ? "active" : ""
+                          }
+                          onClick={() =>
+                            setSettings({
+                              ...settings,
+                              quality: "high",
+                            })
+                          }
+                        >
+                          Alta
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <p className="setting-description">
+                    {settings.imageFormat === "png" &&
+                      "PNG conserva la máxima calidad y transparencia."}
+
+                    {settings.imageFormat === "jpg" &&
+                      "JPG genera archivos más ligeros. La calidad influye en el tamaño."}
+
+                    {settings.imageFormat === "webp" &&
+                      "WebP ofrece la mejor relación entre calidad y tamaño."}
+                  </p>
                 </div>
               </div>
             )}

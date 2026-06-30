@@ -2,7 +2,7 @@ import "../styles/perfil.css";
 import Header from "../componentes/header";
 import Sidebar from "../componentes/sidebar";
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Popup from "../componentes/Popup";
 
 export default function Perfil() {
@@ -20,6 +20,7 @@ export default function Perfil() {
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [avatar, setAvatar] = useState(null);
 
   const [popup, setPopup] = useState({
     open: false,
@@ -36,7 +37,7 @@ export default function Perfil() {
     localStorage.removeItem("usuario");
     navigate("/login");
   };
-
+  const fileInputRef = useRef(null);
   // ---------------- LOAD DATA ----------------
   useEffect(() => {
     if (!user?.id_usuario) return;
@@ -50,6 +51,11 @@ export default function Perfil() {
         const sData = await s.json();
 
         if (uData.success) setUserData(uData.user);
+        setAvatar(
+          uData.user.imagen
+            ? `http://localhost:8000${uData.user.imagen.replace(/\\/g, "/")}`
+            : null,
+        );
         setStats(sData);
       } catch (err) {
         console.error(err);
@@ -154,7 +160,33 @@ export default function Perfil() {
       });
     }
   };
+  const handleUploadImage = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
 
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch(`/api/user/${userData.id_usuario}/image`, {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        setAvatar(data.image);
+
+        setUserData((prev) => ({
+          ...prev,
+          imagen: data.image,
+        }));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
   return (
     <>
       <div className="profile-root">
@@ -169,11 +201,27 @@ export default function Perfil() {
                 <div className="profile-avatar-wrapper">
                   <img
                     className="profile-avatar"
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvXPmEWonCn__yvrfFKF3OTEhBQs7WsLohTODm8pCO0VCKjZfTqRSorZhZB6W2mv2soU-ZlnGK7508QfbiT_vResMlyncgtnOZCwemKUQuMeueL4ZxphFrk_1GAhfseIHW67mvyVBjRCyTMR5sz92Se4dYPA_YM68TU2zPBCsWxfcfd-MhGUi8UM7oX8I40d9boM6TmxHe5yY5mJ0rvlqi4PwBqddjYH5sDV0rHWHWOB15TIlkAWCFWt4ulpLxVLA4y6shIAr9b"
+                    src={
+                      avatar
+                        ? avatar
+                        : "https://ui-avatars.com/api/?name=User&background=2f7f33&color=fff"
+                    }
                     alt="profile"
                   />
 
-                  <button className="avatar-edit">✎</button>
+                  <button
+                    className="avatar-edit"
+                    onClick={() => fileInputRef.current.click()}
+                  >
+                    ✎
+                  </button>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    ref={fileInputRef}
+                    style={{ display: "none" }}
+                    onChange={handleUploadImage}
+                  />
                 </div>
 
                 {/* INFO */}

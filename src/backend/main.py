@@ -1,6 +1,8 @@
-from fastapi import FastAPI, UploadFile, File, BackgroundTasks, Form
+from fastapi import FastAPI, UploadFile, File, BackgroundTasks, Form, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from recommendation_service import recommend_formations
+from pathlib import Path
 
 import shutil
 import os
@@ -25,7 +27,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 UPLOAD_DIR = "uploads"
 OUTPUT_DIR = "outputs"
 
@@ -275,13 +277,15 @@ def reset_password(data: PasswordReset):
 # -----------------------------
 # SUBIR VIDEO
 # -----------------------------
-def process_video_pipeline(id_video: int, video_path: str):
+def process_video_pipeline(id_video: int, video_path: str, tipo_video: str):
 
     conn = get_connection()
     cursor = conn.cursor()
 
     try:
-
+        # -------------------------
+        # ESTADO: PROCESANDO
+        # -------------------------
         cursor.execute("""
             UPDATE videos
             SET estado_procesamiento=%s
@@ -290,27 +294,34 @@ def process_video_pipeline(id_video: int, video_path: str):
             "procesando",
             id_video
         ))
-
         conn.commit()
 
+        # -------------------------
+        # INFO VIDEO (fps, duración)
+        # -------------------------
         cap = cv2.VideoCapture(video_path)
 
         fps = cap.get(cv2.CAP_PROP_FPS)
         frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
 
         duration = 0
-
         if fps > 0:
             duration = frames / fps
 
         cap.release()
 
-        result = run_pipeline(video_path)
+        # -------------------------
+        # PIPELINE (CON TIPO VIDEO)
+        # -------------------------
+        result = run_pipeline(video_path, tipo_video)
 
+        # -------------------------
+        # UPDATE FINAL OK
+        # -------------------------
         cursor.execute("""
             UPDATE videos
             SET
-                duracion_segundos=%s,
+                duracion=%s,
                 fps=%s,
                 estado_procesamiento=%s
             WHERE id_video=%s
@@ -325,6 +336,9 @@ def process_video_pipeline(id_video: int, video_path: str):
 
     except Exception as e:
 
+        # -------------------------
+        # ERROR STATE
+        # -------------------------
         cursor.execute("""
             UPDATE videos
             SET estado_procesamiento=%s
@@ -336,13 +350,11 @@ def process_video_pipeline(id_video: int, video_path: str):
 
         conn.commit()
 
-        print(e)
+        print("Error en pipeline:", e)
 
     finally:
-
         cursor.close()
         conn.close()
-        
         
 @app.post("/api/upload-video")
 async def upload_video(
@@ -350,21 +362,39 @@ async def upload_video(
     file: UploadFile = File(...),
     title: str = Form(...),
     tags: str = Form(...),
-    id_usuario: int = Form(...)
+    id_usuario: int = Form(...),
+    tipo_video: str = Form(...)
 ):
 
-    extension = os.path.splitext(file.filename)[1]
+    # -----------------------------
+    # ASEGURAR DIRECTORIO
+    # -----------------------------
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-    unique_name = f"{uuid.uuid4()}{extension}"
+    # -----------------------------
+    # NOMBRE ORIGINAL (LIMPIO)
+    # -----------------------------
+    original_name = Path(file.filename).stem       # fifa-gol
+    extension = Path(file.filename).suffix          # .mp4
 
-    video_path = os.path.join(
-        UPLOAD_DIR,
-        unique_name
-    )
+    safe_original = original_name.replace(" ", "-").lower()
 
+    # -----------------------------
+    # NOMBRE FINAL ÚNICO
+    # -----------------------------
+    unique_name = f"{uuid.uuid4()}_{safe_original}{extension}"
+
+    video_path = os.path.join(UPLOAD_DIR, unique_name)
+
+    # -----------------------------
+    # GUARDAR ARCHIVO
+    # -----------------------------
     with open(video_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
+    # -----------------------------
+    # INSERT EN BASE DE DATOS
+    # -----------------------------
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -374,15 +404,13 @@ async def upload_video(
             id_usuario,
             nombre_archivo,
             ruta,
-            duracion_segundos,
+            duracion,
             fps,
             estado_procesamiento,
-            tags
+            tags,
+            tipo_video
         )
-        VALUES
-        (
-            %s,%s,%s,%s,%s,%s,%s
-        )
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
     """, (
         id_usuario,
         title,
@@ -390,7 +418,8 @@ async def upload_video(
         0,
         0,
         "pendiente",
-        tags
+        tags,
+        tipo_video
     ))
 
     conn.commit()
@@ -400,18 +429,26 @@ async def upload_video(
     cursor.close()
     conn.close()
 
+    # -----------------------------
+    # PROCESAMIENTO ASÍNCRONO
+    # -----------------------------
     background_tasks.add_task(
         process_video_pipeline,
         id_video,
-        video_path
+        video_path,
+        tipo_video   
     )
 
+    # -----------------------------
+    # RESPUESTA
+    # -----------------------------
     return {
         "success": True,
         "id_video": id_video,
-        "estado": "pendiente"
+        "estado": "pendiente",
+        "ruta": video_path,
+        "tipo_video": tipo_video
     }
-    
 # -----------------------------
 # OBTENER VIDEOS DEL USUARIO
 # -----------------------------
@@ -702,7 +739,6 @@ def update_formation(id_formacion: int, data: FormationCreate):
 # -----------------------------
 # OBTENER USUARIO ACTUAL
 # -----------------------------
-
 @app.get("/api/user/{id_usuario}")
 def get_user(id_usuario: int):
 
@@ -710,7 +746,7 @@ def get_user(id_usuario: int):
     cursor = conn.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT id_usuario, nombre, email, rol, fecha_creacion
+        SELECT id_usuario, nombre, email, rol, fecha_creacion, imagen
         FROM usuarios
         WHERE id_usuario = %s
     """, (id_usuario,))
@@ -725,6 +761,43 @@ def get_user(id_usuario: int):
 
     return {"success": True, "user": user}
 
+@app.post("/api/user/{id_usuario}/image")
+async def upload_user_image(id_usuario: int, file: UploadFile = File(...)):
+
+    import os
+    import uuid
+
+    # carpeta donde guardar imágenes
+    upload_dir = "uploads/usuarios"
+    os.makedirs(upload_dir, exist_ok=True)
+
+    # nombre único
+    filename = f"{uuid.uuid4()}.jpg"
+
+    # 🚨 ruta en formato web (NO os.path.join)
+    file_path = f"{upload_dir}/{filename}"
+
+    # guardar archivo físicamente
+    with open(file_path, "wb") as buffer:
+        buffer.write(await file.read())
+
+    # ruta que se guarda en BD (URL limpia)
+    db_path = f"/{upload_dir}/{filename}".replace("\\", "/")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE usuarios
+        SET imagen = %s
+        WHERE id_usuario = %s
+    """, (db_path, id_usuario))
+
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+    return {"success": True, "image": db_path}
 
 
 @app.get("/api/user-stats/{id_usuario}")

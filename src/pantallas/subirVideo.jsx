@@ -15,6 +15,7 @@ function SubirVideo() {
 
   const navigate = useNavigate();
   const usuario = JSON.parse(localStorage.getItem("usuario"));
+  const [tipoVideo, setTipoVideo] = useState("fifa");
 
   const addTag = () => {
     const value = tagInput.trim();
@@ -56,6 +57,7 @@ function SubirVideo() {
       formData.append("file", file);
       formData.append("title", title);
       formData.append("tags", JSON.stringify(tags));
+      formData.append("tipo_video", tipoVideo);
       formData.append("id_usuario", usuario.id_usuario);
 
       const res = await fetch("/api/upload-video", {
@@ -145,6 +147,25 @@ function SubirVideo() {
                     <button onClick={() => removeTag(tag)}>×</button>
                   </div>
                 ))}
+              </div>
+            </div>
+            <div className="field">
+              <label className="field-label">Tipo de vídeo</label>
+
+              <div className="segmented">
+                <button
+                  className={tipoVideo === "fifa" ? "active" : ""}
+                  onClick={() => setTipoVideo("fifa")}
+                >
+                  FIFA
+                </button>
+
+                <button
+                  className={tipoVideo === "real" ? "active" : ""}
+                  onClick={() => setTipoVideo("real")}
+                >
+                  REAL
+                </button>
               </div>
             </div>
 

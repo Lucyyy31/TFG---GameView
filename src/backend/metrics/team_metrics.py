@@ -1,6 +1,7 @@
 import numpy as np
 from scipy.spatial import ConvexHull
 from scipy.spatial.distance import pdist
+import cv2
 
 
 class TeamMetrics:
@@ -36,13 +37,14 @@ class TeamMetrics:
     def compute_area(self, points):
         if len(points) < 3:
             return 0
-        hull = ConvexHull(points)
-        return hull.volume
+        return cv2.contourArea(points.astype(np.float32))
 
     def compute_mean_distance(self, points):
         if len(points) < 2:
             return 0
-        return np.mean(pdist(points))
+        diff = points[:, None, :] - points[None, :, :]
+        dist = np.sqrt((diff ** 2).sum(axis=-1))
+        return dist[np.triu_indices(len(points), 1)].mean()
 
     def compute_phase(self, team_points, ball_point):
         if len(team_points) == 0 or ball_point is None:
@@ -115,19 +117,44 @@ class TeamMetrics:
         result = {}
 
         for team, values in self.metrics.items():
-            widths = [v["width"] for v in values]
-            depths = [v["depth"] for v in values]
-            areas = [v["area"] for v in values]
-            dists = [v["distance"] for v in values]
 
-            phases = [v["phase"] for v in values]
+            if len(values) == 0:
+                result[team] = {
+                    "anchura_media": 0,
+                    "profundidad_media": 0,
+                    "superficie_media": 0,
+                    "distancia_media": 0,
+                    "tipo_fase_predominante": "unknown",
+                }
+                continue
+
+            widths = []
+            depths = []
+            areas = []
+            dists = []
+            phases = []
+
+            for v in values:
+                if "width" in v:
+                    widths.append(v["width"])
+                if "depth" in v:
+                   depths.append(v["depth"])
+                if "area" in v:
+                    areas.append(v["area"])
+                if "distance" in v:
+                    dists.append(v["distance"])
+                if "phase" in v:
+                    phases.append(v["phase"])
 
             result[team] = {
-                "anchura_media": np.mean(widths),
-                "profundidad_media": np.mean(depths),
-                "superficie_media": np.mean(areas),
-                "distancia_media": np.mean(dists),
-                "tipo_fase_predominante": max(set(phases), key=phases.count),
+                "anchura_media": np.mean(widths) if widths else 0,
+                "profundidad_media": np.mean(depths) if depths else 0,
+                "superficie_media": np.mean(areas) if areas else 0,
+                "distancia_media": np.mean(dists) if dists else 0,
+                "tipo_fase_predominante": (
+                    max(set(phases), key=phases.count)
+                    if phases else "unknown"
+                ),
             }
 
         return result

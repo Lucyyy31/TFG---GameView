@@ -359,3 +359,29 @@
   color: #ff6b6b;
   background: rgba(255, 107, 107, 0.12);
 }
+
+/* SEGMENTED CONTROL */
+.segmented {
+  display: flex;
+  gap: 10px;
+  padding: 6px;
+  background: #111a12;
+  border-radius: 14px;
+  border: 1px solid rgba(47,127,51,.25);
+}
+
+.segmented button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.segmented button.active {
+  background: linear-gradient(135deg, #2f7f33, #3fbf4a);
+  box-shadow: 0 5px 15px rgba(47,127,51,.25);
+}

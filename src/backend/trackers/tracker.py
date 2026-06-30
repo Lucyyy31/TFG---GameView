@@ -31,7 +31,7 @@ class Tracker:
             conf=0.4,
             stream=True,
             half=True,
-            imgsz=512,
+            imgsz=320,
             verbose=False
         )
 
@@ -103,36 +103,63 @@ class Tracker:
 
     # ---------------- FIT EQUIPOS ---------------- #
 
-    def fit_teams(self, frames, tracks, num_samples=200):
-        colors = []
+    def fit_teams(self, frames, tracks, max_players=10):
+        """
+        Entrena KMeans para separar equipos usando color de camiseta.
+        Versión optimizada para reducir CPU y evitar overfitting de muestras.
+        """
 
-        for frame_num in range(min(len(frames), 50)):
+        colors = []
+        samples = 0
+
+        # 🔥 solo primeras frames (evita recorrer todo el video)
+        max_frames = min(len(frames), 30)
+
+        for frame_num in range(max_frames):
+
             frame = frames[frame_num]
             players = tracks["players"][frame_num]
 
             for track_id, player in players.items():
 
-                color = self.extract_player_color(
-                 frame,
-                    player["bbox"],
-                    track_id
-                )
+                # extraer color (ya cacheado internamente en tracker)
+                color = self.extract_player_color(frame, player["bbox"], track_id)
 
-                if color is not None:
-                 colors.append(color)
+                if color is None:
+                    continue
 
-                if len(colors) >= num_samples:
+                colors.append(color)
+                samples += 1
+
+                # 🔥 corte temprano (MUY IMPORTANTE)
+                if samples >= max_players:
                     break
 
-            if len(colors) >= num_samples:
+            if samples >= max_players:
                 break
 
+        # 🔥 no hay datos suficientes
         if len(colors) < 2:
             return
 
-        kmeans = KMeans(n_clusters=2, random_state=0).fit(colors)
+        colors = np.array(colors, dtype=np.float32)
+
+        # 🔥 normalización (reduce sensibilidad a iluminación)
+        colors = colors / 255.0
+
+        # 🔥 KMeans más ligero
+        kmeans = KMeans(
+        n_clusters=2,
+        n_init=3,
+        max_iter=100,
+        random_state=0
+        ).fit(colors)
+
         self.team_centroids = kmeans.cluster_centers_
         self.is_fitted = True
+
+        # 🔥 reset cache por seguridad (evita contaminación entre vídeos)
+        self.team_cache = {}
     # ---------------- ASIGNAR EQUIPO ---------------- #
 
     def get_player_team(self, frame, bbox, track_id):
@@ -225,3 +252,58 @@ class Tracker:
             output_video_frames.append(frame)
 
         return output_video_frames
+
+    def get_object_tracks_from_frames(self, frames):
+
+        results = self.model.predict(
+         source=frames,
+         conf=0.4,
+            stream=True,
+            imgsz=320,
+            verbose=False
+        )
+
+        tracks = {"players": [], "goalkeeper": [], "referee": [], "ball": []}
+
+        for r in results:
+
+            frame_players = {}
+            frame_goalkeepers = {}
+            frame_referees = {}
+            frame_ball = {}
+
+            if r.boxes is None or r.boxes.id is None:
+                tracks["players"].append(frame_players)
+                tracks["goalkeeper"].append(frame_goalkeepers)
+                tracks["referee"].append(frame_referees)
+                tracks["ball"].append(frame_ball)
+                continue
+
+            boxes = r.boxes.xyxy.cpu().numpy()
+            class_ids = r.boxes.cls.cpu().numpy().astype(int)
+            track_ids = r.boxes.id.cpu().numpy().astype(int)
+            names = r.names
+
+            for box, cls_id, track_id in zip(boxes, class_ids, track_ids):
+
+                label = names[cls_id]
+                bbox = box.tolist()
+
+                if label == "player":
+                    frame_players[track_id] = {"bbox": bbox}
+
+                elif label == "goalkeeper":
+                    frame_goalkeepers[track_id] = {"bbox": bbox}
+
+                elif label == "referee":
+                    frame_referees[track_id] = {"bbox": bbox}
+
+                elif label == "ball":
+                    frame_ball[1] = {"bbox": bbox}
+
+            tracks["players"].append(frame_players)
+            tracks["goalkeeper"].append(frame_goalkeepers)
+            tracks["referee"].append(frame_referees)
+            tracks["ball"].append(frame_ball)
+
+        return tracks
