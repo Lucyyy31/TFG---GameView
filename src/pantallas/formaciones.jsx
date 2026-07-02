@@ -5,14 +5,17 @@ import "../styles/formaciones.css";
 import Header from "../componentes/header";
 import Sidebar from "../componentes/sidebar";
 import RecommendationModal from "../pantallas/recomendacionModal";
+import Popup from "../componentes/Popup";
 
 export default function Formaciones() {
   const navigate = useNavigate();
 
   const [formations, setFormations] = useState([]);
-  const [selectedType, setSelectedType] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState("Todas");
   const [selectedFormation, setSelectedFormation] = useState(null);
   const storedUser = JSON.parse(localStorage.getItem("usuario") || "{}");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [formationToDelete, setFormationToDelete] = useState(null);
 
   const roleMap = {
     GK: "Portero",
@@ -68,7 +71,7 @@ export default function Formaciones() {
     setRecommendationMode(false);
     setRecommendations([]);
     setSelectedFormation(null);
-    setSelectedType("");
+    setSelectedFilter("Todas");
     const res = await fetch(
       `/api/formations?id_usuario=${storedUser.id_usuario}`,
     );
@@ -76,26 +79,35 @@ export default function Formaciones() {
     setFormations(data);
   };
   // ---------------- FILTER ----------------
-  const handleFilter = async (type) => {
-    setSelectedType(type);
+  const handleFilter = async (filter) => {
+    setSelectedFilter(filter);
 
-    try {
-      const params = new URLSearchParams();
+    const params = new URLSearchParams();
 
-      params.append("id_usuario", storedUser.id_usuario);
+    params.append("id_usuario", storedUser.id_usuario);
 
-      if (type) {
-        params.append("tipo", type);
-      }
-
-      const res = await fetch(`/api/formations?${params.toString()}`);
-      const data = await res.json();
-
-      setFormations(data);
-      setSelectedFormation(null);
-    } catch (err) {
-      console.error(err);
+    if (
+      filter === "Ofensiva" ||
+      filter === "Defensiva" ||
+      filter === "Equilibrada"
+    ) {
+      params.append("tipo", filter);
     }
+
+    if (filter === "Predeterminadas") {
+      params.append("origen", "predeterminadas");
+    }
+
+    if (filter === "Personales") {
+      params.append("origen", "personales");
+    }
+
+    const res = await fetch(`/api/formations?${params}`);
+
+    const data = await res.json();
+
+    setFormations(data);
+    setSelectedFormation(null);
   };
 
   // ---------------- SELECT FORMATION ----------------
@@ -162,19 +174,6 @@ export default function Formaciones() {
     return "#EF4444";
   };
 
-  const handleDeleteFormation = async () => {
-    if (!selectedFormation) return;
-
-    await fetch(`/api/formations/${selectedFormation.id_formacion}`, {
-      method: "DELETE",
-    });
-
-    setSelectedFormation(null);
-
-    // recargar lista
-    handleFilter(selectedType);
-  };
-
   const canEditOrDelete =
     selectedFormation &&
     selectedFormation.id_usuario !== null &&
@@ -233,15 +232,16 @@ export default function Formaciones() {
 
               <div className="type-chips centered">
                 <button
-                  className={`type-chip ${selectedType === "" ? "active" : ""}`}
-                  onClick={() => handleFilter("")}
-                  disabled={recommendationMode}
+                  className={`type-chip ${
+                    selectedFilter === "Todas" ? "active" : ""
+                  }`}
+                  onClick={() => handleFilter("Todas")}
                 >
                   Todas
                 </button>
 
                 <button
-                  className={`type-chip ${selectedType === "Ofensiva" ? "active" : ""}`}
+                  className={`type-chip ${selectedFilter === "Ofensiva" ? "active" : ""}`}
                   onClick={() => handleFilter("Ofensiva")}
                   disabled={recommendationMode}
                 >
@@ -249,7 +249,7 @@ export default function Formaciones() {
                 </button>
 
                 <button
-                  className={`type-chip ${selectedType === "Defensiva" ? "active" : ""}`}
+                  className={`type-chip ${selectedFilter === "Defensiva" ? "active" : ""}`}
                   onClick={() => handleFilter("Defensiva")}
                   disabled={recommendationMode}
                 >
@@ -257,11 +257,28 @@ export default function Formaciones() {
                 </button>
 
                 <button
-                  className={`type-chip ${selectedType === "Equilibrada" ? "active" : ""}`}
+                  className={`type-chip ${selectedFilter === "Equilibrada" ? "active" : ""}`}
                   onClick={() => handleFilter("Equilibrada")}
                   disabled={recommendationMode}
                 >
                   Equilibrada
+                </button>
+                <button
+                  className={`type-chip ${
+                    selectedFilter === "Predeterminadas" ? "active" : ""
+                  }`}
+                  onClick={() => handleFilter("Predeterminadas")}
+                >
+                  Predeterminadas
+                </button>
+
+                <button
+                  className={`type-chip ${
+                    selectedFilter === "Personales" ? "active" : ""
+                  }`}
+                  onClick={() => handleFilter("Personales")}
+                >
+                  Personales
                 </button>
               </div>
             </div>
@@ -364,7 +381,10 @@ export default function Formaciones() {
             <button
               className="save-btn danger"
               disabled={!canEditOrDelete}
-              onClick={handleDeleteFormation}
+              onClick={() => {
+                setFormationToDelete(selectedFormation.id_formacion);
+                setConfirmDelete(true);
+              }}
             >
               Eliminar Formación
             </button>
@@ -473,6 +493,35 @@ export default function Formaciones() {
         onClose={() => setIsRecommendationModalOpen(false)}
         onApplyRecommendations={handleApplyRecommendations}
       />
+      <Popup
+        open={confirmDelete}
+        title="Eliminar formación"
+        message="¿Seguro que quieres eliminar esta formación?"
+        type="error"
+        icon="warning"
+        buttonText="Eliminar"
+        onClose={async () => {
+          await fetch(`/api/formations/${formationToDelete}`, {
+            method: "DELETE",
+          });
+
+          setSelectedFormation(null);
+
+          setConfirmDelete(false);
+
+          handleFilter(selectedFilter);
+        }}
+      >
+        <button
+          className="popup-btn secondary"
+          onClick={() => {
+            setConfirmDelete(false);
+            setFormationToDelete(null);
+          }}
+        >
+          Cancelar
+        </button>
+      </Popup>
     </div>
   );
 }

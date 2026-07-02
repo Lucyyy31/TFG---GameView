@@ -71,6 +71,7 @@ export default function Login() {
 
       if (data.success) {
         localStorage.setItem("usuario", JSON.stringify(data));
+        localStorage.setItem("id_usuario", data.id_usuario);
 
         navigate("/dashboard");
       } else {

@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from recommendation_service import recommend_formations
 from pathlib import Path
-
+from typing import Optional
 import shutil
 import os
 
@@ -80,8 +80,24 @@ class MaterialEjercicio(BaseModel):
     nombre_material: str
     cantidad: int
 
+class ElementoEjercicio(BaseModel):
+    tipo: str
 
+    sub_tipo: Optional[str] = None
+    equipo: Optional[str] = None
+
+    x: Optional[float] = None
+    y: Optional[float] = None
+    x2: Optional[float] = None
+    y2: Optional[float] = None
+
+    color: Optional[str] = None
+    stroke_width: Optional[float] = None
+
+    path: Optional[str] = None
+    
 class EjercicioCreate(BaseModel):
+
     nombre: str
     descripcion: str
     objetivos: str
@@ -90,8 +106,7 @@ class EjercicioCreate(BaseModel):
     duracion_min: int
     id_usuario: int
 
-    jugadores: List[JugadorEjercicio]
-    materiales: List[MaterialEjercicio]
+    elementos: List[ElementoEjercicio]
 
 
 class ZonePreferences(BaseModel):
@@ -296,19 +311,6 @@ def process_video_pipeline(id_video: int, video_path: str, tipo_video: str):
         ))
         conn.commit()
 
-        # -------------------------
-        # INFO VIDEO (fps, duración)
-        # -------------------------
-        cap = cv2.VideoCapture(video_path)
-
-        fps = cap.get(cv2.CAP_PROP_FPS)
-        frames = cap.get(cv2.CAP_PROP_FRAME_COUNT)
-
-        duration = 0
-        if fps > 0:
-            duration = frames / fps
-
-        cap.release()
 
         # -------------------------
         # PIPELINE (CON TIPO VIDEO)
@@ -320,14 +322,9 @@ def process_video_pipeline(id_video: int, video_path: str, tipo_video: str):
         # -------------------------
         cursor.execute("""
             UPDATE videos
-            SET
-                duracion=%s,
-                fps=%s,
-                estado_procesamiento=%s
+            SET estado_procesamiento=%s
             WHERE id_video=%s
-        """, (
-            duration,
-            int(fps),
+            """, (
             "completado",
             id_video
         ))
@@ -356,6 +353,29 @@ def process_video_pipeline(id_video: int, video_path: str, tipo_video: str):
         cursor.close()
         conn.close()
         
+def get_video_metadata(video_path):
+
+    video = cv2.VideoCapture(video_path)
+
+    fps = video.get(cv2.CAP_PROP_FPS)
+    total_frames = video.get(cv2.CAP_PROP_FRAME_COUNT)
+
+    width = int(video.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+    duration = total_frames / fps if fps else 0
+
+    video.release()
+
+    return {
+        "fps": round(fps),
+        "duracion": duration,
+        "frames": int(total_frames),
+        "width": width,
+        "height": height
+    }        
+        
+
 @app.post("/api/upload-video")
 async def upload_video(
     background_tasks: BackgroundTasks,
@@ -391,7 +411,9 @@ async def upload_video(
     # -----------------------------
     with open(video_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
-
+        
+    # Obtener metadata del vídeo
+    metadata = get_video_metadata(video_path)
     # -----------------------------
     # INSERT EN BASE DE DATOS
     # -----------------------------
@@ -399,24 +421,25 @@ async def upload_video(
     cursor = conn.cursor()
 
     cursor.execute("""
-        INSERT INTO videos
-        (
-            id_usuario,
-            nombre_archivo,
-            ruta,
-            duracion,
-            fps,
-            estado_procesamiento,
-            tags,
-            tipo_video
-        )
-        VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+    INSERT INTO videos
+    (
+        id_usuario,
+        nombre_archivo,
+        ruta,
+        duracion,
+        fps,
+        estado_procesamiento,
+        tags,
+        tipo_video,
+        fecha_subida
+    )
+    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,NOW())
     """, (
         id_usuario,
         title,
         video_path,
-        0,
-        0,
+        metadata["duracion"],
+        metadata["fps"],
         "pendiente",
         tags,
         tipo_video
@@ -452,7 +475,6 @@ async def upload_video(
 # -----------------------------
 # OBTENER VIDEOS DEL USUARIO
 # -----------------------------
-
 @app.get("/api/videos/{id_usuario}")
 def get_videos(id_usuario: int):
 
@@ -460,9 +482,19 @@ def get_videos(id_usuario: int):
     cursor = conn.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT *
+        SELECT
+            id_video,
+            id_usuario,
+            nombre_archivo,
+            ruta,
+            duracion,
+            fps,
+            fecha_subida,
+            estado_procesamiento,
+            tags,
+            tipo_video
         FROM videos
-        WHERE id_usuario=%s
+        WHERE id_usuario = %s
         ORDER BY id_video DESC
     """, (id_usuario,))
 
@@ -473,16 +505,20 @@ def get_videos(id_usuario: int):
 
     for video in videos:
 
+        # Tags
         if video["tags"]:
             video["tags"] = json.loads(video["tags"])
         else:
             video["tags"] = []
 
+        # Fecha
+        if video["fecha_subida"]:
+            video["fecha_subida"] = video["fecha_subida"].strftime("%d/%m/%Y %H:%M")
+
     return videos
 # -----------------------------
 # OBTENER VIDEO
 # -----------------------------
-
 @app.get("/api/video/{id_video}")
 def get_video(id_video: int):
 
@@ -490,9 +526,19 @@ def get_video(id_video: int):
     cursor = conn.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT *
+        SELECT
+            id_video,
+            id_usuario,
+            nombre_archivo,
+            ruta,
+            duracion,
+            fps,
+            fecha_subida,
+            estado_procesamiento,
+            tags,
+            tipo_video
         FROM videos
-        WHERE id_video=%s
+        WHERE id_video = %s
     """, (id_video,))
 
     video = cursor.fetchone()
@@ -501,18 +547,17 @@ def get_video(id_video: int):
     conn.close()
 
     if not video:
-
-        return {
-            "success": False
-        }
+        return {"success": False}
 
     video["tags"] = json.loads(video["tags"]) if video["tags"] else []
+
+    if video["fecha_subida"]:
+        video["fecha_subida"] = video["fecha_subida"].strftime("%d/%m/%Y %H:%M")
 
     return {
         "success": True,
         "video": video
     }
- 
 # -----------------------------
 # TIPOS DE FORMACION
 # -----------------------------
@@ -540,28 +585,38 @@ def get_formation_types():
 # -----------------------------
 # FORMACIONES
 # -----------------------------
-
 @app.get("/api/formations")
 def get_formations(
     id_usuario: int,
-    tipo: str | None = None
+    tipo: str | None = None,
+    origen: str | None = None
 ):
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
 
-    base_query = """
+    query = """
         SELECT *
         FROM formaciones
-        WHERE (id_usuario IS NULL OR id_usuario = %s)
+        WHERE (id_usuario IS NULL OR id_usuario=%s)
     """
 
     params = [id_usuario]
 
     if tipo:
-        base_query += " AND tipo_base = %s"
+        query += " AND tipo_base=%s"
         params.append(tipo)
 
-    cursor.execute(base_query, tuple(params))
+    if origen == "predeterminadas":
+        query += " AND id_usuario IS NULL"
+
+    elif origen == "personales":
+        query += " AND id_usuario=%s"
+        params.append(id_usuario)
+
+    query += " ORDER BY id_formacion DESC"
+
+    cursor.execute(query, tuple(params))
+
     formations = cursor.fetchall()
 
     cursor.close()
@@ -842,6 +897,15 @@ def create_ejercicio(data: EjercicioCreate):
     conn = get_connection()
     cursor = conn.cursor()
 
+    print("📥 RECIBIDO EJERCICIO:", data.nombre)
+    print("📦 ELEMENTOS RECIBIDOS:", len(data.elementos))
+    cursor.execute(
+    "SELECT id_usuario FROM usuarios WHERE id_usuario = %s",
+    (data.id_usuario,)
+)
+
+    if not cursor.fetchone():
+        raise ValueError(f"Usuario {data.id_usuario} no existe")
     cursor.execute("""
         INSERT INTO ejercicios_entrenamiento
         (id_usuario, nombre, descripcion, objetivos, beneficios, tipo, duracion_min, creado_en)
@@ -858,9 +922,9 @@ def create_ejercicio(data: EjercicioCreate):
 
     id_ejercicio = cursor.lastrowid
 
-    # TODO el canvas en una sola tabla
-    for el in data.elementos:
+    print("🆔 ID EJERCICIO:", id_ejercicio)
 
+    for el in data.elementos:
         cursor.execute("""
             INSERT INTO elementos_ejercicios
             (id_ejercicio, tipo, sub_tipo, equipo, x, y, x2, y2, color, stroke_width, path)
@@ -868,23 +932,29 @@ def create_ejercicio(data: EjercicioCreate):
         """, (
             id_ejercicio,
             el.tipo,
-            getattr(el, "sub_tipo", None),
-            getattr(el, "equipo", None),
-            getattr(el, "x", None),
-            getattr(el, "y", None),
-            getattr(el, "x2", None),
-            getattr(el, "y2", None),
-            getattr(el, "color", None),
-            getattr(el, "stroke_width", None),
-            getattr(el, "path", None),
+            el.sub_tipo,
+            el.equipo,
+            el.x,
+            el.y,
+            el.x2,
+            el.y2,
+            el.color,
+            el.stroke_width,
+            el.path,
         ))
 
     conn.commit()
+
+    print("✅ INSERT EJERCICIO OK")
+
+    # DEBUG FINAL (esto es CLAVE)
+    cursor.execute("SELECT COUNT(*) FROM ejercicios_entrenamiento")
+    print("TOTAL EJERCICIOS EN BD:", cursor.fetchone())
+
     cursor.close()
     conn.close()
 
     return {"success": True, "id_ejercicio": id_ejercicio}
-
 
 @app.get("/api/ejercicios/{id_usuario}")
 def get_ejercicios_usuario(id_usuario: int):

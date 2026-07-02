@@ -128,16 +128,6 @@ export default function BibliotecaEjercicios() {
                   <span>⏱ {ej.duracion_min} min</span>
                   <span>🧩 {ej.num_elementos} elementos</span>
                 </div>
-
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setExerciseToDelete(ej.id_ejercicio);
-                    setConfirmDelete(true);
-                  }}
-                >
-                  🗑
-                </button>
               </div>
             ))}
           </div>

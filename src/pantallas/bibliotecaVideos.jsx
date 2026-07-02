@@ -74,9 +74,7 @@ export default function VideosLibrary() {
         return sorted.sort((a, b) => a.id_video - b.id_video);
 
       case "duration":
-        return sorted.sort(
-          (a, b) => (b.duracion_segundos || 0) - (a.duracion_segundos || 0),
-        );
+        return sorted.sort((a, b) => (b.duracion || 0) - (a.duracion || 0));
 
       default:
         return sorted;
@@ -149,7 +147,7 @@ export default function VideosLibrary() {
 
           {!loading &&
             orderedVideos.map((video) => {
-              const duration = video.duracion_segundos || 0;
+              const duration = video.duracion || 0;
 
               const isProcessing =
                 video.estado_procesamiento === "pendiente" ||
@@ -189,18 +187,23 @@ export default function VideosLibrary() {
                       <span className="material-symbols-outlined">
                         calendar_today
                       </span>
-                      <span>{video.estado_procesamiento}</span>
+                      <span>{video.fecha_subida}</span>
                     </div>
 
                     <div className="card-footer">
                       <span className={`status ${video.estado_procesamiento}`}>
                         {video.estado_procesamiento}
                       </span>
+                      <div className="card-meta">
+                        <span>{video.fps} FPS</span>
+                      </div>
 
                       {video.estado_procesamiento === "completado" && (
                         <button
                           className="tactics-btn"
-                          onClick={() => navigate(`/video/${video.id_video}`)}
+                          onClick={() =>
+                            navigate(`/reproductor/${video.id_video}`)
+                          }
                         >
                           Ver Táctica
                         </button>

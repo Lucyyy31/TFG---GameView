@@ -1,11 +1,11 @@
 import "../styles/crearFormacion.css";
-import Header from "../componentes/header";
-import Sidebar from "../componentes/sidebar";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import Popup from "../componentes/Popup";
+import { useNavigate } from "react-router-dom";
 
 export default function CrearFormacion() {
+  const navigate = useNavigate();
   const [players, setPlayers] = useState([]);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
 
@@ -87,7 +87,7 @@ export default function CrearFormacion() {
       })),
     };
     try {
-      const url = isEdit ? `/api/formations/${id}` : `$/api/formations`;
+      const url = isEdit ? `/api/formations/${id}` : `/api/formations`;
 
       const method = isEdit ? "PUT" : "POST";
       const response = await fetch(url, {
@@ -105,7 +105,9 @@ export default function CrearFormacion() {
       setPopup({
         open: true,
         title: "Éxito",
-        message: "La formación ha sido guardada correctamente.",
+        message: isEdit
+          ? "La formación se ha actualizado correctamente."
+          : "La formación se ha creado correctamente.",
         type: "success",
         success: true,
       });
@@ -180,7 +182,11 @@ export default function CrearFormacion() {
       setName(data.nombre);
       setDesc(data.descripcion);
       setType(data.tipo_base);
+      setOffensive(Math.round(data.indice_ofensivo * 100));
 
+      setDefensive(Math.round(data.indice_defensivo * 100));
+
+      setControl(Math.round(data.indice_control * 100));
       setPlayers(
         data.posiciones.map((p) => ({
           id: Date.now() + Math.random(),
@@ -201,6 +207,7 @@ export default function CrearFormacion() {
           <div>
             <span className="subtitle">Personalización</span>
             <h2>Configuración de Táctica</h2>
+            <span className="subtitle">{isEdit ? "Edición" : "Creación"}</span>
           </div>
         </div>
 
@@ -230,6 +237,7 @@ export default function CrearFormacion() {
               setType={setType}
               saveFormation={saveFormation}
               errors={errors}
+              isEdit={isEdit}
             />
             <div className="panel">
               <h3>Análisis táctico</h3>
@@ -306,14 +314,11 @@ export default function CrearFormacion() {
           }
 
           if (popup.success) {
-            setErrors({
-              name: false,
-              desc: false,
-              type: false,
-              players: false,
-            });
-
-            resetForm();
+            if (isEdit) {
+              navigate("/formaciones");
+            } else {
+              resetForm();
+            }
           }
         }}
       />
@@ -437,6 +442,7 @@ function FormacionPanel({
   setType,
   saveFormation,
   errors,
+  isEdit,
 }) {
   return (
     <div className="panel form-card">
@@ -474,9 +480,8 @@ function FormacionPanel({
           className={errors.desc ? "input-error" : ""}
         />
       </div>
-
       <button className="save-formation-btn" onClick={saveFormation}>
-        Guardar
+        {isEdit ? "Actualizar formación" : "Guardar formación"}
       </button>
     </div>
   );

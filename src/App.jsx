@@ -39,13 +39,15 @@ function AppRoutes() {
   );
 
   // ✅ pantallas CON botón back en header
-  const showBackPages = [
-    "/bibliotecaEjercicios",
-    "/crearFormacion",
-    "/guia",
-    "/exportarResultados",
-    "/subirVideo",
-  ].includes(location.pathname);
+  const showBackPages =
+    location.pathname.startsWith("/crearFormacion") ||
+    location.pathname.startsWith("/entrenamientos") ||
+    [
+      "/bibliotecaEjercicios",
+      "/guia",
+      "/exportarResultados",
+      "/subirVideo",
+    ].includes(location.pathname);
 
   const toggleSidebar = () => {
     setIsSidebarOpen((prev) => !prev);
@@ -94,8 +96,10 @@ function AppRoutes() {
             <Route path="/evaluacion" element={<EvaluacionJugada />} />
             <Route path="/formaciones" element={<Formaciones />} />
             <Route path="/crearFormacion" element={<CrearFormacion />} />
+            <Route path="/crearFormacion/:id?" element={<CrearFormacion />} />
 
             <Route path="/entrenamientos" element={<Entrenamientos />} />
+            <Route path="/entrenamientos/:id?" element={<Entrenamientos />} />
             <Route
               path="/bibliotecaEjercicios"
               element={<BibliotecaEjercicios />}
@@ -110,6 +114,7 @@ function AppRoutes() {
               path="/recomendacionModal"
               element={<RecommendationModal />}
             />
+            <Route path="/reproductor/:idVideo" element={<VideoPlayer />} />
           </Routes>
         </div>
       </div>

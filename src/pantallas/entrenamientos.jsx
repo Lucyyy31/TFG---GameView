@@ -598,7 +598,7 @@ export default function Entrenamientos() {
 
     try {
       const id_usuario = Number(localStorage.getItem("id_usuario"));
-
+      console.log("ID USUARIO:", id_usuario);
       const res = await fetch("/api/ejercicios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -660,6 +660,16 @@ export default function Entrenamientos() {
           ],
         }),
       });
+
+      if (!res.ok) {
+        const error = await res.json();
+        console.error(error);
+
+        setPopupMessage("Error al guardar el ejercicio");
+        setSaveSuccess(false);
+        setPopupOpen(true);
+        return;
+      }
 
       const data = await res.json();
       const { id_ejercicio } = data;
