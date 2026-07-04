@@ -26,15 +26,14 @@ class Tracker:
                 return pickle.load(f)
 
         results = self.model.track(
-            source=video_path,
-            persist=True,
-            conf=0.4,
-            stream=True,
-            half=True,
-            imgsz=320,
-            verbose=False
-        )
-
+        source=video_path,
+        persist=True,
+        conf=0.4,
+        stream=True,
+        imgsz=320,
+        verbose=False
+    )
+        print("Track() ha devuelto el generador")
         tracks = {"players": [], "goalkeeper": [], "referee": [], "ball": []}
 
         for frame_num, r in enumerate(results):
@@ -58,18 +57,18 @@ class Tracker:
                 label = names[cls_id]
                 bbox = box.tolist()
 
-                if label == "player":
-                    tracks["players"][frame_num][track_id] = {"bbox": bbox}
+                if label in ["player-team1", "player-team2"]:
+                    tracks["players"][frame_num][track_id] = {
+                    "bbox": bbox,
+                    "team": "team_0" if label == "player-team1" else "team_1"
+                }
 
                 elif label == "referee":
                     tracks["referee"][frame_num][track_id] = {"bbox": bbox}
 
-                elif label == "goalkeeper":
-                    tracks["goalkeeper"][frame_num][track_id] = {"bbox": bbox}
-
                 elif label == "ball":
                     tracks["ball"][frame_num][1] = {"bbox": bbox}
-
+        
         if stub_path is not None:
             with open(stub_path, "wb") as f:
                 pickle.dump(tracks, f)
@@ -212,16 +211,45 @@ class Tracker:
 
         return frame
 
-    def draw_traingle(self, frame, bbox, color):
-        y = int(bbox[1])
+    def draw_triangle(self, frame, bbox, color):
+        y = int(bbox[0])
         x, _ = get_center_of_bbox(bbox)
 
         pts = np.array([[x, y], [x - 10, y - 20], [x + 10, y - 20]])
         cv2.drawContours(frame, [pts], 0, color, cv2.FILLED)
         return frame
 
+    def draw_bbox(self, frame, bbox, color, track_id=None):
+
+        x1, y1, x2, y2 = map(int, bbox)
+
+        cv2.rectangle(
+            frame,
+            (x1, y1),
+            (x2, y2),
+            color,
+        2
+        )
+
+        if track_id is not None:
+            cv2.putText(
+                frame,
+                str(track_id),
+                (x1, y1 - 5),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                color,
+                2
+            )
+
+        return frame
+
     def draw_annotations(self, video_frames, tracks):
+        print("Entrando en draw_annotations")
+
         output_video_frames = []
+        
+        
 
         for frame_num, frame in enumerate(video_frames):
             frame = frame.copy()
@@ -231,8 +259,7 @@ class Tracker:
             referee_dict = tracks["referee"][frame_num]
 
             for track_id, player in player_dict.items():
-                team = self.get_player_team(frame, player["bbox"], track_id)
-                player["team"] = team
+                team = player["team"]
 
                 if team == "team_0":
                     color = (255, 0, 0)
@@ -241,69 +268,14 @@ class Tracker:
                 else:
                     color = (128, 128, 128)
 
-                frame = self.draw_ellipse(frame, player["bbox"], color, track_id)
+                frame = self.draw_bbox(frame, player["bbox"], color, track_id)
 
             for _, referee in referee_dict.items():
-                frame = self.draw_ellipse(frame, referee["bbox"], (0, 255, 255))
+                frame = self.draw_bbox(frame, referee["bbox"], (0, 255, 255))
 
             for _, ball in ball_dict.items():
-                frame = self.draw_traingle(frame, ball["bbox"], (0, 255, 0))
+                frame = self.draw_triangle(frame, ball["bbox"], (0, 255, 0))
 
             output_video_frames.append(frame)
 
         return output_video_frames
-
-    def get_object_tracks_from_frames(self, frames):
-
-        results = self.model.predict(
-         source=frames,
-         conf=0.4,
-            stream=True,
-            imgsz=320,
-            verbose=False
-        )
-
-        tracks = {"players": [], "goalkeeper": [], "referee": [], "ball": []}
-
-        for r in results:
-
-            frame_players = {}
-            frame_goalkeepers = {}
-            frame_referees = {}
-            frame_ball = {}
-
-            if r.boxes is None or r.boxes.id is None:
-                tracks["players"].append(frame_players)
-                tracks["goalkeeper"].append(frame_goalkeepers)
-                tracks["referee"].append(frame_referees)
-                tracks["ball"].append(frame_ball)
-                continue
-
-            boxes = r.boxes.xyxy.cpu().numpy()
-            class_ids = r.boxes.cls.cpu().numpy().astype(int)
-            track_ids = r.boxes.id.cpu().numpy().astype(int)
-            names = r.names
-
-            for box, cls_id, track_id in zip(boxes, class_ids, track_ids):
-
-                label = names[cls_id]
-                bbox = box.tolist()
-
-                if label == "player":
-                    frame_players[track_id] = {"bbox": bbox}
-
-                elif label == "goalkeeper":
-                    frame_goalkeepers[track_id] = {"bbox": bbox}
-
-                elif label == "referee":
-                    frame_referees[track_id] = {"bbox": bbox}
-
-                elif label == "ball":
-                    frame_ball[1] = {"bbox": bbox}
-
-            tracks["players"].append(frame_players)
-            tracks["goalkeeper"].append(frame_goalkeepers)
-            tracks["referee"].append(frame_referees)
-            tracks["ball"].append(frame_ball)
-
-        return tracks

@@ -1,27 +1,45 @@
 import "../styles/entrenamientos.css";
-import Header from "../componentes/header";
-import Sidebar from "../componentes/sidebar";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
-import { useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import html2canvas from "html2canvas";
+import Popup from "../componentes/Popup";
 
 const useDrag = (onMove) => {
+  const listenersRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (!listenersRef.current) return;
+
+      window.removeEventListener("mousemove", listenersRef.current.move);
+
+      window.removeEventListener("mouseup", listenersRef.current.stop);
+    };
+  }, []);
+
   const startDrag = (e, id) => {
     const rect = e.currentTarget.parentElement.getBoundingClientRect();
 
-    const onMouseMove = (ev) => {
+    const move = (ev) => {
       const x = ((ev.clientX - rect.left) / rect.width) * 100;
       const y = ((ev.clientY - rect.top) / rect.height) * 100;
+
       onMove(id, x, y);
     };
 
     const stop = () => {
-      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mousemove", move);
       window.removeEventListener("mouseup", stop);
+
+      listenersRef.current = null;
     };
 
-    window.addEventListener("mousemove", onMouseMove);
+    listenersRef.current = {
+      move,
+      stop,
+    };
+
+    window.addEventListener("mousemove", move);
     window.addEventListener("mouseup", stop);
   };
 
@@ -29,6 +47,8 @@ const useDrag = (onMove) => {
 };
 
 export default function Entrenamientos() {
+  const [fullscreenPitch, setFullscreenPitch] = useState(false);
+  const clamp = (value) => Math.max(3, Math.min(97, value));
   const rectRef = useRef(null);
   const navigate = useNavigate();
   const [selectedTeam, setSelectedTeam] = useState("team1");
@@ -39,7 +59,7 @@ export default function Entrenamientos() {
   const [elements, setElements] = useState([]);
   const MIN_STROKE = 0.25;
   const MAX_STROKE = 10;
-  const [strokeWidth, setStrokeWidth] = useState(1);
+  const [strokeWidth, setStrokeWidth] = useState(0.5);
 
   const TOOLS = {
     PEN: "pen",
@@ -167,8 +187,8 @@ export default function Entrenamientos() {
         el.id === id
           ? {
               ...el,
-              x: Math.max(3, Math.min(97, x)),
-              y: Math.max(3, Math.min(97, y)),
+              x: clamp(x),
+              y: clamp(y),
             }
           : el,
       ),
@@ -430,7 +450,12 @@ export default function Entrenamientos() {
       });
     });
 
-    setSelectedLine(found?.id || null);
+    if (found) {
+      setSelectedLine(found.id);
+      setActiveColor(found.color);
+    } else {
+      setSelectedLine(null);
+    }
   };
 
   const deleteSelectedLine = () => {
@@ -449,12 +474,12 @@ export default function Entrenamientos() {
           return {
             ...line,
             start: {
-              x: line.start.x + dx,
-              y: line.start.y + dy,
+              x: clamp(line.start.x + dx),
+              y: clamp(line.start.y + dy),
             },
             end: {
-              x: line.end.x + dx,
-              y: line.end.y + dy,
+              x: clamp(line.end.x + dx),
+              y: clamp(line.end.y + dy),
             },
           };
         }
@@ -462,8 +487,8 @@ export default function Entrenamientos() {
         return {
           ...line,
           points: line.points.map((p) => ({
-            x: p.x + dx,
-            y: p.y + dy,
+            x: clamp(p.x + dx),
+            y: clamp(p.y + dy),
           })),
         };
       }),
@@ -492,8 +517,8 @@ export default function Entrenamientos() {
           const dy = p.y - cy;
 
           return {
-            x: cx + dx * Math.cos(angle) - dy * Math.sin(angle),
-            y: cy + dx * Math.sin(angle) + dy * Math.cos(angle),
+            x: clamp(cx + dx * Math.cos(angle) - dy * Math.sin(angle)),
+            y: clamp(cy + dx * Math.sin(angle) + dy * Math.cos(angle)),
           };
         };
 
@@ -554,11 +579,16 @@ export default function Entrenamientos() {
     setTool(TOOLS.MASGROSOR);
   };
   const handleStrokeDown = () => {
-    setStrokeWidth((prev) => Math.min(MIN_STROKE, prev - 0.25));
+    setStrokeWidth((prev) => Math.max(MIN_STROKE, prev - 0.25));
     setTool(TOOLS.MENOSGROSOR);
   };
 
+  const displayedStrokeWidth = selectedLine
+    ? (lines.find((l) => l.id === selectedLine)?.strokeWidth ?? strokeWidth)
+    : strokeWidth;
+
   const pitchRef = useRef(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const validateExercise = () => {
     const missing =
@@ -584,6 +614,15 @@ export default function Entrenamientos() {
       setPopupOpen(true);
       return "Sin jugadores";
     }
+    if (
+      !Number.isInteger(Number(exerciseData.duracion)) ||
+      Number(exerciseData.duracion) <= 0
+    ) {
+      setPopupMessage("La duración debe ser un número entero mayor que cero.");
+      setSaveSuccess(false);
+      setPopupOpen(true);
+      return "Duración inválida";
+    }
 
     return null;
   };
@@ -591,7 +630,31 @@ export default function Entrenamientos() {
   const [popupOpen, setPopupOpen] = useState(false);
   const [popupMessage, setPopupMessage] = useState("");
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const clearExercise = () => {
+    setExerciseData({
+      titulo: "",
+      tipo: "Rondo",
+      descripcion: "",
+      objetivos: "",
+      beneficios: "",
+      duracion: "",
+    });
 
+    setElements([]);
+    setLines([]);
+    setExerciseMaterials({
+      ball: 0,
+      goal: 0,
+      cone: 0,
+      hurdle: 0,
+    });
+
+    setSelectedPlayer(null);
+    setSelectedMaterial(null);
+    setSelectedLine(null);
+
+    localStorage.removeItem("exerciseDraft");
+  };
   const saveExercise = async () => {
     const error = validateExercise();
     if (error) return;
@@ -677,6 +740,7 @@ export default function Entrenamientos() {
       setPopupMessage("Ejercicio guardado correctamente");
       setSaveSuccess(true);
       setPopupOpen(true);
+      clearExercise();
 
       console.log("Ejercicio creado con ID:", id_ejercicio);
     } catch (err) {
@@ -687,20 +751,82 @@ export default function Entrenamientos() {
     }
   };
 
+  const saveDraft = () => {
+    localStorage.setItem(
+      "exerciseDraft",
+      JSON.stringify({
+        exerciseData,
+        elements,
+        lines,
+        exerciseMaterials,
+        selectedTeam,
+      }),
+    );
+  };
+  const loadedDraft = useRef(false);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      const draft = localStorage.getItem("exerciseDraft");
+
+      if (!draft) {
+        loadedDraft.current = true;
+        return;
+      }
+
+      const data = JSON.parse(draft);
+
+      setExerciseData(data.exerciseData);
+      setElements(data.elements);
+      setLines(data.lines);
+      setExerciseMaterials(data.exerciseMaterials);
+      setSelectedTeam(data.selectedTeam);
+
+      loadedDraft.current = true;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!loadedDraft.current) return;
+
+    const timeout = setTimeout(() => {
+      localStorage.setItem(
+        "exerciseDraft",
+        JSON.stringify({
+          exerciseData,
+          elements,
+          lines,
+          exerciseMaterials,
+          selectedTeam,
+        }),
+      );
+    }, 800);
+
+    return () => clearTimeout(timeout);
+  }, [exerciseData, elements, lines, exerciseMaterials, selectedTeam]);
+
+  const changeSelectedColor = (newColor) => {
+    if (!selectedLine) return;
+
+    setActiveColor(newColor);
+
+    setLines((prev) =>
+      prev.map((line) =>
+        line.id === selectedLine
+          ? {
+              ...line,
+              color: newColor,
+            }
+          : line,
+      ),
+    );
+  };
+
   return (
     <>
       <div className="training-root">
         {/* TOOLBAR */}
         <div className="toolbar">
-          <div className="toolbar-left">
-            <button
-              className="btn-outline"
-              onClick={() => navigate("/bibliotecaEjercicios")}
-            >
-              <span className="material-symbols-outlined">folder_open</span>
-              Abrir ejercicios
-            </button>
-          </div>
           <div className="toolbar-tools">
             <button
               className={`tool-btn ${tool === TOOLS.SELECT ? "active" : ""}`}
@@ -824,23 +950,68 @@ export default function Entrenamientos() {
             <div className="color-palette">
               <button
                 className={`color green ${activeColor === "#000000" ? "active" : ""}`}
-                onClick={() => setColorHandler("#000000")}
+                onClick={() => {
+                  if (selectedLine) {
+                    changeSelectedColor("#000000");
+                  } else {
+                    setColorHandler("#000000");
+                  }
+                }}
               />
               <button
                 className={`color red ${activeColor === "#ff4d4d" ? "active" : ""}`}
-                onClick={() => setColorHandler("#ff4d4d")}
+                onClick={() => {
+                  if (selectedLine) {
+                    changeSelectedColor("#ff4d4d");
+                  } else {
+                    setColorHandler("#ff4d4d");
+                  }
+                }}
               />
               <button
                 className={`color blue ${activeColor === "#4da3ff" ? "active" : ""}`}
-                onClick={() => setColorHandler("#4da3ff")}
+                onClick={() => {
+                  if (selectedLine) {
+                    changeSelectedColor("#4da3ff");
+                  } else {
+                    setColorHandler("#4da3ff");
+                  }
+                }}
               />
               <button
                 className={`color white ${activeColor === "#ffffff" ? "active" : ""}`}
-                onClick={() => setColorHandler("#ffffff")}
+                onClick={() => {
+                  if (selectedLine) {
+                    changeSelectedColor("#ffffff");
+                  } else {
+                    setColorHandler("#ffffff");
+                  }
+                }}
               />
             </div>
           </div>
           <div className="toolbar-right"></div>
+        </div>
+        <div className="toolbar-left">
+          <button
+            className="btn-outline"
+            onClick={() => navigate("/bibliotecaEjercicios")}
+          >
+            <span className="material-symbols-outlined">folder_open</span>
+            Abrir ejercicios
+          </button>
+          <button onClick={() => setFullscreenPitch(true)}>
+            Ampliar campo
+          </button>
+          <div className="stroke-info">
+            <span>✏ {displayedStrokeWidth}px</span>
+          </div>
+          <div
+            className="active-color"
+            style={{
+              background: activeColor,
+            }}
+          />
         </div>
 
         {/* CONTENT */}
@@ -873,6 +1044,7 @@ export default function Entrenamientos() {
                   {lines.map((line) => (
                     <marker
                       id={`arrow-head-${line.id}`}
+                      key={line.id}
                       viewBox="0 0 12 12"
                       refX="11"
                       refY="6"
@@ -894,6 +1066,7 @@ export default function Entrenamientos() {
                         y2={line.end.y}
                         stroke={line.color}
                         strokeWidth={line.strokeWidth}
+                        key={line.id}
                         markerEnd={`url(#arrow-head-${line.id})`}
                       />
                     );
@@ -1032,9 +1205,9 @@ export default function Entrenamientos() {
                   />
                 </div>
 
-                <div className="form-field">
+                <div className="form-field full">
                   <label>Objetivos</label>
-                  <input
+                  <textarea
                     placeholder="Objetivos..."
                     value={exerciseData.objetivos}
                     onChange={(e) =>
@@ -1046,9 +1219,9 @@ export default function Entrenamientos() {
                   />
                 </div>
 
-                <div className="form-field">
+                <div className="form-field full">
                   <label>Beneficios</label>
-                  <input
+                  <textarea
                     placeholder="Beneficios..."
                     value={exerciseData.beneficios}
                     onChange={(e) =>
@@ -1064,13 +1237,35 @@ export default function Entrenamientos() {
                   <label>Duración (min)</label>
                   <input
                     type="number"
+                    min="1"
+                    step="1"
+                    inputMode="numeric"
                     value={exerciseData.duracion}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const value = e.target.value;
+
+                      if (value === "") {
+                        setExerciseData((prev) => ({
+                          ...prev,
+                          duracion: "",
+                        }));
+                        return;
+                      }
+
+                      if (!/^\d+$/.test(value)) {
+                        setPopupMessage(
+                          "La duración debe ser un número entero.",
+                        );
+                        setSaveSuccess(false);
+                        setPopupOpen(true);
+                        return;
+                      }
+
                       setExerciseData((prev) => ({
                         ...prev,
-                        duracion: e.target.value,
-                      }))
-                    }
+                        duracion: value,
+                      }));
+                    }}
                   />
                 </div>
 
@@ -1109,13 +1304,21 @@ export default function Entrenamientos() {
             </button>
             <button
               className="save-btn secondary"
-              onClick={async () =>
+              onClick={async () => {
+                saveDraft();
+
                 navigate("/exportarResultados", {
                   state: await buildExportPayload(),
-                })
-              }
+                });
+              }}
             >
               Exportar ejercicio
+            </button>
+            <button
+              className="save-btn danger"
+              onClick={() => setConfirmDelete(true)}
+            >
+              Eliminar borrador
             </button>
           </div>
 
@@ -1219,6 +1422,39 @@ export default function Entrenamientos() {
             >
               Aceptar
             </button>
+          </div>
+        </div>
+      )}
+      <Popup
+        open={confirmDelete}
+        title="Eliminar borrador"
+        message="¿Seguro que deseas eliminar todo el ejercicio?"
+        type="error"
+        icon="warning"
+        buttonText="Eliminar"
+        onClose={() => {
+          clearExercise();
+          setConfirmDelete(false);
+        }}
+      >
+        <button
+          className="popup-btn secondary"
+          onClick={() => setConfirmDelete(false)}
+        >
+          Cancelar
+        </button>
+      </Popup>
+      {fullscreenPitch && (
+        <div className="fullscreen-overlay">
+          <div className="fullscreen-editor">
+            <button
+              className="close-editor"
+              onClick={() => setFullscreenPitch(false)}
+            >
+              ✕
+            </button>
+
+            {/* aquí va EXACTAMENTE el mismo campo */}
           </div>
         </div>
       )}

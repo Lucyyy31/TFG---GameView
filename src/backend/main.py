@@ -28,6 +28,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+app.mount("/outputs", StaticFiles(directory="outputs"), name="outputs")
 UPLOAD_DIR = "uploads"
 OUTPUT_DIR = "outputs"
 
@@ -315,22 +316,33 @@ def process_video_pipeline(id_video: int, video_path: str, tipo_video: str):
         # -------------------------
         # PIPELINE (CON TIPO VIDEO)
         # -------------------------
+        print("1. Entrando en process_video_pipeline")
+
         result = run_pipeline(video_path, tipo_video)
+
+        print("2. run_pipeline terminado")
 
         # -------------------------
         # UPDATE FINAL OK
         # -------------------------
         cursor.execute("""
             UPDATE videos
-            SET estado_procesamiento=%s
+            SET
+            estado_procesamiento=%s,
+            ruta_video_procesado=%s,
+            ruta_video_2d=%s,
+            miniatura=%s
             WHERE id_video=%s
-            """, (
+            """,(
             "completado",
+            result["video_url"],
+            result["field_url"],
+            result["thumbnail"],
             id_video
-        ))
+            ))
 
         conn.commit()
-
+        print("3. Base de datos actualizada")
     except Exception as e:
 
         # -------------------------
@@ -482,20 +494,22 @@ def get_videos(id_usuario: int):
     cursor = conn.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT
-            id_video,
-            id_usuario,
-            nombre_archivo,
-            ruta,
-            duracion,
-            fps,
-            fecha_subida,
-            estado_procesamiento,
-            tags,
-            tipo_video
-        FROM videos
-        WHERE id_usuario = %s
-        ORDER BY id_video DESC
+    SELECT
+        id_video,
+        id_usuario,
+        nombre_archivo,
+        ruta,
+        ruta_video_procesado,
+        ruta_video_2d,
+        duracion,
+        fps,
+        fecha_subida,
+        estado_procesamiento,
+        tags,
+        tipo_video
+    FROM videos
+    WHERE id_usuario = %s
+    ORDER BY id_video DESC
     """, (id_usuario,))
 
     videos = cursor.fetchall()
@@ -526,20 +540,24 @@ def get_video(id_video: int):
     cursor = conn.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT
-            id_video,
-            id_usuario,
-            nombre_archivo,
-            ruta,
-            duracion,
-            fps,
-            fecha_subida,
-            estado_procesamiento,
-            tags,
-            tipo_video
-        FROM videos
-        WHERE id_video = %s
-    """, (id_video,))
+    SELECT
+        id_video,
+        id_usuario,
+        nombre_archivo,
+        ruta,
+        ruta_video_procesado,
+        ruta_video_2d,
+        duracion,
+        fps,
+        fecha_subida,
+        estado_procesamiento,
+        tags,
+        tipo_video,
+        metricas,
+        metricas_frame
+    FROM videos
+    WHERE id_video = %s
+""", (id_video,))
 
     video = cursor.fetchone()
 
@@ -549,10 +567,26 @@ def get_video(id_video: int):
     if not video:
         return {"success": False}
 
+    # Tags
     video["tags"] = json.loads(video["tags"]) if video["tags"] else []
 
+    # Fecha
     if video["fecha_subida"]:
         video["fecha_subida"] = video["fecha_subida"].strftime("%d/%m/%Y %H:%M")
+
+    # Métricas medias
+    video["metricas"] = (
+        json.loads(video["metricas"])
+        if video.get("metricas")
+        else {}
+    )
+
+    # Métricas por frame
+    video["metricas_frame"] = (
+        json.loads(video["metricas_frame"])
+        if video.get("metricas_frame")
+        else []
+    )
 
     return {
         "success": True,

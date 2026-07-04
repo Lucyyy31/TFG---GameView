@@ -7,6 +7,11 @@ from auto_homography import AutoHomography
 from field_drawer import FieldDrawer
 import cv2
 import numpy as np
+import os
+from pathlib import Path
+from pathlib import Path
+
+
 
 PREDEFINED_H = np.array([
     [1.2, 0.0, 100],
@@ -14,13 +19,16 @@ PREDEFINED_H = np.array([
     [0.0, 0.0, 1.0]
 ], dtype=np.float32)
 # ---------------- MODELO SELECCIÓN ---------------- #
+BASE_DIR = Path(__file__).resolve().parent
+
+MODEL_DIR = BASE_DIR / "models"
 
 def select_model(tipo_video):
 
     if tipo_video == "real":
-        return "models/best.pt"
+        return str(MODEL_DIR / "best.pt")
 
-    return "models/v4.pt"
+    return str(MODEL_DIR / "v4.pt")
 
 # ---------------- UTIL ---------------- #
 
@@ -47,11 +55,12 @@ def get_field_positions(frame_tracks, homography):
 # ---------------- PIPELINE PRINCIPAL ---------------- #
 
 def run_pipeline(video_path, tipo_video):
+    video_path = Path(video_path).resolve()
 
+    print("Video:", video_path)
+    print("Existe:", video_path.exists())
     print(f"📥 Procesando: {video_path}")
-
-    FRAME_SKIP = 2
-
+    print("A. Seleccionando modelo")
     model_path = select_model(tipo_video)
 
     tracker = Tracker(model_path)
@@ -59,58 +68,121 @@ def run_pipeline(video_path, tipo_video):
     homography = HomographyTransformer()
     drawer = FieldDrawer()
 
-    # ✅ 1. VIDEO COMO LISTA REAL
-    video_frames = read_video(video_path)
-    video_frames = video_frames[::2]
-    # ---------------- TRACKING ---------------- #
-    tracks = tracker.get_object_tracks_from_frames(video_frames)
+    # -------------------------
+    # TRACKING
+    # -------------------------
+    print("B. Tracking")
+    tracks = tracker.get_object_tracks(str(video_path))
+    
+    # -------------------------
+    # LEER VÍDEO
+    # -------------------------
+    print("C. Tracking terminado")
+    video_frames = read_video(str(video_path))
+    print("Frames:", len(video_frames))
+    print("Tracks players:", len(tracks["players"]))
 
-    tracker.fit_teams(video_frames, tracks)
+    for i in range(3):
+        print("Frame", i, "players:", len(tracks["players"][i]))
 
-    output_frames = []
-    field_frames = []
+    # -------------------------
+    # CLASIFICAR EQUIPOS
+    # -------------------------
+    print("D. Video leído")
+    #tracker.fit_teams(video_frames, tracks)
 
-    # ---------------- HOMOGRAPHY FIJA ---------------- #
+    # -------------------------
+    # DIBUJAR DETECCIONES
+    # -------------------------
+    print("E. Equipos listos")
+    output_frames = tracker.draw_annotations(
+    video_frames,
+    tracks
+)
+    cv2.imwrite("outputs/debug_frame.jpg", output_frames[0])
+    print("F. Anotaciones listas")
+    # -------------------------
+    # HOMOGRAFÍA
+    # -------------------------
+
     homography.H = PREDEFINED_H
 
-    # ---------------- LOOP ---------------- #
-    for i in range(0, len(video_frames)):
+    field_frames = []
 
-        frame = video_frames[i]
+    # -------------------------
+    # MÉTRICAS + CAMPO 2D
+    # -------------------------
+
+    for i in range(len(video_frames)):
 
         frame_tracks = {
             "players": tracks["players"][i],
             "ball": tracks["ball"][i],
         }
 
-        # -------- MÉTRICAS -------- #
         metrics.process_frame(frame_tracks)
 
-        # -------- CAMPO 2D -------- #
         team_positions = get_field_positions(
             {"players": tracks["players"][i]},
             homography
         )
 
         field = drawer.draw_field()
-        field = drawer.draw_players(field, team_positions)
+
+        field = drawer.draw_players(
+            field,
+            team_positions
+        )
 
         field_frames.append(field)
 
-        # -------- VIDEO OUTPUT -------- #
-        output_frames.append(frame)
+    # -------------------------
+    # MÉTRICAS
+    # -------------------------
 
-    # ---------------- FINAL ---------------- #
     stats = metrics.get_averages()
 
-    video_out = f"outputs/{video_path.split('/')[-1]}"
-    field_out = video_out.replace(".mp4", "_field.mp4")
+    frame_metrics = metrics.get_frame_metrics()
 
+    # -------------------------
+    # RUTAS
+    # -------------------------
+
+    os.makedirs("outputs", exist_ok=True)
+
+    filename = os.path.basename(video_path)
+
+    video_out = os.path.join("outputs", filename)
+    thumbnail_out = video_out.replace(".mp4", ".jpg")
+
+    field_out = os.path.join(
+        "outputs",
+        filename.replace(".mp4", "_field.mp4")
+    )
+
+    # -------------------------
+    # GUARDAR
+    # -------------------------
+    print("Output frames:", len(output_frames))
+    print("Field frames:", len(field_frames))
+    print(output_frames[0].shape)
+    print("G. Video guardado")
     save_video(output_frames, video_out)
+    print("H. Campo guardado")
     save_video(field_frames, field_out)
+    print(video_out)
+    print(os.path.exists(video_out))
+    
+    middle = len(output_frames) // 2
 
+    cv2.imwrite(
+        thumbnail_out,
+        output_frames[middle]
+    )
     return {
         "stats": stats,
+        "frame_metrics": frame_metrics,
         "video_url": video_out,
-        "field_url": field_out
+        "field_url": field_out,
+        "thumbnail": thumbnail_out,
     }

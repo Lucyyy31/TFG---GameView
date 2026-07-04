@@ -1,6 +1,8 @@
 import "../styles/panelMetricasVideo.css";
+//import { useParams } from "react-router-dom";
 
 export default function TacticalMetricsPanel() {
+  //const { idVideo } = useParams();
   return (
     <main className="metrics-layout">
       {/* espacio para el header */}

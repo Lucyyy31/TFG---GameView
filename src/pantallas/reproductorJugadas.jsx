@@ -1,59 +1,101 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "../styles/reproductorJugadas.css";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { useRef } from "react";
 
 export default function VideoPlayer() {
   const [view, setView] = useState("real");
   const [heatmapOpen, setHeatmapOpen] = useState(false);
   const [networkOpen, setNetworkOpen] = useState(false);
   const navigate = useNavigate();
+  const { idVideo } = useParams();
+  const [video, setVideo] = useState(null);
+  const videoRef = useRef(null);
+  const [currentTime, setCurrentTime] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/video/" + idVideo)
+      .then((r) => r.json())
+
+      .then((data) => setVideo(data.video));
+  }, [idVideo]);
+
+  const [frame, setFrame] = useState(0);
+
+  function formatTime(seconds) {
+    const h = Math.floor(seconds / 3600);
+
+    const m = Math.floor((seconds % 3600) / 60);
+
+    const s = Math.floor(seconds % 60);
+
+    return [h, m, s]
+
+      .map((v) => v.toString().padStart(2, "0"))
+
+      .join(":");
+  }
+
+  const handleTime = () => {
+    if (!videoRef.current) return;
+
+    const currentFrame = Math.floor(videoRef.current.currentTime * video.fps);
+
+    setFrame(currentFrame);
+    setCurrentTime(videoRef.current.currentTime);
+  };
+
+  if (!video) {
+    return <div>Cargando...</div>;
+  }
+
+  const source =
+    view === "real" ? video.ruta_video_procesado : video.ruta_video_2d;
 
   return (
     <div className="va">
-      {/* HEADER (dejas espacio para tu sidebar externo) */}
-      <header className="va__header">
-        <div className="va__title">
-          <span>⚽ GameView Football</span>
-        </div>
-
-        <input className="va__search" placeholder="Buscar acciones..." />
-
-        <div className="va__actions">
-          <button>🔔</button>
-          <button>❓</button>
-          <button className="va__profile">Mi cuenta</button>
-        </div>
-      </header>
-
       {/* MAIN */}
       <main className="va__main">
+        {/* OVERLAY */}
+        <div className="va__overlay">
+          <h3>{video.nombre_archivo}</h3>
+
+          <p>🎬 {view === "real" ? "Vídeo procesado" : "Vista táctica 2D"}</p>
+
+          <p>⏱ {formatTime(currentTime)}</p>
+
+          <p>🎞 Frame {frame}</p>
+        </div>
         {/* VIDEO AREA */}
         <section className="va__video">
-          <img
-            className="va__videoImg"
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAwfF4cs-o9a6auSk10NoTi56b7FBp92wZtr6Yij7ZlExRplriZzhVCnhLzanPTlxY4zHDgnjuPY6CYGoAfnBhlSUhHuLK08IlAXNI2jAjhGFNRjv9BoGCF4uhVIl4QbwSU9-k_8ZBk8VFmq0c11dpjm8nZ13NWsLO7kkIPG_0KW67fz5mZ3fkRZhAR36sYCjghh1hpRcWdxetDbXPHY2SlWZBPD58qwzveaGQhkkLZSPeCFtTWsCQ68ubrAlcQ4ZbSzUSOaaJ8RYq1"
-            alt="video"
-          />
-
-          {/* OVERLAY */}
-          <div className="va__overlay">
-            <h3>Zone 14 Penetration</h3>
-            <p>Active Sequence</p>
-          </div>
+          <video
+            key={source}
+            ref={videoRef}
+            controls
+            onTimeUpdate={handleTime}
+            className="va__videoPlayer"
+          >
+            <source src={"/" + source} type="video/mp4" />
+          </video>
 
           {/* PLAYER CONTROLS */}
           <div className="va__controls">
-            <button>⏮</button>
-            <button>⏪</button>
-            <button className="play">⏯</button>
-            <button>⏩</button>
-            <button>⏭</button>
-
             <div className="va__timeline">
-              <div className="va__progress" />
+              <div
+                className="va__progress"
+                style={{
+                  width: `${(currentTime / video.duracion) * 100}%`,
+                }}
+              />
             </div>
 
-            <span className="va__time">00:42:15 / 01:30:00</span>
+            <span className="va__time">
+              {formatTime(currentTime)}
+
+              {" / "}
+
+              {formatTime(video.duracion)}
+            </span>
           </div>
         </section>
 
@@ -82,8 +124,23 @@ export default function VideoPlayer() {
 
           {/* FRAME */}
           <div className="va__card">
-            <p className="va__label">Frame</p>
-            <h2>3 / 244</h2>
+            <p className="va__label">Información</p>
+
+            <p>
+              <strong>Frame:</strong> {frame}
+            </p>
+
+            <p>
+              <strong>Tiempo:</strong> {formatTime(currentTime)}
+            </p>
+
+            <p>
+              <strong>FPS:</strong> {video.fps}
+            </p>
+
+            <p>
+              <strong>Duración:</strong> {formatTime(video.duracion)}
+            </p>
           </div>
 
           {/* HEATMAP */}
@@ -109,7 +166,7 @@ export default function VideoPlayer() {
           {/* METRICS BUTTON */}
           <button
             className="va__metricsBtn"
-            onClick={() => navigate("/panelMetricasVideo")}
+            onClick={() => navigate(`/panelMetricasVideo/${idVideo}`)}
           >
             Acceder a Panel de Métricas
           </button>

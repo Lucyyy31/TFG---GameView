@@ -159,8 +159,15 @@ export default function VideosLibrary() {
                     className={`video-thumb ${isProcessing ? "processing" : ""}`}
                   >
                     <div className="overlay" />
-
-                    <div className="thumb-img" />
+                    {video.miniatura ? (
+                      <img
+                        className="thumb-img"
+                        src={"/" + video.miniatura}
+                        alt={video.nombre_archivo}
+                      />
+                    ) : (
+                      <div className="thumb-placeholder">⚽</div>
+                    )}
 
                     {video.estado_procesamiento === "procesando" && (
                       <div className="processing-overlay">

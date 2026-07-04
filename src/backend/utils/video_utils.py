@@ -25,8 +25,7 @@ def save_video(output_video_frames, output_video_path):
         print("No hay frames para guardar")
         return
     # Define el códec de video
-    fourcc = cv2.VideoWriter_fourcc(*"XVID")
-
+    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
     # Crea el objeto VideoWriter para guardar el video
     # - output_video_path: ruta donde se guardará el archivo
     # - fourcc: códec elegido

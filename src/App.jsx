@@ -42,11 +42,14 @@ function AppRoutes() {
   const showBackPages =
     location.pathname.startsWith("/crearFormacion") ||
     location.pathname.startsWith("/entrenamientos") ||
+    location.pathname.startsWith("/reproductor") ||
+    location.pathname.startsWith("/panelMetricasVideo") ||
     [
       "/bibliotecaEjercicios",
       "/guia",
       "/exportarResultados",
       "/subirVideo",
+      "/panelMetricasVideo",
     ].includes(location.pathname);
 
   const toggleSidebar = () => {
@@ -115,6 +118,10 @@ function AppRoutes() {
               element={<RecommendationModal />}
             />
             <Route path="/reproductor/:idVideo" element={<VideoPlayer />} />
+            <Route
+              path="/panelMetricasVideo/:idVideo"
+              element={<TacticalMetricsPanel />}
+            />
           </Routes>
         </div>
       </div>

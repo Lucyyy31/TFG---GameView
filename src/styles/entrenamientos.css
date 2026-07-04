@@ -47,10 +47,15 @@ body, #root {
 }
 
 .toolbar-left {
+  padding-bottom: 20px;
   display: flex;
   align-items: center;
   gap: 12px;
 }
+.stroke-info{
+  font-size: medium;
+}
+
 
 .toolbar-right {
   display: flex;
@@ -192,6 +197,12 @@ CAMPO COMPLETO
 
   border: 2px solid rgba(255,255,255,0.25);
   overflow: hidden;
+}
+.pitch.large{
+
+    width:1200px;
+    height:750px;
+
 }
 .pitch::before,
 .pitch::after {

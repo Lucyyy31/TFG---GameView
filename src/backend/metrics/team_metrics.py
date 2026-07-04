@@ -158,3 +158,6 @@ class TeamMetrics:
             }
 
         return result
+    
+    def get_frame_metrics(self):
+        return self.metrics
