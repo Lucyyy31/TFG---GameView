@@ -1,7 +1,38 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import "../styles/panelMetricasVideo.css";
-//import { useParams } from "react-router-dom";
 
 export default function TacticalMetricsPanel() {
+  const { idVideo } = useParams();
+
+  const [video, setVideo] = useState(null);
+
+  useEffect(() => {
+    fetch("/api/video/" + idVideo)
+      .then((r) => r.json())
+      .then((data) => {
+        console.log(data.video.metricas);
+        setVideo(data.video);
+      });
+  }, [idVideo]);
+  console.log(video);
+  if (!video) {
+    return <h2>Cargando...</h2>;
+  }
+
+  const team0 = video.metricas?.team_0;
+  const team1 = video.metricas?.team_1;
+
+  if (!team0 || !team1) {
+    return (
+      <main className="metrics-layout">
+        <div className="metrics-container">
+          <h2>No hay métricas disponibles para este vídeo.</h2>
+        </div>
+      </main>
+    );
+  }
+
   //const { idVideo } = useParams();
   return (
     <main className="metrics-layout">
@@ -11,158 +42,169 @@ export default function TacticalMetricsPanel() {
           <div>
             <p className="section-subtitle">Tactical Analytics</p>
 
-            <h1>Panel de Métricas Tácticas</h1>
+            <h1>Panel de métricas</h1>
 
-            <span>Manchester City vs Real Madrid · Minuto 74</span>
-          </div>
-
-          <div className="header-buttons">
-            <button className="secondary-btn">Exportar</button>
-
-            <button className="primary-btn">Ajustar Vista</button>
+            <span>{video.nombre_archivo}</span>
           </div>
         </section>
-
-        {/* KPIs */}
-
         <section className="metrics-grid">
           <div className="metric-card">
-            <span>Índice Ofensivo</span>
+            <span>Anchura media</span>
 
-            <h2>84.2</h2>
+            <div className="metricTeams">
+              <p>Equipo 0</p>
+              <h2>{team0.anchura_media.toFixed(1)}</h2>
 
-            <div className="progress">
-              <div className="progress-fill" style={{ width: "84%" }} />
+              <p>Equipo 1</p>
+              <h2>{team1.anchura_media.toFixed(1)}</h2>
             </div>
           </div>
 
           <div className="metric-card">
-            <span>Índice Defensivo</span>
+            <span>Profundidad media</span>
 
-            <h2>72.9</h2>
+            <div className="metricTeams">
+              <p>Equipo 0</p>
+              <h2>{team0.profundidad_media.toFixed(1)}</h2>
 
-            <div className="progress">
-              <div className="progress-fill" style={{ width: "73%" }} />
+              <p>Equipo 1</p>
+              <h2>{team1.profundidad_media.toFixed(1)}</h2>
             </div>
           </div>
 
           <div className="metric-card">
-            <span>Posesión</span>
+            <span>Superficie media</span>
 
-            <h2>58%</h2>
+            <div className="metricTeams">
+              <p>Equipo 0</p>
+              <h2>{team0.superficie_media.toFixed(0)}</h2>
 
-            <div className="progress">
-              <div className="progress-fill" style={{ width: "58%" }} />
+              <p>Equipo 1</p>
+              <h2>{team1.superficie_media.toFixed(0)}</h2>
             </div>
           </div>
 
           <div className="metric-card">
-            <span>Precisión de pase</span>
+            <span>Distancia media</span>
 
-            <h2>91%</h2>
+            <div className="metricTeams">
+              <p>Equipo 0</p>
+              <h2>{team0.distancia_media.toFixed(1)}</h2>
 
-            <div className="progress">
-              <div className="progress-fill" style={{ width: "91%" }} />
+              <p>Equipo 1</p>
+              <h2>{team1.distancia_media.toFixed(1)}</h2>
             </div>
           </div>
         </section>
+        <section className="panel">
+          <h2 className="section-title">Comparativa de equipos</h2>
 
-        {/* gráficos */}
+          <table className="metricsTable">
+            <thead>
+              <tr>
+                <th>Métrica</th>
 
-        <section className="charts-grid">
+                <th>Equipo 0</th>
+
+                <th>Equipo 1</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr>
+                <td>Anchura</td>
+
+                <td>{team0.anchura_media.toFixed(1)}</td>
+
+                <td>{team1.anchura_media.toFixed(1)}</td>
+              </tr>
+
+              <tr>
+                <td>Profundidad</td>
+
+                <td>{team0.profundidad_media.toFixed(1)}</td>
+
+                <td>{team1.profundidad_media.toFixed(1)}</td>
+              </tr>
+
+              <tr>
+                <td>Superficie</td>
+
+                <td>{team0.superficie_media.toFixed(0)}</td>
+
+                <td>{team1.superficie_media.toFixed(0)}</td>
+              </tr>
+
+              <tr>
+                <td>Distancia media</td>
+
+                <td>{team0.distancia_media.toFixed(1)}</td>
+
+                <td>{team1.distancia_media.toFixed(1)}</td>
+              </tr>
+
+              <tr>
+                <td>Fase predominante</td>
+
+                <td>{team0.tipo_fase_predominante}</td>
+
+                <td>{team1.tipo_fase_predominante}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section className="phaseGrid">
           <div className="panel">
-            <h3 className="section-title">Forma táctica del equipo</h3>
+            <h3>Equipo 0</h3>
 
-            <div className="chart radar-chart">
-              <svg viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="45" />
-
-                <circle cx="50" cy="50" r="30" />
-
-                <circle cx="50" cy="50" r="15" />
-
-                <path d="M50 15 L80 40 L70 75 L30 75 L20 40 Z" />
-              </svg>
-            </div>
-
-            <div className="info-list">
-              <p>
-                PPDA <b>8.4</b>
-              </p>
-
-              <p>
-                Compactación <b>24.2m</b>
-              </p>
-            </div>
+            <div className="phase">{team0.tipo_fase_predominante}</div>
           </div>
 
           <div className="panel">
-            <div className="chart-header">
-              <h3 className="section-title">Profundidad Línea Defensiva</h3>
+            <h3>Equipo 1</h3>
 
-              <div className="legend">
-                <span className="green-dot">Partido</span>
-
-                <span className="gray-dot">Media</span>
-              </div>
-            </div>
-
-            <div className="chart line-chart">
-              <svg viewBox="0 0 500 150">
-                <path
-                  className="area"
-                  d="M0 100 Q50 80 100 90 T200 60 T300 110 T400 50 T500 70 V150 H0Z"
-                />
-
-                <path
-                  className="line"
-                  d="M0 100 Q50 80 100 90 T200 60 T300 110 T400 50 T500 70"
-                />
-
-                <path
-                  className="ref"
-                  d="M0 80 Q50 85 100 75 T200 80 T300 82 T400 78 T500 81"
-                />
-              </svg>
-            </div>
+            <div className="phase">{team1.tipo_fase_predominante}</div>
           </div>
         </section>
+        <section className="panel">
+          <h2 className="section-title">Comparativa de anchura</h2>
 
-        {/* inferiores */}
+          <div className="compare">
+            <p>Equipo 0</p>
 
-        <section className="bottom-grid">
-          <div className="panel">
-            <h3 className="section-title">Ocupación del mediocampo</h3>
-
-            <div className="occupancy">
-              <div style={{ height: "60%" }} />
-
-              <div style={{ height: "85%" }} />
-
-              <div className="active" style={{ height: "100%" }} />
-
-              <div style={{ height: "75%" }} />
-
-              <div style={{ height: "45%" }} />
+            <div className="bar">
+              <div
+                className="fill"
+                style={{
+                  width: `${
+                    (team0.anchura_media /
+                      Math.max(team0.anchura_media, team1.anchura_media)) *
+                    100
+                  }%`,
+                }}
+              />
             </div>
+
+            <span>{team0.anchura_media.toFixed(1)}</span>
           </div>
 
-          <div className="panel">
-            <h3 className="section-title">Control Espacial</h3>
+          <div className="compare">
+            <p>Equipo 1</p>
 
-            <div className="zones">
-              <div className="zone">12%</div>
-
-              <div className="zone active">42%</div>
-
-              <div className="zone">15%</div>
-
-              <div className="zone">8%</div>
-
-              <div className="zone">18%</div>
-
-              <div className="zone">5%</div>
+            <div className="bar">
+              <div
+                className="fill"
+                style={{
+                  width: `${
+                    (team1.anchura_media /
+                      Math.max(team0.anchura_media, team1.anchura_media)) *
+                    100
+                  }%`,
+                }}
+              />
             </div>
+
+            <span>{team1.anchura_media.toFixed(1)}</span>
           </div>
         </section>
       </div>

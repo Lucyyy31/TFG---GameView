@@ -59,47 +59,49 @@ export default function VideoPlayer() {
     <div className="va">
       {/* MAIN */}
       <main className="va__main">
-        {/* OVERLAY */}
-        {/* VIDEO AREA */}
-        <section className="va__video">
-          <video
-            ref={videoRef}
-            src={"/" + source}
-            controls
-            autoPlay
-            muted
-            className="va__videoPlayer"
-            style={{ width: "100%" }}
-            onTimeUpdate={handleTime}
-            onLoadedMetadata={() => console.log("Metadata cargada")}
-            onCanPlay={() => console.log("Puede reproducirse")}
-            onPlay={() => console.log("Play")}
-            onError={(e) => {
-              console.log("ERROR");
-              console.log(e.currentTarget.error);
-            }}
-          />
+        <div className="va__content">
+          {/* VIDEO AREA */}
+          <section className="va__video">
+            <video
+              ref={videoRef}
+              src={"/" + source}
+              controls
+              autoPlay
+              muted
+              className="va__videoPlayer"
+              style={{ width: "100%" }}
+              onTimeUpdate={handleTime}
+              onLoadedMetadata={() => console.log("Metadata cargada")}
+              onCanPlay={() => console.log("Puede reproducirse")}
+              onPlay={() => console.log("Play")}
+              onError={(e) => {
+                console.log("ERROR");
+                console.log(e.currentTarget.error);
+              }}
+            />
+          </section>
+          <section className="va__analysis">
+            {/* HEATMAP */}
+            <div className="va__miniCard">
+              <div className="va__miniHeader">
+                <span>Heatmap</span>
+                <button onClick={() => setHeatmapOpen(true)}>⤢</button>
+              </div>
 
-          {/* PLAYER CONTROLS */}
-          <div className="va__controls">
-            <div className="va__timeline">
-              <div
-                className="va__progress"
-                style={{
-                  width: `${(currentTime / video.duracion) * 100}%`,
-                }}
-              />
+              <div className="va__miniBox heatmap" />
             </div>
 
-            <span className="va__time">
-              {formatTime(currentTime)}
+            {/* PASS NETWORK */}
+            <div className="va__miniCard">
+              <div className="va__miniHeader">
+                <span>Pass Network</span>
+                <button onClick={() => setNetworkOpen(true)}>⤢</button>
+              </div>
 
-              {" / "}
-
-              {formatTime(video.duracion)}
-            </span>
-          </div>
-        </section>
+              <div className="va__miniBox network" />
+            </div>
+          </section>
+        </div>
 
         {/* RIGHT PANEL */}
         <aside className="va__panel">
@@ -142,26 +144,6 @@ export default function VideoPlayer() {
             <p>
               <strong>Duración:</strong> {formatTime(video.duracion)}
             </p>
-          </div>
-
-          {/* HEATMAP */}
-          <div className="va__miniCard">
-            <div className="va__miniHeader">
-              <span>Heatmap</span>
-              <button onClick={() => setHeatmapOpen(true)}>⤢</button>
-            </div>
-
-            <div className="va__miniBox heatmap" />
-          </div>
-
-          {/* PASS NETWORK */}
-          <div className="va__miniCard">
-            <div className="va__miniHeader">
-              <span>Pass Network</span>
-              <button onClick={() => setNetworkOpen(true)}>⤢</button>
-            </div>
-
-            <div className="va__miniBox network" />
           </div>
 
           {/* METRICS BUTTON */}

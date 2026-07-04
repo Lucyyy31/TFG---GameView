@@ -312,9 +312,8 @@ def process_video_pipeline(id_video: int, video_path: str, tipo_video: str):
         ))
         conn.commit()
 
-
         # -------------------------
-        # PIPELINE (CON TIPO VIDEO)
+        # PIPELINE
         # -------------------------
         print("1. Entrando en process_video_pipeline")
 
@@ -323,31 +322,56 @@ def process_video_pipeline(id_video: int, video_path: str, tipo_video: str):
         print("2. run_pipeline terminado")
 
         # -------------------------
-        # UPDATE FINAL OK
+        # ACTUALIZAR VIDEO
         # -------------------------
         cursor.execute("""
             UPDATE videos
             SET
-            estado_procesamiento=%s,
-            ruta_video_procesado=%s,
-            ruta_video_2d=%s,
-            miniatura=%s
+                estado_procesamiento=%s,
+                ruta_video_procesado=%s,
+                ruta_video_2d=%s,
+                miniatura=%s
             WHERE id_video=%s
-            """,(
+        """, (
             "completado",
             result["video_url"],
             result["field_url"],
             result["thumbnail"],
             id_video
+        ))
+
+        # -------------------------
+        # GUARDAR MÉTRICAS
+        # -------------------------
+        for equipo, datos in result["stats"].items():
+
+            cursor.execute("""
+                INSERT INTO metricas_video(
+                    id_video,
+                    equipo,
+                    anchura_media,
+                    profundidad_media,
+                    superficie_media,
+                    distancia_media,
+                    tipo_fase_predominante
+                )
+                VALUES (%s,%s,%s,%s,%s,%s,%s)
+            """, (
+                id_video,
+                equipo,
+                datos["anchura_media"],
+                datos["profundidad_media"],
+                datos["superficie_media"],
+                datos["distancia_media"],
+                datos["tipo_fase_predominante"]
             ))
 
         conn.commit()
+
         print("3. Base de datos actualizada")
+
     except Exception as e:
 
-        # -------------------------
-        # ERROR STATE
-        # -------------------------
         cursor.execute("""
             UPDATE videos
             SET estado_procesamiento=%s
@@ -540,54 +564,75 @@ def get_video(id_video: int):
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
 
+    # -----------------------------
+    # DATOS DEL VÍDEO
+    # -----------------------------
     cursor.execute("""
-    SELECT
-        id_video,
-        id_usuario,
-        nombre_archivo,
-        ruta,
-        ruta_video_procesado,
-        ruta_video_2d,
-        duracion,
-        fps,
-        fecha_subida,
-        estado_procesamiento,
-        tags,
-        tipo_video,
-        metricas,
-        metricas_frame
-    FROM videos
-    WHERE id_video = %s
-""", (id_video,))
+        SELECT
+            id_video,
+            id_usuario,
+            nombre_archivo,
+            ruta,
+            ruta_video_procesado,
+            ruta_video_2d,
+            duracion,
+            fps,
+            fecha_subida,
+            estado_procesamiento,
+            tags,
+            tipo_video,
+            miniatura
+        FROM videos
+        WHERE id_video = %s
+    """, (id_video,))
 
     video = cursor.fetchone()
+
+    if not video:
+        cursor.close()
+        conn.close()
+        return {"success": False}
+
+    # -----------------------------
+    # MÉTRICAS
+    # -----------------------------
+    cursor.execute("""
+        SELECT
+            equipo,
+            anchura_media,
+            profundidad_media,
+            superficie_media,
+            distancia_media,
+            tipo_fase_predominante
+        FROM metricas_video
+        WHERE id_video = %s
+    """, (id_video,))
+
+    metricas = cursor.fetchall()
+
+    # Convertir la lista en diccionario
+    video["metricas"] = {
+        metrica["equipo"]: metrica
+        for metrica in metricas
+    }
 
     cursor.close()
     conn.close()
 
-    if not video:
-        return {"success": False}
-
-    # Tags
-    video["tags"] = json.loads(video["tags"]) if video["tags"] else []
-
-    # Fecha
-    if video["fecha_subida"]:
-        video["fecha_subida"] = video["fecha_subida"].strftime("%d/%m/%Y %H:%M")
-
-    # Métricas medias
-    video["metricas"] = (
-        json.loads(video["metricas"])
-        if video.get("metricas")
-        else {}
-    )
-
-    # Métricas por frame
-    video["metricas_frame"] = (
-        json.loads(video["metricas_frame"])
-        if video.get("metricas_frame")
+    # -----------------------------
+    # TAGS
+    # -----------------------------
+    video["tags"] = (
+        json.loads(video["tags"])
+        if video["tags"]
         else []
     )
+
+    # -----------------------------
+    # FECHA
+    # -----------------------------
+    if video["fecha_subida"]:
+        video["fecha_subida"] = video["fecha_subida"].strftime("%d/%m/%Y %H:%M")
 
     return {
         "success": True,
