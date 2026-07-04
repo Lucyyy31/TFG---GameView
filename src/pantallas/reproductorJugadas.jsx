@@ -16,8 +16,10 @@ export default function VideoPlayer() {
   useEffect(() => {
     fetch("/api/video/" + idVideo)
       .then((r) => r.json())
-
-      .then((data) => setVideo(data.video));
+      .then((data) => {
+        console.log(data.video);
+        setVideo(data.video);
+      });
   }, [idVideo]);
 
   const [frame, setFrame] = useState(0);
@@ -51,32 +53,32 @@ export default function VideoPlayer() {
 
   const source =
     view === "real" ? video.ruta_video_procesado : video.ruta_video_2d;
-
+  console.log("Video:", video);
+  console.log("Source:", source);
   return (
     <div className="va">
       {/* MAIN */}
       <main className="va__main">
         {/* OVERLAY */}
-        <div className="va__overlay">
-          <h3>{video.nombre_archivo}</h3>
-
-          <p>🎬 {view === "real" ? "Vídeo procesado" : "Vista táctica 2D"}</p>
-
-          <p>⏱ {formatTime(currentTime)}</p>
-
-          <p>🎞 Frame {frame}</p>
-        </div>
         {/* VIDEO AREA */}
         <section className="va__video">
           <video
-            key={source}
             ref={videoRef}
+            src={"/" + source}
             controls
-            onTimeUpdate={handleTime}
+            autoPlay
+            muted
             className="va__videoPlayer"
-          >
-            <source src={"/" + source} type="video/mp4" />
-          </video>
+            style={{ width: "100%" }}
+            onTimeUpdate={handleTime}
+            onLoadedMetadata={() => console.log("Metadata cargada")}
+            onCanPlay={() => console.log("Puede reproducirse")}
+            onPlay={() => console.log("Play")}
+            onError={(e) => {
+              console.log("ERROR");
+              console.log(e.currentTarget.error);
+            }}
+          />
 
           {/* PLAYER CONTROLS */}
           <div className="va__controls">
@@ -125,14 +127,13 @@ export default function VideoPlayer() {
           {/* FRAME */}
           <div className="va__card">
             <p className="va__label">Información</p>
+            <h3>{video.nombre_archivo}</h3>
 
-            <p>
-              <strong>Frame:</strong> {frame}
-            </p>
+            <p>🎬 {view === "real" ? "Vídeo procesado" : "Vista táctica 2D"}</p>
 
-            <p>
-              <strong>Tiempo:</strong> {formatTime(currentTime)}
-            </p>
+            <p>⏱ {formatTime(currentTime)}</p>
+
+            <p>🎞 Frame {frame}</p>
 
             <p>
               <strong>FPS:</strong> {video.fps}

@@ -80,6 +80,7 @@ export default function VideosLibrary() {
         return sorted;
     }
   }, [filtered, order]);
+  console.log(videos);
 
   return (
     <div className="videos-page">

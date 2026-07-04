@@ -506,7 +506,8 @@ def get_videos(id_usuario: int):
         fecha_subida,
         estado_procesamiento,
         tags,
-        tipo_video
+        tipo_video,
+        miniatura
     FROM videos
     WHERE id_usuario = %s
     ORDER BY id_video DESC

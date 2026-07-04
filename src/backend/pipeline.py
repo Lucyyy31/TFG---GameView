@@ -60,6 +60,7 @@ def run_pipeline(video_path, tipo_video):
     print("Video:", video_path)
     print("Existe:", video_path.exists())
     print(f"📥 Procesando: {video_path}")
+
     print("A. Seleccionando modelo")
     model_path = select_model(tipo_video)
 
@@ -78,7 +79,8 @@ def run_pipeline(video_path, tipo_video):
     # LEER VÍDEO
     # -------------------------
     print("C. Tracking terminado")
-    video_frames = read_video(str(video_path))
+    video_frames, fps = read_video(str(video_path))
+    print("FPS:", fps)
     print("Frames:", len(video_frames))
     print("Tracks players:", len(tracks["players"]))
 
@@ -153,12 +155,16 @@ def run_pipeline(video_path, tipo_video):
     filename = os.path.basename(video_path)
 
     video_out = os.path.join("outputs", filename)
-    thumbnail_out = video_out.replace(".mp4", ".jpg")
-
     field_out = os.path.join(
         "outputs",
         filename.replace(".mp4", "_field.mp4")
     )
+    thumbnail_out = video_out.replace(".mp4", ".jpg")
+    
+    
+    video_out = video_out.replace("\\", "/")
+    field_out = field_out.replace("\\", "/")
+    thumbnail_out = thumbnail_out.replace("\\", "/")
 
     # -------------------------
     # GUARDAR
@@ -167,9 +173,9 @@ def run_pipeline(video_path, tipo_video):
     print("Field frames:", len(field_frames))
     print(output_frames[0].shape)
     print("G. Video guardado")
-    save_video(output_frames, video_out)
+    save_video(output_frames, video_out, fps)
     print("H. Campo guardado")
-    save_video(field_frames, field_out)
+    save_video(field_frames, field_out, fps)
     print(video_out)
     print(os.path.exists(video_out))
     
@@ -179,10 +185,18 @@ def run_pipeline(video_path, tipo_video):
         thumbnail_out,
         output_frames[middle]
     )
-    return {
-        "stats": stats,
-        "frame_metrics": frame_metrics,
-        "video_url": video_out,
-        "field_url": field_out,
-        "thumbnail": thumbnail_out,
-    }
+    print("Video:", video_out)
+    print("Campo:", field_out)
+    print("Miniatura:", thumbnail_out)
+   
+    result = {
+    "stats": stats,
+    "frame_metrics": frame_metrics,
+    "video_url": video_out,
+    "field_url": field_out,
+    "thumbnail": thumbnail_out,
+}
+
+    print(result)
+
+    return result
