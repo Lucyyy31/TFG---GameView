@@ -787,6 +787,39 @@ def get_formation_types():
 
     return rows
 
+# -----------------------------
+# HACER MAPA DE CALOR
+# -----------------------------
+@app.get("/api/video/{id_video}/heatmap")
+def get_heatmap(id_video: int):
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT
+            p.numero_frame,
+            p.x,
+            p.y,
+            j.id_tracking,
+            j.equipo
+        FROM posiciones p
+        JOIN jugadores_video j
+            ON p.id_jugador = j.id_jugador
+        WHERE j.id_video = %s
+          AND j.tipo = 'jugador'
+        ORDER BY p.numero_frame
+    """, (id_video,))
+
+    posiciones = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return {
+        "success": True,
+        "positions": posiciones
+    }
 
 # -----------------------------
 # FORMACIONES

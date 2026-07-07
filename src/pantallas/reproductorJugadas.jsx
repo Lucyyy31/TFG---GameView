@@ -3,6 +3,7 @@ import "../styles/reproductorJugadas.css";
 import { useNavigate, useParams } from "react-router-dom";
 import { useRef } from "react";
 import TacticalField from "../componentes/campo2D.jsx";
+import Heatmap from "../componentes/Heatmap";
 
 export default function VideoPlayer() {
   const [view, setView] = useState("real");
@@ -13,13 +14,14 @@ export default function VideoPlayer() {
   const [video, setVideo] = useState(null);
   const videoRef = useRef(null);
   const [currentTime, setCurrentTime] = useState(0);
-
+  const [heatmapPoints, setHeatmapPoints] = useState([]);
   useEffect(() => {
     fetch("/api/video/" + idVideo)
       .then((r) => r.json())
       .then((data) => {
         console.log(data.video);
         setVideo(data.video);
+        setHeatmapPoints(data.positions);
       });
   }, [idVideo]);
 
@@ -51,6 +53,18 @@ export default function VideoPlayer() {
   if (!video) {
     return <div>Cargando...</div>;
   }
+  const buildExportPayload = async () => {
+    return {
+      mode: "video",
+      video: {
+        nombre: video.nombre_archivo,
+        ruta: "/" + video.ruta_video_procesado,
+        filename: video.nombre_archivo.replace(/\.[^/.]+$/, ""),
+        fps: video.fps,
+        duracion: video.duracion,
+      },
+    };
+  };
 
   const source = video.ruta_video_procesado;
   console.log("Video:", video);
@@ -96,7 +110,9 @@ export default function VideoPlayer() {
                 <button onClick={() => setHeatmapOpen(true)}>⤢</button>
               </div>
 
-              <div className="va__miniBox heatmap" />
+              <div className="va__miniBox">
+                <Heatmap idVideo={idVideo} />
+              </div>
             </div>
 
             {/* PASS NETWORK */}
@@ -161,6 +177,18 @@ export default function VideoPlayer() {
           >
             Acceder a Panel de Métricas
           </button>
+          <button
+            className="save-btn secondary"
+            onClick={async () => {
+              console.log("video antes de exportar:", video);
+
+              navigate("/exportarResultados", {
+                state: await buildExportPayload(),
+              });
+            }}
+          >
+            Exportar video
+          </button>
         </aside>
       </main>
 
@@ -169,7 +197,9 @@ export default function VideoPlayer() {
         <div className="va__modal" onClick={() => setHeatmapOpen(false)}>
           <div className="va__modalContent">
             <h2>Heatmap - Expanded View</h2>
-            <div className="va__big heatmap" />
+            <div className="va__big">
+              <Heatmap idVideo={idVideo} />
+            </div>
           </div>
         </div>
       )}

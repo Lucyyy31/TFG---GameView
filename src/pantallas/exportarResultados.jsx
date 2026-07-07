@@ -43,16 +43,22 @@ export default function ExportarResultados() {
     lines = [],
     exerciseMaterials = {},
     pitchImage = null,
+    video = null,
   } = location.state || {};
-
-  const [exportType, setExportType] = useState("pdf");
+  const exportMode = location.state?.mode || "exercise";
+  const [exportType, setExportType] = useState(
+    exportMode === "video" ? "mp4" : "pdf",
+  );
+  const metrics = location.state?.metrics || null;
 
   const [settings, setSettings] = useState({
-    format: "pdf",
     imageFormat: "png",
     orientation: "portrait",
     quality: "high",
-    filename: "ejercicio-exportado",
+    filename:
+      exportMode === "video"
+        ? video?.filename || "video-procesado"
+        : "ejercicio-exportado",
   });
 
   const [pdfOptions, setPdfOptions] = useState({
@@ -249,15 +255,43 @@ export default function ExportarResultados() {
 
     img.src = pitchImage;
   };
+  const handleVideoDownload = () => {
+    if (!video) return;
 
+    const link = document.createElement("a");
+
+    link.href = video.ruta;
+
+    link.download = `${settings.filename}.mp4`;
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    document.body.removeChild(link);
+  };
+  const handleMetricsPDF = async () => {};
   const handleExport = () => {
     if (exportType === "pdf") {
       handleDownload();
-    } else {
+    } else if (exportType === "image") {
       handleImageExport();
+    } else if (exportType === "metrics") {
+      return handleMetricsPDF();
+    } else {
+      handleVideoDownload();
     }
   };
+  function formatTime(seconds) {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
 
+    return [h, m, s].map((v) => v.toString().padStart(2, "0")).join(":");
+  }
+  console.log("location.state =", location.state);
+  console.log("video =", video);
+  console.log("video.ruta =", video?.ruta);
   return (
     <>
       <div className="export-root">
@@ -265,8 +299,18 @@ export default function ExportarResultados() {
           {/* LEFT - PREVIEW */}
           <div className="export-preview">
             <div className="preview-header">
-              <h1>Exportar ejercicio</h1>
-              <p>Previsualiza cómo se generará el contenido final</p>
+              {exportMode === "exercise"
+                ? "Exportar ejercicio"
+                : exportMode === "video"
+                  ? "Exportar vídeo"
+                  : "Exportar métricas"}
+              <p>
+                {exportMode === "exercise"
+                  ? "Previsualiza cómo se generará el documento."
+                  : exportMode === "video"
+                    ? "El vídeo procesado está listo para descargarse."
+                    : "Exportación del informe táctico en PDF."}
+              </p>
             </div>
 
             <div className="preview-device">
@@ -277,7 +321,20 @@ export default function ExportarResultados() {
               </div>
 
               <div className="device-screen">
-                {exportType === "pdf" ? (
+                {exportMode === "video" ? (
+                  <div className="video-preview">
+                    <video
+                      controls
+                      className="video-preview-player"
+                      src={video.ruta}
+                    />
+                    <div className="video-info">
+                      <h3>{video?.filename}</h3>
+
+                      <p>Vídeo procesado listo para descargar.</p>
+                    </div>
+                  </div>
+                ) : exportType === "pdf" ? (
                   <div className="pdf-preview">
                     <div className="pdf-cover">
                       <h2>{ejercicio?.titulo}</h2>
@@ -331,6 +388,36 @@ export default function ExportarResultados() {
                         <div>🟣 {exerciseMaterials.hurdle}</div>
                       </div>
                     )}
+                  </div>
+                ) : exportType === "metrics" ? (
+                  <div className="pdf-preview">
+                    <div className="pdf-cover">
+                      <h2>{metrics.video.nombre_archivo}</h2>
+
+                      <span className="pdf-badge">Informe táctico</span>
+                    </div>
+
+                    <div className="info-card">
+                      <h4>Equipos analizados</h4>
+
+                      <p>2 equipos</p>
+                    </div>
+
+                    <div className="info-card">
+                      <h4>Métricas</h4>
+
+                      <p>
+                        Anchura
+                        <br />
+                        Profundidad
+                        <br />
+                        Superficie
+                        <br />
+                        Distancia
+                        <br />
+                        Compacidad
+                      </p>
+                    </div>
                   </div>
                 ) : (
                   <div className="image-preview-card">
@@ -387,26 +474,35 @@ export default function ExportarResultados() {
               <h3>Método de exportación</h3>
 
               <div className="segmented">
-                <button
-                  className={exportType === "pdf" ? "active" : ""}
-                  onClick={() => setExportType("pdf")}
-                >
-                  PDF
-                </button>
+                {exportMode === "exercise" ? (
+                  <>
+                    <button
+                      className={
+                        exportType === "pdf" || exportType === "metrics"
+                          ? "active"
+                          : ""
+                      }
+                      onClick={() => setExportType("pdf")}
+                    >
+                      PDF
+                    </button>
 
-                <button
-                  className={exportType === "image" ? "active" : ""}
-                  onClick={() => setExportType("image")}
-                >
-                  Imagen
-                </button>
+                    <button
+                      className={exportType === "image" ? "active" : ""}
+                      onClick={() => setExportType("image")}
+                    >
+                      Imagen
+                    </button>
 
-                <button disabled>MP4</button>
+                    <button disabled>MP4</button>
+                  </>
+                ) : (
+                  <button className="active">MP4</button>
+                )}
               </div>
             </div>
-
             {/* PDF OPTIONS */}
-            {exportType === "pdf" && (
+            {exportMode === "exercise" && exportType === "pdf" && (
               <div className="glass-card pdf-options-card">
                 <h3>Contenido del PDF</h3>
 
@@ -476,9 +572,8 @@ export default function ExportarResultados() {
                 </div>
               </div>
             )}
-
             {/* IMAGE OPTIONS */}
-            {exportType === "image" && (
+            {exportMode === "exercise" && exportType === "image" && (
               <div className="glass-card">
                 <h3>Exportación de imagen</h3>
 
@@ -590,7 +685,30 @@ export default function ExportarResultados() {
                 </div>
               </div>
             )}
+            {exportMode === "video" && (
+              <div className="glass-card">
+                <h3>Exportación de vídeo</h3>
 
+                <div className="video-export-info">
+                  <span className="material-symbols-outlined">movie</span>
+
+                  <div>
+                    <strong>{video?.nombre}</strong>
+
+                    <p>Vídeo procesado listo para descargar.</p>
+
+                    <p>
+                      <strong>FPS:</strong> {video?.fps}
+                    </p>
+
+                    <p>
+                      <strong>Duración:</strong>{" "}
+                      {formatTime(video?.duracion || 0)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
             {/* ACTIONS */}
             <div className="action-card">
               <button className="primary-action" onClick={handleExport}>
