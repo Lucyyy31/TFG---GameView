@@ -73,6 +73,18 @@
     object-fit:contain;
     border-radius:16px;
     background:black;
+    position:relative;
+    height:100%;
+}
+.va__tacticalOverlay{
+    position:absolute;
+    inset:0;
+    opacity:0;
+    transition:.25s;
+    pointer-events:none;
+}
+.va__tacticalOverlay.visible{
+    opacity:1;
 }
 .va__analysis{
     display:grid;
@@ -84,6 +96,12 @@
   height: 100%;
   object-fit: cover;
   opacity: 0.9;
+}
+
+.va__videoContainer{
+    position:relative;
+    width:100%;
+    height:100%;
 }
 
 .va__card p{

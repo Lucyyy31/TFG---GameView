@@ -1000,9 +1000,6 @@ export default function Entrenamientos() {
             <span className="material-symbols-outlined">folder_open</span>
             Abrir ejercicios
           </button>
-          <button onClick={() => setFullscreenPitch(true)}>
-            Ampliar campo
-          </button>
           <div className="stroke-info">
             <span>✏ {displayedStrokeWidth}px</span>
           </div>

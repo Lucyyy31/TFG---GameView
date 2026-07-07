@@ -3,14 +3,12 @@ from trackers.tracker import Tracker
 from metrics.team_metrics import TeamMetrics
 
 from homography import HomographyTransformer
-from auto_homography import AutoHomography
-from field_drawer import FieldDrawer
 import cv2
 import numpy as np
 import os
 from pathlib import Path
 from pathlib import Path
-
+from trackers.tracking_exporter import TrackerExporter
 
 
 PREDEFINED_H = np.array([
@@ -30,26 +28,6 @@ def select_model(tipo_video):
 
     return str(MODEL_DIR / "v4.pt")
 
-# ---------------- UTIL ---------------- #
-
-def get_field_positions(frame_tracks, homography):
-    team_positions = {"team_0": [], "team_1": []}
-
-    for player in frame_tracks["players"].values():
-        if "team" not in player:
-            continue
-
-        bbox = player["bbox"]
-
-        cx = (bbox[0] + bbox[2]) / 2
-        cy = bbox[3]
-
-        field_point = homography.transform_point([cx, cy])
-
-        if field_point is not None:
-            team_positions[player["team"]].append(field_point)
-
-    return team_positions
 
 
 # ---------------- PIPELINE PRINCIPAL ---------------- #
@@ -67,7 +45,12 @@ def run_pipeline(video_path, tipo_video):
     tracker = Tracker(model_path)
     metrics = TeamMetrics()
     homography = HomographyTransformer()
-    drawer = FieldDrawer()
+    # -------------------------
+    # HOMOGRAFÍA
+    # -------------------------
+
+    homography.H = PREDEFINED_H
+    tracking_exporter = TrackerExporter(homography)
 
     # -------------------------
     # TRACKING
@@ -80,6 +63,9 @@ def run_pipeline(video_path, tipo_video):
     # -------------------------
     print("C. Tracking terminado")
     video_frames, fps = read_video(str(video_path))
+    frame_height, frame_width = video_frames[0].shape[:2]
+    print(frame_width)
+    print(frame_height)
     print("FPS:", fps)
     print("Frames:", len(video_frames))
     print("Tracks players:", len(tracks["players"]))
@@ -103,13 +89,7 @@ def run_pipeline(video_path, tipo_video):
 )
     cv2.imwrite("outputs/debug_frame.jpg", output_frames[0])
     print("F. Anotaciones listas")
-    # -------------------------
-    # HOMOGRAFÍA
-    # -------------------------
-
-    homography.H = PREDEFINED_H
-
-    field_frames = []
+    
 
     # -------------------------
     # MÉTRICAS + CAMPO 2D
@@ -118,26 +98,15 @@ def run_pipeline(video_path, tipo_video):
     for i in range(len(video_frames)):
 
         frame_tracks = {
-            "players": tracks["players"][i],
-            "ball": tracks["ball"][i],
+        "players": tracks["players"][i],
+        "ball": tracks["ball"][i],
         }
 
         metrics.process_frame(frame_tracks)
 
-        team_positions = get_field_positions(
-            {"players": tracks["players"][i]},
-            homography
-        )
-
-        field = drawer.draw_field()
-
-        field = drawer.draw_players(
-            field,
-            team_positions
-        )
-
-        field_frames.append(field)
-
+    # Exportar una sola vez, cuando ya tienes todo el tracking
+    players, positions = tracking_exporter.export(tracks)
+        
     # -------------------------
     # MÉTRICAS
     # -------------------------
@@ -155,27 +124,19 @@ def run_pipeline(video_path, tipo_video):
     filename = os.path.basename(video_path)
 
     video_out = os.path.join("outputs", filename)
-    field_out = os.path.join(
-        "outputs",
-        filename.replace(".mp4", "_field.mp4")
-    )
     thumbnail_out = video_out.replace(".mp4", ".jpg")
     
     
     video_out = video_out.replace("\\", "/")
-    field_out = field_out.replace("\\", "/")
     thumbnail_out = thumbnail_out.replace("\\", "/")
 
     # -------------------------
     # GUARDAR
     # -------------------------
     print("Output frames:", len(output_frames))
-    print("Field frames:", len(field_frames))
     print(output_frames[0].shape)
     print("G. Video guardado")
     save_video(output_frames, video_out, fps)
-    print("H. Campo guardado")
-    save_video(field_frames, field_out, fps)
     print(video_out)
     print(os.path.exists(video_out))
     
@@ -186,14 +147,23 @@ def run_pipeline(video_path, tipo_video):
         output_frames[middle]
     )
     print("Video:", video_out)
-    print("Campo:", field_out)
     print("Miniatura:", thumbnail_out)
    
+    team_info = {
+    "team_0": {
+        "color": tracker.team_colors["team_0"]
+    },
+    "team_1": {
+        "color": tracker.team_colors["team_1"]
+    }
+}
     result = {
     "stats": stats,
     "frame_metrics": frame_metrics,
+    "teams": team_info,
+    "players": players,
+    "positions": positions,
     "video_url": video_out,
-    "field_url": field_out,
     "thumbnail": thumbnail_out,
 }
 

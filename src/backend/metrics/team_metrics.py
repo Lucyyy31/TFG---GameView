@@ -46,20 +46,20 @@ class TeamMetrics:
         dist = np.sqrt((diff ** 2).sum(axis=-1))
         return dist[np.triu_indices(len(points), 1)].mean()
 
-    def compute_phase(self, team_points, ball_point):
-        if len(team_points) == 0 or ball_point is None:
-            return "unknown"
-
-        center = np.mean(team_points, axis=0)
-        dist = np.linalg.norm(center - ball_point)
-
-        if dist < 50:
-            return "ataque"
-        elif dist < 150:
-            return "transicion"
+    def classify_phase(self, score):
+        if score >= 3:
+            return "Ofensiva"
+        elif score == 2:
+            return "Equilibrada"
         else:
-            return "defensa"
+            return "Defensiva"
+        
+    def compute_compactness(self, width, depth, area):
 
+        if width == 0 or depth == 0:
+            return 0
+
+        return area / (width * depth)
     # ---------------- MAIN ---------------- #
 
     def process_frame(self, tracks_frame):
@@ -91,21 +91,20 @@ class TeamMetrics:
             if len(pts) == 0:
                 continue
             pts = np.array(pts)
-
             width = self.compute_width(pts)
             depth = self.compute_depth(pts)
             area = self.compute_area(pts)
             dist = self.compute_mean_distance(pts)
-            phase = self.compute_phase(pts, ball_point)
+            compactness = self.compute_compactness(width,depth,area)
 
             frame_metrics[team] = {
                 "width": width,
-                "depth": depth,
+                 "depth": depth,
                 "area": area,
                 "distance": dist,
-                "phase": phase,
+                "compactness": compactness
             }
-
+        
             self.metrics[team].append(frame_metrics[team])
 
         return frame_metrics
@@ -124,6 +123,7 @@ class TeamMetrics:
                     "profundidad_media": 0,
                     "superficie_media": 0,
                     "distancia_media": 0,
+                    "compacidad_media": 0,
                     "tipo_fase_predominante": "unknown",
                 }
                 continue
@@ -132,7 +132,7 @@ class TeamMetrics:
             depths = []
             areas = []
             dists = []
-            phases = []
+            compactness=[]
 
             for v in values:
                 if "width" in v:
@@ -143,19 +143,46 @@ class TeamMetrics:
                     areas.append(v["area"])
                 if "distance" in v:
                     dists.append(v["distance"])
-                if "phase" in v:
-                    phases.append(v["phase"])
+                if "compactness" in v:
+                    compactness.append(v["compactness"])
+        
 
             result[team] = {
                 "anchura_media": np.mean(widths) if widths else 0,
                 "profundidad_media": np.mean(depths) if depths else 0,
                 "superficie_media": np.mean(areas) if areas else 0,
                 "distancia_media": np.mean(dists) if dists else 0,
-                "tipo_fase_predominante": (
-                    max(set(phases), key=phases.count)
-                    if phases else "unknown"
-                ),
+                "compacidad_media": np.mean(compactness) if compactness else 0,
             }
+            
+        team0 = result["team_0"]
+        team1 = result["team_1"]
+
+        score0 = 0
+        score1 = 0
+            
+        if team0["anchura_media"] > team1["anchura_media"] * 1.10:
+                score0 += 1
+        elif team1["anchura_media"] > team0["anchura_media"] * 1.10:
+                score1 += 1
+
+        if team0["profundidad_media"] > team1["profundidad_media"] * 1.10:
+                score0 += 1
+        elif team1["profundidad_media"] > team0["profundidad_media"] * 1.10:
+                score1 += 1
+
+        if team0["superficie_media"] > team1["superficie_media"] * 1.10:
+                score0 += 1
+        elif team1["superficie_media"] > team0["superficie_media"] * 1.10:
+                score1 += 1
+
+        if team0["distancia_media"] > team1["distancia_media"] * 1.10:
+                score0 += 1
+        elif team1["distancia_media"] > team0["distancia_media"] * 1.10:
+                score1 += 1
+                
+        result["team_0"]["tipo_fase_predominante"] = self.classify_phase(score0)
+        result["team_1"]["tipo_fase_predominante"] = self.classify_phase(score1)
 
         return result
     

@@ -329,13 +329,11 @@ def process_video_pipeline(id_video: int, video_path: str, tipo_video: str):
             SET
                 estado_procesamiento=%s,
                 ruta_video_procesado=%s,
-                ruta_video_2d=%s,
                 miniatura=%s
             WHERE id_video=%s
         """, (
             "completado",
             result["video_url"],
-            result["field_url"],
             result["thumbnail"],
             id_video
         ))
@@ -347,25 +345,76 @@ def process_video_pipeline(id_video: int, video_path: str, tipo_video: str):
 
             cursor.execute("""
                 INSERT INTO metricas_video(
-                    id_video,
-                    equipo,
-                    anchura_media,
-                    profundidad_media,
-                    superficie_media,
-                    distancia_media,
-                    tipo_fase_predominante
-                )
-                VALUES (%s,%s,%s,%s,%s,%s,%s)
-            """, (
+                id_video,
+                equipo,
+                anchura_media,
+                profundidad_media,
+                superficie_media,
+                distancia_media,
+                compacidad_media,
+                tipo_fase_predominante
+                    )
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+                """, (
                 id_video,
                 equipo,
                 datos["anchura_media"],
                 datos["profundidad_media"],
                 datos["superficie_media"],
                 datos["distancia_media"],
+                datos["compacidad_media"],
                 datos["tipo_fase_predominante"]
+))
+
+        # -------------------------
+        # GUARDAR JUGADORES
+        # -------------------------
+
+        id_jugadores = {}
+
+        for jugador in result["players"].values():
+            print(repr(jugador["equipo"]))
+            cursor.execute("""
+            INSERT INTO jugadores_video(
+            id_video,
+            id_tracking,
+            equipo,
+            tipo
+            )
+            VALUES (%s,%s,%s,%s)
+            """, (
+            int(id_video),
+            int(jugador["tracking_id"]),
+            jugador["equipo"],
+            jugador["tipo"]
             ))
 
+            id_jugadores[jugador["tracking_key"]] = cursor.lastrowid
+
+
+        # -------------------------
+        # GUARDAR POSICIONES
+        # -------------------------
+
+        for posicion in result["positions"]:
+
+            id_jugador = id_jugadores[posicion["tracking_key"]]
+
+            cursor.execute("""
+            INSERT INTO posiciones(
+            numero_frame,
+            id_jugador,
+            x,
+            y
+        )
+        VALUES (%s,%s,%s,%s)
+        """, (
+        int(posicion["frame"]),
+        int(id_jugador),
+        float(posicion["x"]),
+        float(posicion["y"])
+        ))
+        
         conn.commit()
 
         print("3. Base de datos actualizada")
@@ -382,7 +431,8 @@ def process_video_pipeline(id_video: int, video_path: str, tipo_video: str):
         ))
 
         conn.commit()
-
+        import traceback
+        traceback.print_exc()
         print("Error en pipeline:", e)
 
     finally:
@@ -524,7 +574,6 @@ def get_videos(id_usuario: int):
         nombre_archivo,
         ruta,
         ruta_video_procesado,
-        ruta_video_2d,
         duracion,
         fps,
         fecha_subida,
@@ -574,7 +623,6 @@ def get_video(id_video: int):
             nombre_archivo,
             ruta,
             ruta_video_procesado,
-            ruta_video_2d,
             duracion,
             fps,
             fecha_subida,
@@ -603,6 +651,7 @@ def get_video(id_video: int):
             profundidad_media,
             superficie_media,
             distancia_media,
+            compacidad_media,
             tipo_fase_predominante
         FROM metricas_video
         WHERE id_video = %s
@@ -638,6 +687,83 @@ def get_video(id_video: int):
         "success": True,
         "video": video
     }
+    
+# -----------------------------
+# THacer tracking para video 2D
+# -----------------------------
+@app.get("/api/video/{id_video}/tracking")
+def get_tracking(id_video: int):
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    # ----------------------------------
+    # VIDEO
+    # ----------------------------------
+
+    cursor.execute("""
+        SELECT fps
+        FROM videos
+        WHERE id_video = %s
+    """, (id_video,))
+
+    video = cursor.fetchone()
+
+    if not video:
+
+        cursor.close()
+        conn.close()
+
+        return {
+            "success": False
+        }
+
+    # ----------------------------------
+    # ENTIDADES
+    # ----------------------------------
+
+    cursor.execute("""
+        SELECT
+            id_jugador,
+            id_tracking,
+            equipo,
+            tipo
+        FROM jugadores_video
+        WHERE id_video = %s
+    """, (id_video,))
+
+    entidades = cursor.fetchall()
+
+    # ----------------------------------
+    # POSICIONES
+    # ----------------------------------
+
+    cursor.execute("""
+        SELECT
+            p.numero_frame,
+            p.id_jugador,
+            p.x,
+            p.y
+        FROM posiciones p
+        INNER JOIN jugadores_video j
+            ON p.id_jugador = j.id_jugador
+        WHERE j.id_video = %s
+        ORDER BY p.numero_frame
+    """, (id_video,))
+
+    posiciones = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return {
+        "success": True,
+        "fps": video["fps"],
+        "entities": entidades,
+        "positions": posiciones
+    }
+    
+    
 # -----------------------------
 # TIPOS DE FORMACION
 # -----------------------------

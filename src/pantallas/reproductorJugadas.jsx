@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import "../styles/reproductorJugadas.css";
 import { useNavigate, useParams } from "react-router-dom";
 import { useRef } from "react";
+import TacticalField from "../componentes/campo2D.jsx";
 
 export default function VideoPlayer() {
   const [view, setView] = useState("real");
@@ -51,8 +52,7 @@ export default function VideoPlayer() {
     return <div>Cargando...</div>;
   }
 
-  const source =
-    view === "real" ? video.ruta_video_procesado : video.ruta_video_2d;
+  const source = video.ruta_video_procesado;
   console.log("Video:", video);
   console.log("Source:", source);
   return (
@@ -62,23 +62,31 @@ export default function VideoPlayer() {
         <div className="va__content">
           {/* VIDEO AREA */}
           <section className="va__video">
-            <video
-              ref={videoRef}
-              src={"/" + source}
-              controls
-              autoPlay
-              muted
-              className="va__videoPlayer"
-              style={{ width: "100%" }}
-              onTimeUpdate={handleTime}
-              onLoadedMetadata={() => console.log("Metadata cargada")}
-              onCanPlay={() => console.log("Puede reproducirse")}
-              onPlay={() => console.log("Play")}
-              onError={(e) => {
-                console.log("ERROR");
-                console.log(e.currentTarget.error);
-              }}
-            />
+            <div className="va__videoContainer">
+              <video
+                ref={videoRef}
+                src={"/" + source}
+                controls
+                autoPlay
+                muted
+                className="va__videoPlayer"
+                onTimeUpdate={handleTime}
+                onLoadedMetadata={() => console.log("Metadata cargada")}
+                onCanPlay={() => console.log("Puede reproducirse")}
+                onPlay={() => console.log("Play")}
+                onError={(e) => {
+                  console.log(e.currentTarget.error);
+                }}
+              />
+
+              <div
+                className={`va__tacticalOverlay ${
+                  view === "2d" ? "visible" : ""
+                }`}
+              >
+                <TacticalField idVideo={idVideo} currentFrame={frame} />
+              </div>
+            </div>
           </section>
           <section className="va__analysis">
             {/* HEATMAP */}

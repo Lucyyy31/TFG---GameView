@@ -16,6 +16,10 @@ class Tracker:
         self.team_centroids = None
         self.is_fitted = False
         self.color_cache = {}
+        self.team_colors = {
+    "team_0": [255, 0, 0],      # azul (BGR)
+    "team_1": [0, 0, 255]       # rojo
+}
 
     # ---------------- TRACKING (YOLO) ---------------- #
 
@@ -262,9 +266,9 @@ class Tracker:
                 team = player["team"]
 
                 if team == "team_0":
-                    color = (255, 0, 0)
+                    color = tuple(self.team_colors[team])
                 elif team == "team_1":
-                    color = (0, 0, 255)
+                    color = tuple(self.team_colors[team])
                 else:
                     color = (128, 128, 128)
 
