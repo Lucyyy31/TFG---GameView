@@ -405,3 +405,170 @@
     height:14px;
     border-radius:50%;
 }
+.titleRow{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+
+.infoBtn{
+    display:flex;
+    align-items:center;
+    gap:8px;
+
+    width:auto;
+    padding:0 16px;
+    height:42px;
+
+    border:none;
+    border-radius:999px;
+
+    background:#2f7f33;
+    color:white;
+
+    font-weight:600;
+    cursor:pointer;
+
+    transition:.25s;
+}
+
+.infoBtn:hover{
+    transform:translateY(-2px);
+    background:#3d9445;
+    box-shadow:0 8px 18px rgba(47,127,51,.35);
+}
+
+.infoBtn .material-symbols-outlined{
+    font-size:22px;
+    font-variation-settings:'FILL' 1;
+}
+
+
+.infoBtn:active{
+    transform:scale(.96);
+}
+
+.metricInfo{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    text-align:left;
+    max-height:60vh;
+    overflow:auto;
+}
+
+.metricInfoItem{
+    background:#2f7f33;
+
+    border-left:5px solid #1b461d;
+
+    border-radius:14px;
+
+    padding:18px;
+
+    transition:.2s;
+}
+
+.metricInfoItem:hover{
+    transform:translateX(4px);
+}
+
+.metricInfoHeader{
+    display:flex;
+    align-items:center;
+    gap:12px;
+
+    margin-bottom:10px;
+}
+
+.metricInfoHeader span{
+    color:#468d4a;
+    font-size:26px;
+}
+
+.metricInfoHeader h4{
+    margin:0;
+}
+.winner{
+    color:#b2eab5;
+    font-weight:700;
+}
+
+.phaseCard{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+.phaseTitle{
+    font-size:13px;
+    color:#888;
+}
+
+.phaseBadge{
+    display:inline-block;
+    background:#2f7f33;
+    color:white;
+    padding:10px 16px;
+    border-radius:20px;
+    font-weight:600;
+    width:fit-content;
+}
+
+.metricsTable .teamDot{
+    margin-right:8px;
+}
+
+.metricValue{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+}
+
+.winnerArrow{
+    color:#2f7f33;
+    font-size:22px;
+    font-variation-settings: 'FILL' 1;
+}
+
+.winner{
+    color:#2f7f33;
+    font-weight:700;
+}
+.chartsGrid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(350px,1fr));
+    gap:20px;
+}
+
+.metricChart{
+    padding:20px;
+}
+.metricIntro{
+    display:flex;
+    gap:18px;
+
+    padding:18px;
+
+    background:#2f7f33;
+
+    border-radius:14px;
+
+    margin-bottom:20px;
+    
+}
+
+.metricIntro span{
+    font-size:40px;
+    color:white;
+}
+
+.metricIntro h3{
+    margin:0 0 6px;
+}
+
+.metricIntro p{
+    margin:0;
+    line-height:1.6;
+}

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File, BackgroundTasks, Form, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, BackgroundTasks, Form, UploadFile, File, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from recommendation_service import recommend_formations
@@ -791,25 +791,40 @@ def get_formation_types():
 # HACER MAPA DE CALOR
 # -----------------------------
 @app.get("/api/video/{id_video}/heatmap")
-def get_heatmap(id_video: int):
+def get_heatmap(
+    id_video: int,
+    equipo: str | None = Query(default=None),
+    id_tracking: int | None = Query(default=None)
+):
 
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
 
-    cursor.execute("""
+    query = """
         SELECT
-            p.numero_frame,
             p.x,
             p.y,
             j.id_tracking,
             j.equipo
         FROM posiciones p
-        JOIN jugadores_video j
+        INNER JOIN jugadores_video j
             ON p.id_jugador = j.id_jugador
-        WHERE j.id_video = %s
-          AND j.tipo = 'jugador'
-        ORDER BY p.numero_frame
-    """, (id_video,))
+        WHERE
+            j.id_video = %s
+            AND j.tipo = 'jugador'
+    """
+
+    params = [id_video]
+
+    if equipo is not None:
+        query += " AND j.equipo = %s"
+        params.append(equipo)
+
+    if id_tracking is not None:
+        query += " AND j.id_tracking = %s"
+        params.append(id_tracking)
+
+    cursor.execute(query, params)
 
     posiciones = cursor.fetchall()
 
@@ -820,7 +835,33 @@ def get_heatmap(id_video: int):
         "success": True,
         "positions": posiciones
     }
+    
+@app.get("/api/video/{id_video}/jugadores")
+def get_jugadores(id_video: int):
 
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT
+            id_tracking,
+            equipo
+        FROM jugadores_video
+        WHERE
+            id_video=%s
+            AND tipo='jugador'
+        ORDER BY equipo,id_tracking
+    """,(id_video,))
+
+    jugadores=cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return{
+        "success":True,
+        "players":jugadores
+    }
 # -----------------------------
 # FORMACIONES
 # -----------------------------

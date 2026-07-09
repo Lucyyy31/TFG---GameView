@@ -12,6 +12,7 @@ export default function BibliotecaEjercicios() {
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [setDeleteSuccess] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
 
   const navigate = useNavigate();
 
@@ -37,6 +38,7 @@ export default function BibliotecaEjercicios() {
     const res = await fetch(`/api/ejercicios/detalle/${id}`);
     if (!res.ok) throw new Error("Error cargando ejercicios");
     const data = await res.json();
+    console.log(data);
 
     // parse lines si vienen como JSON string
     const parsed = {
@@ -296,14 +298,10 @@ export default function BibliotecaEjercicios() {
               </button>
               <button
                 className="primary"
-                onClick={() =>
-                  navigate("/entrenamiento", {
-                    state: previewData,
-                  })
-                }
+                onClick={() => setShowInfo(true)}
                 disabled={!selectedEjercicio}
               >
-                Cargar ejercicio
+                Más información
               </button>
             </div>
           </div>
@@ -346,6 +344,37 @@ export default function BibliotecaEjercicios() {
         >
           Cancelar
         </button>
+      </Popup>
+      <Popup
+        open={showInfo}
+        title={previewData?.nombre}
+        icon="description"
+        type="info"
+        buttonText="Cerrar"
+        onClose={() => setShowInfo(false)}
+        size="large"
+      >
+        <div className="exercise-details">
+          <div className="detail-item">
+            <h4>Tipo</h4>
+            <p>{previewData?.tipo || "No definido"}</p>
+          </div>
+
+          <div className="detail-item">
+            <h4>Descripción</h4>
+            <p>{previewData?.descripcion || "Sin descripción"}</p>
+          </div>
+
+          <div className="detail-item">
+            <h4>Objetivos</h4>
+            <p>{previewData?.objetivos || "No definidos"}</p>
+          </div>
+
+          <div className="detail-item">
+            <h4>Beneficios</h4>
+            <p>{previewData?.beneficios || "No definidos"}</p>
+          </div>
+        </div>
       </Popup>
     </div>
   );

@@ -12,15 +12,18 @@ import {
   BarChart,
   Bar,
   XAxis,
+  Cell,
   YAxis,
   Tooltip,
   CartesianGrid,
 } from "recharts";
+import Popup from "../componentes/Popup.jsx";
 
 export default function TacticalMetricsPanel() {
   const { idVideo } = useParams();
   const [video, setVideo] = useState(null);
   const navigate = useNavigate();
+  const [showInfo, setShowInfo] = useState(false);
 
   useEffect(() => {
     fetch("/api/video/" + idVideo)
@@ -38,9 +41,19 @@ export default function TacticalMetricsPanel() {
   const buildExportPayload = async () => {
     return {
       mode: "metrics",
+
       metrics: {
         video,
-        radarData,
+
+        team0,
+        team1,
+
+        metrics,
+
+        barData,
+
+        comparisonData,
+
         colors: {
           team0: color0,
           team1: color1,
@@ -90,22 +103,26 @@ export default function TacticalMetricsPanel() {
       </main>
     );
   }
-  function normalize(v0, v1) {
-    const max = Math.max(v0, v1);
 
-    if (max === 0) {
-      return [0, 0];
-    }
+  const barData = metrics.map((metric) => ({
+    metric: metric.label,
+    Equipo0: Number(team0[metric.key].toFixed(metric.decimals)),
+    Equipo1: Number(team1[metric.key].toFixed(metric.decimals)),
+  }));
 
-    return [v0 / max, v1 / max];
-  }
-  const radarData = metrics.map((metric) => {
-    const [v0, v1] = normalize(team0[metric.key], team1[metric.key]);
+  const comparisonData = metrics.map((metric) => {
+    const v0 = team0[metric.key];
+    const v1 = team1[metric.key];
 
     return {
       metric: metric.label,
-      Equipo0: v0,
-      Equipo1: v1,
+
+      value0: Number(v0.toFixed(metric.decimals)),
+      value1: Number(v1.toFixed(metric.decimals)),
+
+      winner: v0 > v1 ? "Equipo 0" : v1 > v0 ? "Equipo 1" : "Empate",
+
+      difference: Number(Math.abs(v0 - v1).toFixed(metric.decimals)),
     };
   });
 
@@ -118,21 +135,30 @@ export default function TacticalMetricsPanel() {
           <div>
             <p className="section-subtitle">Tactical Analytics</p>
 
-            <h1>Panel de métricas</h1>
+            <div className="titleRow">
+              <h1>Panel de métricas</h1>
+
+              <button className="infoBtn" onClick={() => setShowInfo(true)}>
+                <span className="material-symbols-outlined">info</span>
+
+                <span>Interpretación de métricas</span>
+              </button>
+            </div>
 
             <span>{video.nombre_archivo}</span>
           </div>
+          <button
+            className="save-btn secondary"
+            onClick={async () => {
+              navigate("/exportarResultados", {
+                state: await buildExportPayload(),
+              });
+            }}
+          >
+            Exportar métricas
+          </button>
         </section>
-        <button
-          className="save-btn secondary"
-          onClick={async () => {
-            navigate("/exportarResultados", {
-              state: await buildExportPayload(),
-            });
-          }}
-        >
-          Exportar métricas
-        </button>
+
         <section className="metrics-grid">
           {metrics.map((metric) => (
             <div className="metric-card" key={metric.key}>
@@ -144,14 +170,42 @@ export default function TacticalMetricsPanel() {
                   Equipo 0
                 </p>
 
-                <h2>{team0[metric.key].toFixed(metric.decimals)}</h2>
+                <div className="metricValue">
+                  <h2
+                    className={
+                      team0[metric.key] > team1[metric.key] ? "winner" : ""
+                    }
+                  >
+                    {team0[metric.key].toFixed(metric.decimals)}
+                  </h2>
+
+                  {team0[metric.key] > team1[metric.key] && (
+                    <span className="material-symbols-outlined winnerArrow">
+                      north
+                    </span>
+                  )}
+                </div>
 
                 <p className="teamLabel">
                   <span className="teamDot" style={{ background: color1 }} />
                   Equipo 1
                 </p>
 
-                <h2>{team1[metric.key].toFixed(metric.decimals)}</h2>
+                <div className="metricValue">
+                  <h2
+                    className={
+                      team1[metric.key] > team0[metric.key] ? "winner" : ""
+                    }
+                  >
+                    {team1[metric.key].toFixed(metric.decimals)}
+                  </h2>
+
+                  {team1[metric.key] > team0[metric.key] && (
+                    <span className="material-symbols-outlined winnerArrow">
+                      north
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           ))}
@@ -159,58 +213,64 @@ export default function TacticalMetricsPanel() {
         <section className="panel">
           <h2 className="section-title">Comparativa táctica</h2>
 
-          <div style={{ width: "100%", height: 500 }}>
-            <ResponsiveContainer>
-              <RadarChart data={radarData}>
-                <PolarGrid />
+          <section className="chartsGrid">
+            {metrics.map((metric) => {
+              const data = [
+                {
+                  equipo: "Equipo 0",
+                  valor: team0[metric.key],
+                },
+                {
+                  equipo: "Equipo 1",
+                  valor: team1[metric.key],
+                },
+              ];
 
-                <PolarAngleAxis dataKey="metric" />
+              return (
+                <div className="panel metricChart" key={metric.key}>
+                  <h3>{metric.label}</h3>
 
-                <PolarRadiusAxis domain={[0, 1]} />
+                  <ResponsiveContainer width="100%" height={220}>
+                    <BarChart data={data}>
+                      <CartesianGrid strokeDasharray="3 3" />
 
-                <Radar
-                  name="Equipo 0"
-                  dataKey="Equipo0"
-                  stroke={color0}
-                  fill={color0}
-                  fillOpacity={0.3}
-                />
+                      <XAxis dataKey="equipo" />
 
-                <Radar
-                  name="Equipo 1"
-                  dataKey="Equipo1"
-                  stroke={color1}
-                  fill={color1}
-                  fillOpacity={0.3}
-                />
+                      <YAxis />
 
-                <Legend />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
+                      <Tooltip />
+
+                      <Bar dataKey="valor">
+                        <Cell fill={color0} />
+                        <Cell fill={color1} />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              );
+            })}
+          </section>
         </section>
         <section className="panel">
-          <h2 className="section-title">Comparativa de equipos</h2>
+          <h2 className="section-title">Resumen comparativo</h2>
 
           <table className="metricsTable">
             <thead>
               <tr>
                 <th>Métrica</th>
-
-                <th>Equipo 0</th>
-
-                <th>Equipo 1</th>
+                <th>Equipo superior</th>
+                <th>Diferencia</th>
               </tr>
             </thead>
 
             <tbody>
-              {metrics.map((metric) => (
-                <tr key={metric.key}>
-                  <td>{metric.label}</td>
+              {comparisonData.map((item) => (
+                <tr key={item.metric}>
+                  <td>{item.metric}</td>
 
-                  <td>{team0[metric.key].toFixed(metric.decimals)}</td>
+                  <td>{item.winner}</td>
 
-                  <td>{team1[metric.key].toFixed(metric.decimals)}</td>
+                  <td>{item.difference}</td>
                 </tr>
               ))}
 
@@ -228,15 +288,98 @@ export default function TacticalMetricsPanel() {
           <div className="panel">
             <h3>Equipo 0</h3>
 
-            <div className="phase">{team0.tipo_fase_predominante}</div>
+            <div className="phaseCard">
+              <span className="phaseTitle">Fase predominante</span>
+
+              <span className="phaseBadge">{team0.tipo_fase_predominante}</span>
+            </div>
           </div>
 
           <div className="panel">
             <h3>Equipo 1</h3>
 
-            <div className="phase">{team1.tipo_fase_predominante}</div>
+            <div className="phaseCard">
+              <span className="phaseTitle">Fase predominante</span>
+
+              <span className="phaseBadge">{team1.tipo_fase_predominante}</span>
+            </div>
           </div>
         </section>
+        <Popup
+          open={showInfo}
+          title="Descripción de las métricas"
+          icon="info"
+          type="info"
+          size="large"
+          buttonText="Cerrar"
+          onClose={() => setShowInfo(false)}
+        >
+          <div className="metricInfo">
+            <div className="metricIntro">
+              <span className="material-symbols-outlined">analytics</span>
+
+              <div>
+                <h3>Interpretación de métricas</h3>
+
+                <p>
+                  Estas métricas describen el comportamiento táctico medio de
+                  cada equipo durante el vídeo analizado.
+                </p>
+              </div>
+            </div>
+            <div className="metricInfoItem">
+              <span className="material-symbols-outlined">width</span>
+              <h4>Anchura media</h4>
+              <p>
+                Distancia media entre los jugadores más abiertos del equipo.
+                Valores elevados indican una mayor ocupación horizontal del
+                terreno de juego.
+              </p>
+            </div>
+
+            <div className="metricInfoItem">
+              <span className="material-symbols-outlined">height</span>
+              <h4>Profundidad media</h4>
+              <p>
+                Distancia media entre el jugador más adelantado y el más
+                retrasado. Mide la ocupación longitudinal del equipo.
+              </p>
+            </div>
+
+            <div className="metricInfoItem">
+              <span className="material-symbols-outlined">crop_square</span>
+              <h4>Superficie media</h4>
+              <p>Área aproximada ocupada por el equipo durante el partido.</p>
+            </div>
+
+            <div className="metricInfoItem">
+              <span className="material-symbols-outlined">straighten</span>
+              <h4>Distancia media</h4>
+              <p>
+                Distancia media de cada jugador respecto al centro del equipo.
+                Indica el grado de dispersión de los jugadores.
+              </p>
+            </div>
+
+            <div className="metricInfoItem">
+              <span className="material-symbols-outlined">compress</span>
+              <h4>Compacidad media</h4>
+              <p>
+                Relación entre anchura y profundidad del equipo. Valores
+                pequeños representan un bloque más compacto.
+              </p>
+            </div>
+
+            <div className="metricInfoItem">
+              <span className="material-symbols-outlined">flag</span>
+              <h4>Fase predominante</h4>
+              <p>
+                Estado táctico que el equipo ha mantenido durante la mayor parte
+                del vídeo.
+              </p>
+            </div>
+          </div>
+        </Popup>
       </div>
     </main>
   );

@@ -100,3 +100,26 @@
     gap:12px;
     margin-top:20px;
 }
+.popup-large{
+    width:min(900px,90vw);
+    max-height:85vh;
+}
+
+.popup-large .popup-message{
+    display:none;
+}
+
+.popup-large .popup-buttons{
+    margin-top:25px;
+}
+.popup-content{
+    width:100%;
+    overflow-y:auto;
+}
+
+.popup-large .popup-content{
+    max-height:65vh;
+}
+.popup-card{
+    width:900px !important;
+}

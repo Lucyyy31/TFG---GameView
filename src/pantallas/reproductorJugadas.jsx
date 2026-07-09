@@ -14,14 +14,12 @@ export default function VideoPlayer() {
   const [video, setVideo] = useState(null);
   const videoRef = useRef(null);
   const [currentTime, setCurrentTime] = useState(0);
-  const [heatmapPoints, setHeatmapPoints] = useState([]);
   useEffect(() => {
     fetch("/api/video/" + idVideo)
       .then((r) => r.json())
       .then((data) => {
         console.log(data.video);
         setVideo(data.video);
-        setHeatmapPoints(data.positions);
       });
   }, [idVideo]);
 

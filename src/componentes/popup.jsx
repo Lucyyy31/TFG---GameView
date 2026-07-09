@@ -7,25 +7,28 @@ export default function Popup({
   icon = "info",
   buttonText = "Aceptar",
   type = "info",
+  size = "normal",
   onClose,
   children,
 }) {
   if (!open) return null;
-
+  console.log("SIZE:", size);
   return (
     <div className="popup-overlay">
-      <div className={`popup-card popup-${type}`}>
+      <div className={`popup-card popup-${type} popup-${size}`}>
         <div className="popup-header">
           <span className="material-symbols-outlined popup-icon">{icon}</span>
 
           {title && <h3>{title}</h3>}
         </div>
 
-        <p className="popup-message">{message}</p>
+        {children ? (
+          <div className="popup-content">{children}</div>
+        ) : (
+          <p className="popup-message">{message}</p>
+        )}
 
         <div className="popup-buttons">
-          {children}
-
           <button className="popup-btn" onClick={onClose}>
             {buttonText}
           </button>

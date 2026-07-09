@@ -1,116 +1,127 @@
 import { useEffect, useRef, useState } from "react";
-
-const FIELD_WIDTH = 105;
-const FIELD_HEIGHT = 68;
+import h337 from "heatmap.js";
+import campo from "../imagenes/campo.jpg";
+import "../styles/heatmap.css";
 
 export default function Heatmap({ idVideo }) {
-  const canvasRef = useRef(null);
-  const wrapperRef = useRef(null);
+  const containerRef = useRef(null);
 
-  const [canvasSize, setCanvasSize] = useState({
-    width: 0,
-    height: 0,
-  });
+  const heatmapRef = useRef(null);
 
-  const [points, setPoints] = useState([]);
+  const [players, setPlayers] = useState([]);
+
+  const [filter, setFilter] = useState("all");
 
   useEffect(() => {
-    fetch(`/api/video/${idVideo}/heatmap`)
+    fetch(`/api/video/${idVideo}/jugadores`)
       .then((r) => r.json())
       .then((data) => {
         if (!data.success) return;
 
-        setPoints(data.positions);
+        setPlayers(data.players);
       });
   }, [idVideo]);
 
   useEffect(() => {
-    function resize() {
-      if (!wrapperRef.current) return;
+    if (!containerRef.current) return;
 
-      setCanvasSize({
-        width: wrapperRef.current.clientWidth,
-        height: wrapperRef.current.clientHeight,
+    if (!heatmapRef.current) {
+      heatmapRef.current = h337.create({
+        container: containerRef.current,
+
+        radius: 25,
+
+        maxOpacity: 0.75,
+
+        minOpacity: 0,
+
+        blur: 0.9,
+
+        gradient: {
+          0.2: "#00ff00",
+          0.4: "#ffff00",
+          0.6: "#ff9900",
+          1.0: "#ff0000",
+        },
       });
     }
 
-    resize();
+    let url = `/api/video/${idVideo}/heatmap`;
 
-    window.addEventListener("resize", resize);
+    const params = new URLSearchParams();
 
-    return () => window.removeEventListener("resize", resize);
-  }, []);
-  function drawHeatPoint(ctx, x, y) {
-    const radius = 18;
+    if (filter === "team_0") params.append("equipo", "team_0");
 
-    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    if (filter === "team_1") params.append("equipo", "team_1");
 
-    gradient.addColorStop(0, "rgba(255,0,0,0.30)");
-    gradient.addColorStop(1, "rgba(255,0,0,0)");
+    if (filter.startsWith("player_"))
+      params.append("id_tracking", filter.replace("player_", ""));
 
-    ctx.fillStyle = gradient;
+    if (params.toString()) url += "?" + params.toString();
 
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // =======================================================
-  // DIBUJAR CAMPO
-  // =======================================================
+    fetch(url)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data.success) return;
 
-  function drawField(ctx, width, height) {
-    ctx.clearRect(0, 0, width, height);
+        const width = containerRef.current.clientWidth;
 
-    ctx.fillStyle = "#2e7d32";
-    ctx.fillRect(0, 0, width, height);
+        const height = containerRef.current.clientHeight;
 
-    ctx.strokeStyle = "white";
-    ctx.lineWidth = 3;
+        const xs = data.positions.map((p) => p.x);
 
-    ctx.strokeRect(20, 20, width - 40, height - 40);
+        const ys = data.positions.map((p) => p.y);
 
-    ctx.beginPath();
-    ctx.moveTo(width / 2, 20);
-    ctx.lineTo(width / 2, height - 20);
-    ctx.stroke();
+        const minX = Math.min(...xs);
 
-    ctx.beginPath();
-    ctx.arc(width / 2, height / 2, 70, 0, Math.PI * 2);
-    ctx.stroke();
+        const maxX = Math.max(...xs);
 
-    ctx.strokeRect(20, 190, 120, 300);
-    ctx.strokeRect(width - 140, 190, 120, 300);
-  }
+        const minY = Math.min(...ys);
 
-  useEffect(() => {
-    if (canvasSize.width === 0) return;
+        const maxY = Math.max(...ys);
 
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
+        const margin = 25;
 
-    drawField(ctx, canvasSize.width, canvasSize.height);
+        const heatPoints = data.positions.map((p) => ({
+          x: margin + ((p.x - minX) / (maxX - minX)) * (width - margin * 2),
 
-    const scaleX = canvasSize.width / FIELD_WIDTH;
-    const scaleY = canvasSize.height / FIELD_HEIGHT;
+          y: margin + ((p.y - minY) / (maxY - minY)) * (height - margin * 2),
 
-    points.forEach((p) => {
-      drawHeatPoint(ctx, p.x * scaleX, p.y * scaleY);
-    });
-  }, [points, canvasSize]);
+          value: 1,
+        }));
+
+        heatmapRef.current.setData({
+          max: 10,
+          data: heatPoints,
+        });
+      });
+  }, [idVideo, filter]);
 
   return (
-    <div
-      ref={wrapperRef}
-      style={{
-        width: "100%",
-        height: "100%",
-      }}
-    >
-      <canvas
-        ref={canvasRef}
-        width={canvasSize.width}
-        height={canvasSize.height}
-      />
+    <div className="heatmapWrapper">
+      <select
+        className="heatmapSelect"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+      >
+        <option value="all">Todos los jugadores</option>
+
+        <option value="team_0">Equipo Azul</option>
+
+        <option value="team_1">Equipo Rojo</option>
+
+        {players.map((p) => (
+          <option key={p.id_tracking} value={`player_${p.id_tracking}`}>
+            Jugador {p.id_tracking} ({p.equipo})
+          </option>
+        ))}
+      </select>
+
+      <div className="fieldContainer">
+        <img src={campo} alt="Campo" className="fieldImage" />
+
+        <div ref={containerRef} className="heatmapLayer" />
+      </div>
     </div>
   );
 }

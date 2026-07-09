@@ -371,3 +371,52 @@ button:disabled{
     font-size:15px;
     color:white;
 }
+.popup-content{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    margin:20px 0;
+    text-align:left;
+}
+
+.detail-item{
+    background:#f5f7f8;
+    border-radius:10px;
+    padding:12px;
+}
+
+.detail-item h4{
+    margin:0 0 6px;
+    color:#2f7f33;
+    font-size:15px;
+}
+
+.detail-item p{
+    margin:0;
+    line-height:1.5;
+    color:#444;
+}
+.exercise-details {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: left;
+}
+
+.detail-item h4 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f4c3a;
+}
+
+.detail-item p {
+  margin: 0;
+  color: #444;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.popup-large {
+  width: 700px;
+  max-width: 90vw;
+}
