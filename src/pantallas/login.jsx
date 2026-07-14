@@ -192,11 +192,6 @@ export default function Login() {
             </div>
 
             <div className="login-options">
-              <label className="remember">
-                <input type="checkbox" />
-                Recordar contraseña
-              </label>
-
               <a
                 href="#"
                 onClick={(e) => {

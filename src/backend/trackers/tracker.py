@@ -252,11 +252,10 @@ class Tracker:
         print("Entrando en draw_annotations")
 
         output_video_frames = []
-        
-        
 
         for frame_num, frame in enumerate(video_frames):
-            frame = frame.copy()
+
+        # Ya NO hacemos frame.copy()
 
             player_dict = tracks["players"][frame_num]
             ball_dict = tracks["ball"][frame_num]
@@ -272,13 +271,13 @@ class Tracker:
                 else:
                     color = (128, 128, 128)
 
-                frame = self.draw_bbox(frame, player["bbox"], color, track_id)
+                self.draw_bbox(frame, player["bbox"], color, track_id)
 
             for _, referee in referee_dict.items():
-                frame = self.draw_bbox(frame, referee["bbox"], (0, 255, 255))
+                self.draw_bbox(frame, referee["bbox"], (0, 255, 255))
 
             for _, ball in ball_dict.items():
-                frame = self.draw_triangle(frame, ball["bbox"], (0, 255, 0))
+                self.draw_triangle(frame, ball["bbox"], (0, 255, 0))
 
             output_video_frames.append(frame)
 

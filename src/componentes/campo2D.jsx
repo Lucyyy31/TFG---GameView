@@ -4,7 +4,7 @@ import "../styles/campo2D.css";
 const FIELD_WIDTH = 105;
 const FIELD_HEIGHT = 68;
 
-export default function TacticalField({ idVideo, currentFrame }) {
+export default function TacticalField({ idVideo, currentTime, fps }) {
   const canvasRef = useRef(null);
   const wrapperRef = useRef(null);
 
@@ -15,7 +15,7 @@ export default function TacticalField({ idVideo, currentFrame }) {
 
   const [entities, setEntities] = useState({});
   const [positionsByFrame, setPositionsByFrame] = useState({});
-
+  const [limits, setLimits] = useState(null);
   // ---------------------------------
   // Cargar tracking
   // ---------------------------------
@@ -35,6 +35,15 @@ export default function TacticalField({ idVideo, currentFrame }) {
         setEntities(entityMap);
 
         const grouped = {};
+        const xs = data.positions.map((p) => p.x);
+        const ys = data.positions.map((p) => p.y);
+
+        setLimits({
+          minX: Math.min(...xs),
+          maxX: Math.max(...xs),
+          minY: Math.min(...ys),
+          maxY: Math.max(...ys),
+        });
 
         data.positions.forEach((pos) => {
           if (!grouped[pos.numero_frame]) {
@@ -51,7 +60,6 @@ export default function TacticalField({ idVideo, currentFrame }) {
   // ---------------------------------
   // Tamaño del canvas
   // ---------------------------------
-
   useEffect(() => {
     function updateSize() {
       if (!wrapperRef.current) return;
@@ -72,28 +80,57 @@ export default function TacticalField({ idVideo, currentFrame }) {
   // ---------------------------------
   // Dibujar frame
   // ---------------------------------
-
   useEffect(() => {
-    if (!canvasRef.current || canvasSize.width === 0 || canvasSize.height === 0)
+    if (
+      !canvasRef.current ||
+      canvasSize.width === 0 ||
+      canvasSize.height === 0 ||
+      !limits
+    )
       return;
 
     const ctx = canvasRef.current.getContext("2d");
 
     drawField(ctx, canvasSize.width, canvasSize.height);
 
-    const scaleX = canvasSize.width / FIELD_WIDTH;
-    const scaleY = canvasSize.height / FIELD_HEIGHT;
+    const frameFloat = currentTime * fps;
 
-    const framePositions = positionsByFrame[currentFrame] || [];
+    const frameA = Math.floor(frameFloat);
 
-    framePositions.forEach((pos) => {
-      const entity = entities[pos.id_jugador];
+    const frameB = frameA + 1;
+
+    const alpha = frameFloat - frameA;
+
+    const positionsA = positionsByFrame[frameA] || [];
+
+    const positionsB = positionsByFrame[frameB] || [];
+
+    const mapB = {};
+
+    positionsB.forEach((p) => {
+      mapB[p.id_jugador] = p;
+    });
+
+    positionsA.forEach((pA) => {
+      const entity = entities[pA.id_jugador];
 
       if (!entity) return;
 
-      drawEntity(ctx, entity, pos, scaleX, scaleY);
+      const pB = mapB[pA.id_jugador];
+
+      let pos = pA;
+
+      if (pB) {
+        pos = {
+          x: pA.x + (pB.x - pA.x) * alpha,
+
+          y: pA.y + (pB.y - pA.y) * alpha,
+        };
+      }
+
+      drawEntity(ctx, entity, pos, canvasSize.width, canvasSize.height, limits);
     });
-  }, [currentFrame, entities, positionsByFrame, canvasSize]);
+  }, [currentTime, fps, entities, positionsByFrame, canvasSize, limits]);
 
   return (
     <div ref={wrapperRef} className="tacticalWrapper">
@@ -117,32 +154,80 @@ function drawField(ctx, width, height) {
   ctx.fillStyle = "#2e7d32";
   ctx.fillRect(0, 0, width, height);
 
+  const margin = 20;
+
+  const fieldWidth = width - margin * 2;
+  const fieldHeight = height - margin * 2;
+
+  const sx = fieldWidth / 105;
+  const sy = fieldHeight / 68;
+
+  const X = (x) => margin + x * sx;
+  const Y = (y) => margin + y * sy;
+
   ctx.strokeStyle = "white";
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2;
 
-  ctx.strokeRect(20, 20, width - 40, height - 40);
+  // Exterior
+  ctx.strokeRect(margin, margin, fieldWidth, fieldHeight);
 
+  // Línea central
   ctx.beginPath();
-  ctx.moveTo(width / 2, 20);
-  ctx.lineTo(width / 2, height - 20);
+  ctx.moveTo(X(52.5), Y(0));
+  ctx.lineTo(X(52.5), Y(68));
   ctx.stroke();
 
+  // Círculo central
   ctx.beginPath();
-  ctx.arc(width / 2, height / 2, 70, 0, Math.PI * 2);
+  ctx.arc(X(52.5), Y(34), 9.15 * sx, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.strokeRect(20, 190, 120, 300);
-  ctx.strokeRect(width - 140, 190, 120, 300);
+  // Punto central
+  ctx.beginPath();
+  ctx.arc(X(52.5), Y(34), 2, 0, Math.PI * 2);
+  ctx.fillStyle = "white";
+  ctx.fill();
+
+  // Área grande izquierda
+  ctx.strokeRect(X(0), Y(13.84), 16.5 * sx, 40.32 * sy);
+
+  // Área pequeña izquierda
+  ctx.strokeRect(X(0), Y(24.84), 5.5 * sx, 18.32 * sy);
+
+  // Punto penalti izquierda
+  ctx.beginPath();
+  ctx.arc(X(11), Y(34), 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Área grande derecha
+  ctx.strokeRect(X(105 - 16.5), Y(13.84), 16.5 * sx, 40.32 * sy);
+
+  // Área pequeña derecha
+  ctx.strokeRect(X(105 - 5.5), Y(24.84), 5.5 * sx, 18.32 * sy);
+
+  // Punto penalti derecha
+  ctx.beginPath();
+  ctx.arc(X(94), Y(34), 2, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 // =======================================================
 // DIBUJAR ENTIDADES
 // =======================================================
 
-function drawEntity(ctx, entity, position, scaleX, scaleY) {
-  const x = position.x * scaleX;
-  const y = position.y * scaleY;
+function drawEntity(ctx, entity, position, canvasWidth, canvasHeight, limits) {
+  const margin = 20;
 
+  const fieldWidth = canvasWidth - margin * 2;
+  const fieldHeight = canvasHeight - margin * 2;
+
+  const x =
+    margin +
+    ((position.x - limits.minX) / (limits.maxX - limits.minX)) * fieldWidth;
+
+  const y =
+    margin +
+    ((position.y - limits.minY) / (limits.maxY - limits.minY)) * fieldHeight;
   let color = "white";
   let radius = 10;
 

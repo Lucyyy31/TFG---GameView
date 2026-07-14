@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Optional
 import shutil
 import os
-
+from collections import defaultdict
+from math import hypot
 from database import get_connection
 from pipeline import run_pipeline
 
@@ -791,40 +792,29 @@ def get_formation_types():
 # HACER MAPA DE CALOR
 # -----------------------------
 @app.get("/api/video/{id_video}/heatmap")
-def get_heatmap(
-    id_video: int,
-    equipo: str | None = Query(default=None),
-    id_tracking: int | None = Query(default=None)
-):
+def get_heatmap(id_video: int, equipo: str = None):
 
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
 
-    query = """
+    sql = """
         SELECT
             p.x,
-            p.y,
-            j.id_tracking,
-            j.equipo
+            p.y
         FROM posiciones p
-        INNER JOIN jugadores_video j
+        JOIN jugadores_video j
             ON p.id_jugador = j.id_jugador
-        WHERE
-            j.id_video = %s
-            AND j.tipo = 'jugador'
+        WHERE j.id_video=%s
+        AND j.tipo='jugador'
     """
 
     params = [id_video]
 
-    if equipo is not None:
-        query += " AND j.equipo = %s"
+    if equipo:
+        sql += " AND j.equipo=%s"
         params.append(equipo)
 
-    if id_tracking is not None:
-        query += " AND j.id_tracking = %s"
-        params.append(id_tracking)
-
-    cursor.execute(query, params)
+    cursor.execute(sql, params)
 
     posiciones = cursor.fetchall()
 
@@ -836,31 +826,188 @@ def get_heatmap(
         "positions": posiciones
     }
     
-@app.get("/api/video/{id_video}/jugadores")
-def get_jugadores(id_video: int):
+@app.get("/api/video/{id_video}/pass-network")
+def get_pass_network(
+    id_video: int,
+    equipo: str | None = Query(default=None)
+):
 
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
 
     cursor.execute("""
         SELECT
-            id_tracking,
-            equipo
-        FROM jugadores_video
-        WHERE
-            id_video=%s
-            AND tipo='jugador'
-        ORDER BY equipo,id_tracking
-    """,(id_video,))
+            p.numero_frame,
+            p.x,
+            p.y,
+            j.id_tracking,
+            j.tipo,
+            j.equipo
+        FROM posiciones p
+        INNER JOIN jugadores_video j
+            ON p.id_jugador = j.id_jugador
+        WHERE j.id_video = %s
+        ORDER BY p.numero_frame
+    """, (id_video,))
 
-    jugadores=cursor.fetchall()
+    datos = cursor.fetchall()
 
     cursor.close()
     conn.close()
 
-    return{
-        "success":True,
-        "players":jugadores
+    if not datos:
+        return {
+            "success": True,
+            "nodes": [],
+            "edges": []
+        }
+
+    # -------------------------------------------------------
+    # Agrupar por frame
+    # -------------------------------------------------------
+
+    frames = defaultdict(lambda: {
+        "players": [],
+        "ball": None
+    })
+
+    medias = defaultdict(lambda: {
+        "sumx": 0,
+        "sumy": 0,
+        "count": 0,
+        "team": ""
+    })
+
+    for d in datos:
+
+        frame = d["numero_frame"]
+
+        if d["tipo"] == "balon":
+
+            frames[frame]["ball"] = d
+
+        elif d["tipo"] == "jugador":
+
+            if equipo and d["equipo"] != equipo:
+                continue
+
+            frames[frame]["players"].append(d)
+
+            medias[d["id_tracking"]]["sumx"] += d["x"]
+            medias[d["id_tracking"]]["sumy"] += d["y"]
+            medias[d["id_tracking"]]["count"] += 1
+            medias[d["id_tracking"]]["team"] = d["equipo"]
+
+    # -------------------------------------------------------
+    # Crear nodos
+    # -------------------------------------------------------
+
+    nodes = []
+
+    for tracking, m in medias.items():
+
+        if m["count"] == 0:
+            continue
+
+        nodes.append({
+
+            "id": tracking,
+
+            "team": m["team"],
+
+            "x": m["sumx"] / m["count"],
+
+            "y": m["sumy"] / m["count"]
+
+        })
+
+    # -------------------------------------------------------
+    # Detectar pases
+    # -------------------------------------------------------
+
+    edges = defaultdict(int)
+
+    ultimo_poseedor = None
+
+    MIN_DISTANCIA = 120
+
+    for frame in sorted(frames.keys()):
+
+        ball = frames[frame]["ball"]
+
+        jugadores = frames[frame]["players"]
+
+        if ball is None:
+            continue
+
+        if len(jugadores) == 0:
+            continue
+
+        mejor = None
+        mejor_dist = 999999
+
+        for j in jugadores:
+
+            d = hypot(
+                ball["x"] - j["x"],
+                ball["y"] - j["y"]
+            )
+
+            if d < mejor_dist:
+
+                mejor_dist = d
+
+                mejor = j
+
+        if mejor is None:
+            continue
+
+        if mejor_dist > MIN_DISTANCIA:
+            continue
+
+        if ultimo_poseedor is None:
+
+            ultimo_poseedor = mejor
+
+            continue
+
+        if mejor["id_tracking"] != ultimo_poseedor["id_tracking"]:
+
+            if mejor["equipo"] == ultimo_poseedor["equipo"]:
+
+                edges[(
+                    ultimo_poseedor["id_tracking"],
+                    mejor["id_tracking"]
+                )] += 1
+
+            ultimo_poseedor = mejor
+
+    # -------------------------------------------------------
+    # Crear aristas
+    # -------------------------------------------------------
+
+    edge_list = []
+
+    for (a, b), n in edges.items():
+
+        edge_list.append({
+
+            "from": a,
+
+            "to": b,
+
+            "passes": n
+
+        })
+
+    return {
+
+        "success": True,
+
+        "nodes": nodes,
+
+        "edges": edge_list
+
     }
 # -----------------------------
 # FORMACIONES

@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { toPng } from "html-to-image";
 import "../styles/panelMetricasVideo.css";
 import {
   RadarChart,
@@ -20,6 +21,7 @@ import {
 import Popup from "../componentes/Popup.jsx";
 
 export default function TacticalMetricsPanel() {
+  const chartsRef = useRef();
   const { idVideo } = useParams();
   const [video, setVideo] = useState(null);
   const navigate = useNavigate();
@@ -39,6 +41,8 @@ export default function TacticalMetricsPanel() {
     return <h2>Cargando...</h2>;
   }
   const buildExportPayload = async () => {
+    const chartsImage = await toPng(chartsRef.current);
+
     return {
       mode: "metrics",
 
@@ -46,13 +50,16 @@ export default function TacticalMetricsPanel() {
         video,
 
         team0,
+
         team1,
 
         metrics,
 
+        comparisonData,
+
         barData,
 
-        comparisonData,
+        chartsImage,
 
         colors: {
           team0: color0,
@@ -213,7 +220,7 @@ export default function TacticalMetricsPanel() {
         <section className="panel">
           <h2 className="section-title">Comparativa táctica</h2>
 
-          <section className="chartsGrid">
+          <section className="chartsGrid" ref={chartsRef}>
             {metrics.map((metric) => {
               const data = [
                 {

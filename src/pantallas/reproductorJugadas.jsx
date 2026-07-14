@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useRef } from "react";
 import TacticalField from "../componentes/campo2D.jsx";
 import Heatmap from "../componentes/Heatmap";
+import RedPases from "../componentes/RedPases";
 
 export default function VideoPlayer() {
   const [view, setView] = useState("real");
@@ -75,29 +76,26 @@ export default function VideoPlayer() {
           {/* VIDEO AREA */}
           <section className="va__video">
             <div className="va__videoContainer">
-              <video
-                ref={videoRef}
-                src={"/" + source}
-                controls
-                autoPlay
-                muted
-                className="va__videoPlayer"
-                onTimeUpdate={handleTime}
-                onLoadedMetadata={() => console.log("Metadata cargada")}
-                onCanPlay={() => console.log("Puede reproducirse")}
-                onPlay={() => console.log("Play")}
-                onError={(e) => {
-                  console.log(e.currentTarget.error);
-                }}
-              />
-
-              <div
-                className={`va__tacticalOverlay ${
-                  view === "2d" ? "visible" : ""
-                }`}
-              >
-                <TacticalField idVideo={idVideo} currentFrame={frame} />
-              </div>
+              {view === "real" ? (
+                <video
+                  ref={videoRef}
+                  src={"/" + source}
+                  controls
+                  autoPlay
+                  muted
+                  className="va__videoPlayer"
+                  onTimeUpdate={handleTime}
+                  onError={(e) => console.log(e.currentTarget.error)}
+                />
+              ) : (
+                <div className="va__tacticalView">
+                  <TacticalField
+                    idVideo={idVideo}
+                    currentTime={currentTime}
+                    fps={video.fps}
+                  />
+                </div>
+              )}
             </div>
           </section>
           <section className="va__analysis">
@@ -120,7 +118,9 @@ export default function VideoPlayer() {
                 <button onClick={() => setNetworkOpen(true)}>⤢</button>
               </div>
 
-              <div className="va__miniBox network" />
+              <div className="va__miniBox">
+                <RedPases idVideo={idVideo} />
+              </div>
             </div>
           </section>
         </div>
@@ -207,7 +207,9 @@ export default function VideoPlayer() {
         <div className="va__modal" onClick={() => setNetworkOpen(false)}>
           <div className="va__modalContent">
             <h2>Pass Network - Expanded View</h2>
-            <div className="va__big network" />
+            <div className="va__big">
+              <RedPases idVideo={idVideo} />
+            </div>
           </div>
         </div>
       )}

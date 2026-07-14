@@ -62,23 +62,41 @@
 }
 /* VIDEO */
 .va__video{
+    flex:1;
+    min-height:500px;
+
     display:flex;
     justify-content:center;
     align-items:center;
+
     background:#0f1511;
 }
+.va__videoContainer{
+    width:100%;
+    height:100%;
+    display:flex;
+}
+
 .va__videoPlayer{
     width:100%;
-    max-height:65vh;
-    object-fit:contain;
-    border-radius:16px;
-    background:black;
-    position:relative;
     height:100%;
+    object-fit:contain;
+    background:black;
+    border-radius:16px;
+}
+
+.va__tacticalView{
+    flex:1;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
 }
 .va__tacticalOverlay{
     position:absolute;
     inset:0;
+    width:100%;
+    height:100%;
     opacity:0;
     transition:.25s;
     pointer-events:none;
@@ -91,6 +109,17 @@
     grid-template-columns:1fr 1fr;
     gap:20px;
 }
+.tacticalWrapper{
+    width:100%;
+    height:100%;
+    display:flex;
+}
+
+.tacticalCanvas{
+    width:100%;
+    height:100%;
+    display:block;
+}
 .va__videoImg {
   width: 100%;
   height: 100%;
@@ -98,11 +127,7 @@
   opacity: 0.9;
 }
 
-.va__videoContainer{
-    position:relative;
-    width:100%;
-    height:100%;
-}
+
 
 .va__card p{
     margin:8px 0;

@@ -47,7 +47,11 @@ export default function ExportarResultados() {
   } = location.state || {};
   const exportMode = location.state?.mode || "exercise";
   const [exportType, setExportType] = useState(
-    exportMode === "video" ? "mp4" : "pdf",
+    exportMode === "video"
+      ? "mp4"
+      : exportMode === "metrics"
+        ? "metrics"
+        : "pdf",
   );
   const metrics = location.state?.metrics || null;
 
@@ -56,9 +60,11 @@ export default function ExportarResultados() {
     orientation: "portrait",
     quality: "high",
     filename:
-      exportMode === "video"
-        ? video?.filename || "video-procesado"
-        : "ejercicio-exportado",
+      exportMode === "exercise"
+        ? "ejercicio-exportado"
+        : exportMode === "video"
+          ? video?.nombre || "video-procesado"
+          : metrics?.video?.nombre_archivo || "informe-metricas",
   });
 
   const [pdfOptions, setPdfOptions] = useState({
@@ -270,16 +276,215 @@ export default function ExportarResultados() {
 
     document.body.removeChild(link);
   };
-  const handleMetricsPDF = async () => {};
-  const handleExport = () => {
-    if (exportType === "pdf") {
-      handleDownload();
-    } else if (exportType === "image") {
-      handleImageExport();
-    } else if (exportType === "metrics") {
-      return handleMetricsPDF();
+  const handleMetricsPDF = async () => {
+    if (!metrics) return;
+
+    const doc = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+    });
+
+    const margin = 15;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+
+    let y = 0;
+
+    // =======================
+    // CABECERA
+    // =======================
+    doc.setFillColor(47, 127, 51);
+    doc.rect(0, 0, pageWidth, 35, "F");
+
+    doc.setFontSize(20);
+    doc.setTextColor(255, 255, 255);
+    doc.text("Informe de métricas tácticas", margin, 18);
+
+    doc.setFontSize(10);
+    doc.text("Generado desde GameView Football", margin, 27);
+
+    y = 48;
+
+    // =======================
+    // DATOS DEL VÍDEO
+    // =======================
+    doc.setTextColor(0, 0, 0);
+
+    doc.setFontSize(15);
+    doc.text("Información del vídeo", margin, y);
+
+    y += 8;
+
+    doc.setFontSize(11);
+
+    doc.text(`Nombre: ${metrics.video.nombre_archivo}`, margin, y);
+
+    y += 7;
+
+    doc.text(`Equipos analizados: 2`, margin, y);
+
+    y += 12;
+
+    // =======================
+    // GRÁFICAS
+    // =======================
+    if (metrics.chartsImage) {
+      const img = new Image();
+
+      img.src = metrics.chartsImage;
+
+      await new Promise((resolve) => {
+        img.onload = resolve;
+      });
+
+      const imgWidth = 180;
+      const imgHeight = (img.height * imgWidth) / img.width;
+
+      doc.setFontSize(15);
+      doc.text("Comparativa gráfica", margin, y);
+
+      y += 6;
+
+      doc.addImage(metrics.chartsImage, "PNG", margin, y, imgWidth, imgHeight);
+
+      y += imgHeight + 12;
+    }
+
+    // Si la imagen ocupa demasiado,
+    // comenzar una página nueva.
+
+    if (y > 220) {
+      doc.addPage();
+      y = 20;
+    }
+
+    // =======================
+    // TABLA
+    // =======================
+    doc.setFontSize(15);
+    doc.text("Resumen de métricas", margin, y);
+
+    y += 10;
+
+    doc.setFontSize(11);
+
+    doc.text("Métrica", 15, y);
+    doc.text("Equipo 0", 70, y);
+    doc.text("Equipo 1", 100, y);
+    doc.text("Superior", 135, y);
+
+    y += 4;
+
+    doc.line(15, y, 195, y);
+
+    y += 6;
+
+    metrics.comparisonData.forEach((item) => {
+      doc.text(item.metric, 15, y);
+
+      doc.text(item.value0.toString(), 70, y);
+
+      doc.text(item.value1.toString(), 100, y);
+
+      doc.text(item.winner, 135, y);
+
+      y += 8;
+    });
+
+    y += 5;
+
+    // =======================
+    // FASES
+    // =======================
+    doc.setFontSize(15);
+
+    doc.text("Fases predominantes", margin, y);
+
+    y += 10;
+
+    doc.setFontSize(11);
+
+    doc.text(`Equipo 0: ${metrics.team0.tipo_fase_predominante}`, margin, y);
+
+    y += 8;
+
+    doc.text(`Equipo 1: ${metrics.team1.tipo_fase_predominante}`, margin, y);
+
+    y += 15;
+
+    // =======================
+    // CONCLUSIÓN AUTOMÁTICA
+    // =======================
+    const winners = metrics.comparisonData.reduce(
+      (acc, item) => {
+        if (item.winner === "Equipo 0") acc.team0++;
+        else if (item.winner === "Equipo 1") acc.team1++;
+
+        return acc;
+      },
+      {
+        team0: 0,
+        team1: 0,
+      },
+    );
+
+    let conclusion = "";
+
+    if (winners.team0 > winners.team1) {
+      conclusion =
+        "El Equipo 0 presenta un mejor rendimiento táctico global al obtener mejores resultados en la mayoría de las métricas analizadas.";
+    } else if (winners.team1 > winners.team0) {
+      conclusion =
+        "El Equipo 1 presenta un mejor rendimiento táctico global al obtener mejores resultados en la mayoría de las métricas analizadas.";
     } else {
-      handleVideoDownload();
+      conclusion =
+        "Ambos equipos presentan un rendimiento táctico muy equilibrado según las métricas calculadas.";
+    }
+
+    doc.setFontSize(15);
+
+    doc.text("Conclusión", margin, y);
+
+    y += 8;
+
+    doc.setFontSize(11);
+
+    const lines = doc.splitTextToSize(conclusion, 175);
+
+    doc.text(lines, margin, y);
+
+    // =======================
+    // FOOTER
+    // =======================
+    doc.setFontSize(9);
+
+    doc.setTextColor(120);
+
+    doc.text(
+      "Informe generado automáticamente por GameView Football",
+      margin,
+      pageHeight - 10,
+    );
+
+    doc.save(`${settings.filename}.pdf`);
+  };
+
+  const handleExport = () => {
+    switch (exportMode) {
+      case "exercise":
+        if (exportType === "pdf") return handleDownload();
+
+        return handleImageExport();
+
+      case "video":
+        return handleVideoDownload();
+
+      case "metrics":
+        return handleMetricsPDF();
+
+      default:
+        return;
     }
   };
   function formatTime(seconds) {
@@ -397,27 +602,19 @@ export default function ExportarResultados() {
                       <span className="pdf-badge">Informe táctico</span>
                     </div>
 
-                    <div className="info-card">
-                      <h4>Equipos analizados</h4>
+                    {metrics.comparisonData.map((item) => (
+                      <div className="info-card" key={item.metric}>
+                        <h4>{item.metric}</h4>
 
-                      <p>2 equipos</p>
-                    </div>
-
-                    <div className="info-card">
-                      <h4>Métricas</h4>
-
-                      <p>
-                        Anchura
-                        <br />
-                        Profundidad
-                        <br />
-                        Superficie
-                        <br />
-                        Distancia
-                        <br />
-                        Compacidad
-                      </p>
-                    </div>
+                        <p>
+                          Equipo superior:
+                          <strong>{item.winner}</strong>
+                          <br />
+                          Diferencia:
+                          {item.difference}
+                        </p>
+                      </div>
+                    ))}
                   </div>
                 ) : (
                   <div className="image-preview-card">
@@ -474,14 +671,10 @@ export default function ExportarResultados() {
               <h3>Método de exportación</h3>
 
               <div className="segmented">
-                {exportMode === "exercise" ? (
+                {exportMode === "exercise" && (
                   <>
                     <button
-                      className={
-                        exportType === "pdf" || exportType === "metrics"
-                          ? "active"
-                          : ""
-                      }
+                      className={exportType === "pdf" ? "active" : ""}
                       onClick={() => setExportType("pdf")}
                     >
                       PDF
@@ -493,11 +686,15 @@ export default function ExportarResultados() {
                     >
                       Imagen
                     </button>
-
-                    <button disabled>MP4</button>
                   </>
-                ) : (
+                )}
+
+                {exportMode === "video" && (
                   <button className="active">MP4</button>
+                )}
+
+                {exportMode === "metrics" && (
+                  <button className="active">PDF</button>
                 )}
               </div>
             </div>
@@ -714,10 +911,6 @@ export default function ExportarResultados() {
               <button className="primary-action" onClick={handleExport}>
                 Descargar
               </button>
-
-              <button className="secondary-action">Compartir</button>
-
-              <button className="secondary-action">Enviar por email</button>
             </div>
           </div>
         </div>

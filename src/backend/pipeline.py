@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 from pathlib import Path
 from trackers.tracking_exporter import TrackerExporter
-
+import gc
 
 PREDEFINED_H = np.array([
     [1.2, 0.0, 100],
@@ -57,7 +57,8 @@ def run_pipeline(video_path, tipo_video):
     # -------------------------
     print("B. Tracking")
     tracks = tracker.get_object_tracks(str(video_path))
-    
+    del tracker.model
+    gc.collect()
     # -------------------------
     # LEER VÍDEO
     # -------------------------
