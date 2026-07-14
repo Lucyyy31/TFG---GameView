@@ -33,10 +33,10 @@ function Slider({ label, value, setValue, locked, setLocked, color }) {
         disabled={locked}
         onChange={(e) => {
           const v = Number(e.target.value);
-          setLocalValue(v); // 👈 fluido
+          setLocalValue(v);
         }}
-        onMouseUp={() => setValue(localValue)} // 👈 commit al soltar
-        onTouchEnd={() => setValue(localValue)} // 👈 móvil
+        onMouseUp={() => setValue(localValue)}
+        onTouchEnd={() => setValue(localValue)}
       />
     </div>
   );
@@ -191,7 +191,7 @@ export default function RecommendationModal({
           className={`option-card ${enfoque === "Ofensivo" ? "active" : ""}`}
           onClick={() => setEnfoque(enfoque === "Ofensivo" ? "" : "Ofensivo")}
         >
-          <span>⚔️</span>
+          <span className="material-symbols-outlined option-icon">swords</span>
           <strong>Ofensivo</strong>
           <small>Prioriza la presencia en ataque</small>
         </button>
@@ -202,7 +202,7 @@ export default function RecommendationModal({
             setEnfoque(enfoque === "Equilibrado" ? "" : "Equilibrado")
           }
         >
-          <span>⚖️</span>
+          <span className="material-symbols-outlined option-icon">balance</span>
           <strong>Equilibrado</strong>
           <small>Balance entre defensa y ataque</small>
         </button>
@@ -211,7 +211,7 @@ export default function RecommendationModal({
           className={`option-card ${enfoque === "Defensivo" ? "active" : ""}`}
           onClick={() => setEnfoque(enfoque === "Defensivo" ? "" : "Defensivo")}
         >
-          <span>🛡️</span>
+          <span className="material-symbols-outlined option-icon">shield</span>
           <strong>Defensivo</strong>
           <small>Mayor solidez defensiva</small>
         </button>
@@ -228,7 +228,7 @@ export default function RecommendationModal({
           className={`option-card ${control === "Baja" ? "active" : ""}`}
           onClick={() => setControl(control === "Baja" ? "" : "Baja")}
         >
-          <span>⚡</span>
+          <span className="material-symbols-outlined option-icon">bolt</span>
           <strong>Baja</strong>
           <small>Juego directo y vertical</small>
         </button>
@@ -237,7 +237,7 @@ export default function RecommendationModal({
           className={`option-card ${control === "Media" ? "active" : ""}`}
           onClick={() => setControl(control === "Media" ? "" : "Media")}
         >
-          <span>⚖️</span>
+          <span className="material-symbols-outlined option-icon">balance</span>
           <strong>Media</strong>
           <small>Posesión equilibrada</small>
         </button>
@@ -246,7 +246,9 @@ export default function RecommendationModal({
           className={`option-card ${control === "Alta" ? "active" : ""}`}
           onClick={() => setControl(control === "Alta" ? "" : "Alta")}
         >
-          <span>🎯</span>
+          <span className="material-symbols-outlined option-icon">
+            track_changes
+          </span>
           <strong>Alta</strong>
           <small>Control total del partido</small>
         </button>
@@ -269,7 +271,9 @@ export default function RecommendationModal({
             )
           }
         >
-          <span>⚽</span>
+          <span className="material-symbols-outlined option-icon">
+            sports_soccer
+          </span>
           <strong>Necesito marcar</strong>
           <small>Buscar más presencia ofensiva</small>
         </button>
@@ -284,7 +288,7 @@ export default function RecommendationModal({
             )
           }
         >
-          <span>⚖️</span>
+          <span className="material-symbols-outlined option-icon">balance</span>
           <strong>Partido equilibrado</strong>
           <small>Balance entre líneas</small>
         </button>
@@ -299,7 +303,7 @@ export default function RecommendationModal({
             )
           }
         >
-          <span>🛡️</span>
+          <span className="material-symbols-outlined option-icon">shield</span>
           <strong>Mantener resultado</strong>
           <small>Priorizar seguridad defensiva</small>
         </button>
@@ -315,7 +319,9 @@ export default function RecommendationModal({
           className={`option-card ${riesgo === "Bajo" ? "active" : ""}`}
           onClick={() => setRiesgo(riesgo === "Bajo" ? "" : "Bajo")}
         >
-          <span>🟢</span>
+          <span className="material-symbols-outlined option-icon">
+            check_circle
+          </span>
           <strong>Bajo</strong>
           <small>Máxima estabilidad</small>
         </button>
@@ -324,7 +330,7 @@ export default function RecommendationModal({
           className={`option-card ${riesgo === "Medio" ? "active" : ""}`}
           onClick={() => setRiesgo(riesgo === "Medio" ? "" : "Medio")}
         >
-          <span>🟡</span>
+          <span className="material-symbols-outlined option-icon">warning</span>
           <strong>Medio</strong>
           <small>Compromiso equilibrado</small>
         </button>
@@ -333,7 +339,9 @@ export default function RecommendationModal({
           className={`option-card ${riesgo === "Alto" ? "active" : ""}`}
           onClick={() => setRiesgo(riesgo === "Alto" ? "" : "Alto")}
         >
-          <span>🔴</span>
+          <span className="material-symbols-outlined option-icon">
+            priority_high
+          </span>
           <strong>Alto</strong>
           <small>Asumir riesgos para ganar ventaja</small>
         </button>

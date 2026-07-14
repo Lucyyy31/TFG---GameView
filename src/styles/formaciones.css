@@ -277,7 +277,13 @@
 
 .formations button:hover {
   border-color: #2f7f33;
-  color: #2f7f33;
+  background: #354236;
+  color: #ffffff;
+}
+
+.formations button:hover .material-symbols-outlined,
+.formations button:hover .name {
+  color: #ffffff;
 }
 
 /* SLIDER */
@@ -467,8 +473,30 @@
 .formation-btn {
   position: relative;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: center;
+
+  padding: 10px 14px;
+}
+
+/* icono siempre a la izquierda */
+.formation-btn .icon {
+  position: absolute;
+  left: 12px;
+
+  font-size: 18px;
+  opacity: .85;
+}
+
+/* nombre totalmente centrado */
+.formation-btn .name {
+  flex: 1;
+  text-align: center;
+
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .formation-btn.default {
@@ -478,10 +506,13 @@
 .formation-btn.user {
   border-left: 3px solid #3b82f6; /* azul */
 }
-
-.badge {
-  font-size: 12px;
+.formation-btn.active {
+  border-color: #4ade80;
+  background: rgba(47,127,51,.18);
+  color: white;
 }
+
+
 .formation-icons {
   display: flex;
   align-items: center;
@@ -674,6 +705,13 @@
   color: #2f7f33;
   transform: translateY(-1px);
 }
+.type-chip:hover {
+  border-color: #2f7f33;
+  background: #354236;
+  color: #ffffff;
+}
+
+
 
 .type-chip.active {
   background: rgba(47, 127, 51, 0.2);
@@ -685,4 +723,57 @@
   opacity: 0.4;
   cursor: not-allowed;
   transform: none;
+}
+.pitch-inner{
+    box-shadow:
+        inset 0 0 25px rgba(0,0,0,.18),
+        0 10px 30px rgba(0,0,0,.25);
+}
+.player{
+    box-shadow:
+        0 4px 10px rgba(0,0,0,.35);
+}
+.player{
+    transition: transform .15s;
+}
+
+.player:hover{
+    transform: translate(-50%,-50%) scale(1.08);
+}
+.card{
+    box-shadow:
+        0 8px 18px rgba(0,0,0,.18);
+}
+.recommendation-item{
+    transition: all .18s;
+}
+
+.recommendation-item:hover{
+    transform: translateY(-2px);
+}
+.bar{
+    margin-top:6px;
+    background:#232b24;
+}
+
+.bar div{
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(47,127,51,.35);
+}
+.type-chip.active{
+    box-shadow:0 0 10px rgba(47,127,51,.25);
+}
+.save-btn.recommendation::before{
+    transition: transform .25s;
+}
+
+.save-btn.recommendation:hover::before{
+    transform: rotate(180deg);
+}
+.legend-item{
+    transition:.18s;
+}
+
+.legend-item:hover{
+    transform:translateX(4px);
 }

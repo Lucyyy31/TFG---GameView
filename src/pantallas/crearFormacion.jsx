@@ -204,7 +204,7 @@ export default function CrearFormacion() {
     <div className="layout">
       <main className="main">
         <div className="header">
-          <div>
+          <div className="Subtitle">
             <span className="subtitle">Personalización</span>
             <h2>Configuración de Táctica</h2>
             <span className="subtitle">{isEdit ? "Edición" : "Creación"}</span>

@@ -55,7 +55,19 @@
   gap: 20px;
 }
 
+.modal-header h2{
+    font-size:24px;
+    font-weight:800;
+}
+.modal-header button{
 
+    width:40px;
+    height:40px;
+
+    padding:0;
+
+    border-radius:50%;
+}
 .modal-body {
   flex: 1;
   overflow-y: auto;
@@ -67,7 +79,7 @@
   padding: 20px;
   border-top: 1px solid #222;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   background: #1c261d;
   border-top: 1px solid #2c352d;
 }
@@ -102,8 +114,8 @@ button.danger {
 
 .progress-container {
   width: 100%;
-  height: 8px;
-  background: #141e15;
+  height:10px;
+  background:#111;
   border-radius: 999px;
   overflow: hidden;
   margin-top: 15px;
@@ -114,7 +126,12 @@ button.danger {
 
 .progress-fill {
   height: 100%;
-  background: #2f7f33;
+   background:
+    linear-gradient(
+        90deg,
+        #2f7f33,
+        #4ade80
+    );
   transition: 0.3s;
 }
 
@@ -138,13 +155,13 @@ button.danger {
 .compatibility-badge {
   background: rgba(47,127,51,.2);
   color: #4ade80;
-
   border: 1px solid rgba(47,127,51,.3);
-
   padding: 6px 12px;
   border-radius: 999px;
-
   font-weight: 700;
+  min-width:70px;
+  text-align:center;
+  font-size:15px;
 }
 
 .result-card:first-child {
@@ -176,6 +193,14 @@ button.danger {
   padding: 36px;
 
 }
+.step label{
+    display:block;
+    margin-bottom:12px;
+    margin-top:28px;
+
+    font-weight:700;
+    font-size:15px;
+}
 
 .step h3 {
   margin-bottom: 20px;
@@ -198,7 +223,26 @@ button.danger {
 .modal-footer button {
   min-width: 160px;
 }
+.modal-footer button:first-child{
 
+    margin-right:auto;
+
+}
+.cantidad-card{
+
+    min-height:110px;
+
+}
+.norm-row strong{
+
+    color:#4ade80;
+
+}
+.zone-slider:hover::-webkit-slider-thumb{
+
+    transform:scale(1.15);
+
+}
 .results {
   display: flex;
   flex-direction: column;
@@ -228,7 +272,8 @@ button.danger {
   background: #141e15;
   border-radius: 999px;
   overflow: hidden;
-  margin-top: 10px;
+  margin-top:14px;
+  height:12px;
   border: 1px solid #2c352d;
 }
 
@@ -258,33 +303,41 @@ button.danger {
 
   margin-bottom:20px;
 }
-
+.option-icon{
+    font-size:30px;
+    opacity:.9;
+}
 .option-card{
   background:#141e15;
-
   border:1px solid #2c352d;
-
   border-radius:14px;
-
   padding:18px;
-
   display:flex;
   flex-direction:column;
-
   align-items:flex-start;
-
   gap:8px;
-
   min-height:110px;
-
   transition:.25s;
+  box-shadow:
+        0 6px 14px rgba(0,0,0,.12);
 }
 
 .option-card:hover{
   transform:translateY(-2px);
 
   border-color:#3f8f43;
+  background:#182118;
+
+  box-shadow:
+        0 12px 24px rgba(0,0,0,.2);
 }
+
+.option-card.active{
+
+    transform:scale(1.02);
+
+}
+
 
 .option-card.active{
   border:2px solid #2f7f33;
@@ -616,4 +669,11 @@ button.danger {
   opacity: 0.45;
   cursor: not-allowed;
   pointer-events: none;
+}
+.best-match{
+    gap:6px;
+}
+
+.best-match::before{
+    content:"★";
 }

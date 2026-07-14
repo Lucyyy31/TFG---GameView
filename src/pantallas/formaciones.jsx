@@ -305,20 +305,10 @@ export default function Formaciones() {
                         }`}
                       >
                         <span className="material-symbols-outlined icon">
-                          {isUserFormation ? "workspace_premium" : "public"}
+                          {isUserFormation ? "shield_person" : "public"}
                         </span>
 
                         <span className="name">{f.nombre}</span>
-
-                        <span
-                          className={`badge ${
-                            isUserFormation ? "user" : "default"
-                          }`}
-                        >
-                          <span className="material-symbols-outlined">
-                            {isUserFormation ? "shield_person" : "public"}
-                          </span>
-                        </span>
                       </button>
                     );
                   })}
@@ -403,7 +393,7 @@ export default function Formaciones() {
             <div className="card highlight">
               <h4>{selectedFormation.nombre}</h4>
               <p>{selectedFormation.descripcion}</p>
-              <p>Tipo base: {selectedFormation.tipo_base}</p>
+              <p>Tipo: {selectedFormation.tipo_base}</p>
 
               {/* OFFENSIVE */}
               <div className="stat">
