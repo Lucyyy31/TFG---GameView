@@ -45,12 +45,6 @@ export default function Guia() {
           {/* GRID */}
           <section className="grid-visual">
             <Card
-              img={imagenDeteccionJugadores}
-              title="Análisis de vídeo automático"
-              text="Tracking automático de jugadores y balón gracias a YOLOv8"
-            />
-
-            <Card
               img={imagenDiseñoJugadas}
               title="Edición táctica"
               text="Diseña jugadas y modifica posicionamientos manualmente."
@@ -65,7 +59,7 @@ export default function Guia() {
             <Card
               img={imagenEvaluacion}
               title="Evaluación táctica"
-              text="Clasificación automática ofensiva / defensiva, además de obtención de valores como superficie recorrida"
+              text="Cálculo de métricas y clasificación táctica de jugadas y vídeos"
             />
 
             <Card
@@ -79,19 +73,21 @@ export default function Guia() {
               title="Exportación de resultados"
               text="PDF táctico, imágenes 2D y vídeo de jugadas."
             />
+            <Card
+              img={imagenEntrenamiento}
+              title="Creación de ejercicios de entrenamiento"
+              text="Creación de ejercicios de entrenamiento, utilizando materiales y jugadores en un campo 2D."
+            />
           </section>
 
           {/* FINAL */}
           <section className="final-banner">
             <div>
-              <h2>Entrenamiento táctico inteligente</h2>
-              <p>
-                Simulación de ejercicios con feedback automático, evaluación de
-                decisiones y análisis de rendimiento.
-              </p>
+              <h2>Análisis de vídeo automático</h2>
+              <p>Tracking automático de jugadores y balón gracias a YOLOv8.</p>
             </div>
 
-            <img src={imagenEntrenamiento} alt="football training" />
+            <img src={imagenDeteccionJugadores} alt="" />
           </section>
         </main>
       </div>

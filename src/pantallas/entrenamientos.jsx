@@ -825,6 +825,9 @@ export default function Entrenamientos() {
   return (
     <>
       <div className="training-root">
+        <div>
+          <h1>Creación de ejercicios</h1>
+        </div>
         {/* TOOLBAR */}
         <div className="toolbar">
           <div className="toolbar-tools">
@@ -1271,22 +1274,40 @@ export default function Entrenamientos() {
 
                   <div className="materials-summary">
                     <div className="material-chip">
-                      <span>⚽ Balones</span>
+                      <span>
+                        <span className="material-symbols-outlined">
+                          sports_soccer
+                        </span>
+                        Balones
+                      </span>
                       <strong>{exerciseMaterials.ball}</strong>
                     </div>
 
                     <div className="material-chip">
-                      <span>🥅 Porterías</span>
+                      <span>
+                        <span className="material-symbols-outlined">
+                          rectangle
+                        </span>
+                        Porterías
+                      </span>
                       <strong>{exerciseMaterials.goal}</strong>
                     </div>
 
                     <div className="material-chip">
-                      <span>🟠 Conos</span>
+                      <span>
+                        <span className="material-symbols-outlined">
+                          arrow_drop_up
+                        </span>
+                        Conos
+                      </span>
                       <strong>{exerciseMaterials.cone}</strong>
                     </div>
 
                     <div className="material-chip">
-                      <span>🟣 Vallas</span>
+                      <span>
+                        <span className="material-symbols-outlined">fence</span>
+                        Vallas
+                      </span>
                       <strong>{exerciseMaterials.hurdle}</strong>
                     </div>
                   </div>

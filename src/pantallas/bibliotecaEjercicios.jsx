@@ -65,36 +65,269 @@ export default function BibliotecaEjercicios() {
   const filteredEjercicios = ejercicios
     .filter((e) => {
       if (filterType === "all") return true;
-
       return e.tipo === filterType;
     })
     .filter((e) =>
       `${e.nombre} ${e.tipo}`.toLowerCase().includes(search.toLowerCase()),
-    );
+    )
+    .sort((a, b) => {
+      switch (sortBy) {
+        case "recent":
+          return new Date(b.creado_en) - new Date(a.creado_en);
+
+        case "oldest":
+          return new Date(a.creado_en) - new Date(b.creado_en);
+
+        case "durationAsc":
+          return a.duracion_min - b.duracion_min;
+
+        case "durationDesc":
+          return b.duracion_min - a.duracion_min;
+
+        case "name":
+          return a.nombre.localeCompare(b.nombre);
+
+        case "playersAsc":
+          return (a.num_jugadores || 0) - (b.num_jugadores || 0);
+
+        case "playersDesc":
+          return (b.num_jugadores || 0) - (a.num_jugadores || 0);
+
+        case "materialsAsc":
+          return (a.num_materiales || 0) - (b.num_materiales || 0);
+
+        case "materialsDesc":
+          return (b.num_materiales || 0) - (a.num_materiales || 0);
+
+        case "elementsAsc":
+          return (a.num_elementos || 0) - (b.num_elementos || 0);
+
+        case "elementsDesc":
+          return (b.num_elementos || 0) - (a.num_elementos || 0);
+
+        default:
+          return 0;
+      }
+    });
 
   const numJugadores =
     previewData?.elementos.filter((e) => e.tipo === "player").length || 0;
 
   const numMateriales =
     previewData?.elementos.filter((e) => e.tipo === "material").length || 0;
+  const getMaterialIcon = (type) => {
+    switch (type) {
+      case "ball":
+        return "sports_soccer";
 
+      case "goal":
+        return "rectangle";
+
+      case "cone":
+        return "arrow_drop_up";
+
+      case "hurdle":
+        return "fence";
+
+      default:
+        return "circle";
+    }
+  };
+  const [showSortMenu, setShowSortMenu] = useState(false);
+  const [sortBy, setSortBy] = useState("recent");
+  const sortLabels = {
+    recent: "Más recientes",
+    oldest: "Más antiguos",
+    durationAsc: "Duración (menor a mayor)",
+    durationDesc: "Duración (mayor a menor)",
+    playersAsc: "Menos jugadores",
+    playersDesc: "Más jugadores",
+    materialsAsc: "Menos materiales",
+    materialsDesc: "Más materiales",
+    name: "Nombre (A-Z)",
+    elementsAsc: "Menos elementos",
+    elementsDesc: "Más elementos",
+  };
   return (
     <div className="biblioteca-root">
+      <div className="header">
+        <div className="Subtitle">
+          <h2>Biblioteca de ejercicios</h2>
+          <span className="subtitle">Ejercicios guardados</span>
+        </div>
+      </div>
       <div className="content">
         {/* LEFT */}
         <section className="list">
           <div className="list-header">
             <h3>Ejercicios guardados ({filteredEjercicios.length})</h3>
-            <button className="icon-btn">
-              <span className="material-symbols-outlined">filter_list</span>
-            </button>
+            <div className="filter-menu">
+              <button
+                className="icon-btn"
+                onClick={() => setShowSortMenu(!showSortMenu)}
+              >
+                <span className="material-symbols-outlined">filter_list</span>
+              </button>
+
+              {showSortMenu && (
+                <div className="sort-dropdown">
+                  <div className="sort-group-title">Fecha</div>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("recent");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">schedule</span>
+                    Más recientes
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("oldest");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">history</span>
+                    Más antiguos
+                  </button>
+
+                  <div className="sort-divider"></div>
+
+                  <div className="sort-group-title">Duración</div>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("durationAsc");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">
+                      arrow_upward
+                    </span>
+                    Menor duración
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("durationDesc");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">
+                      arrow_downward
+                    </span>
+                    Mayor duración
+                  </button>
+
+                  <div className="sort-divider"></div>
+
+                  <div className="sort-group-title">Jugadores</div>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("playersAsc");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">groups</span>
+                    Menos jugadores
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("playersDesc");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">groups</span>
+                    Más jugadores
+                  </button>
+
+                  <div className="sort-divider"></div>
+
+                  <div className="sort-group-title">Materiales</div>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("materialsAsc");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">
+                      construction
+                    </span>
+                    Menos materiales
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("materialsDesc");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">
+                      construction
+                    </span>
+                    Más materiales
+                  </button>
+
+                  <div className="sort-divider"></div>
+
+                  <div className="sort-group-title">Elementos</div>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("elementsAsc");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">category</span>
+                    Menos elementos
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("elementsDesc");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">category</span>
+                    Más elementos
+                  </button>
+
+                  <div className="sort-divider"></div>
+
+                  <div className="sort-group-title">Nombre</div>
+
+                  <button
+                    onClick={() => {
+                      setSortBy("name");
+                      setShowSortMenu(false);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">
+                      sort_by_alpha
+                    </span>
+                    A-Z
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-          <input
-            className="search-input"
-            placeholder="Buscar ejercicio..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <div className="search-box">
+            <span className="material-symbols-outlined search-icon">
+              search
+            </span>
+
+            <input
+              className="search-input"
+              placeholder="Buscar ejercicio..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
           <div className="filters">
             {["all", "Rondo", "Transición", "Finalización"].map((type) => (
               <button
@@ -105,6 +338,10 @@ export default function BibliotecaEjercicios() {
                 {type === "all" ? "Todos" : type}
               </button>
             ))}
+          </div>
+          <div className="current-sort">
+            <span>Ordenando por:</span>
+            <strong>{sortLabels[sortBy]}</strong>
           </div>
           <div className="exercise-list">
             {filteredEjercicios.map((ej) => (
@@ -233,7 +470,9 @@ export default function BibliotecaEjercicios() {
                           top: `${el.y}%`,
                         }}
                       >
-                        ⚽
+                        <span className="material-symbols-outlined">
+                          {getMaterialIcon(el.sub_tipo)}
+                        </span>
                       </div>
                     );
                   }

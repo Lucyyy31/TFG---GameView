@@ -1288,33 +1288,108 @@ def get_user_stats(id_usuario: int):
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
 
-    # total formaciones
-    cursor.execute("""
-        SELECT COUNT(*) as total
-        FROM formaciones
-        WHERE id_usuario = %s
-    """, (id_usuario,))
-    total = cursor.fetchone()["total"]
+    # ================= FORMACIONES =================
 
-    # tipo más usado
     cursor.execute("""
-        SELECT tipo_base, COUNT(*) as c
+        SELECT COUNT(*) total
         FROM formaciones
-        WHERE id_usuario = %s
+        WHERE id_usuario=%s
+    """,(id_usuario,))
+    total_formaciones = cursor.fetchone()["total"]
+
+    cursor.execute("""
+        SELECT tipo_base, COUNT(*) c
+        FROM formaciones
+        WHERE id_usuario=%s
         GROUP BY tipo_base
         ORDER BY c DESC
         LIMIT 1
-    """, (id_usuario,))
-    top = cursor.fetchone()
+    """,(id_usuario,))
+    top_formacion = cursor.fetchone()
+
+    # ================= EJERCICIOS =================
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM ejercicios_entrenamiento
+        WHERE id_usuario=%s
+    """,(id_usuario,))
+    total_ejercicios = cursor.fetchone()["total"]
+
+    cursor.execute("""
+        SELECT tipo, COUNT(*) c
+        FROM ejercicios_entrenamiento
+        WHERE id_usuario=%s
+        GROUP BY tipo
+        ORDER BY c DESC
+        LIMIT 1
+    """,(id_usuario,))
+    top_ejercicio = cursor.fetchone()
+
+    # ================= JUGADAS =================
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM jugadas_manual
+        WHERE id_usuario=%s
+    """,(id_usuario,))
+    total_jugadas = cursor.fetchone()["total"]
+
+    cursor.execute("""
+        SELECT tipo, COUNT(*) c
+        FROM jugadas_manual
+        WHERE id_usuario=%s
+        GROUP BY tipo
+        ORDER BY c DESC
+        LIMIT 1
+    """,(id_usuario,))
+    top_jugada = cursor.fetchone()
+
+    # ================= VÍDEOS =================
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM videos
+        WHERE id_usuario=%s
+    """,(id_usuario,))
+    total_videos = cursor.fetchone()["total"]
+
+    cursor.execute("""
+        SELECT tipo_video, COUNT(*) c
+        FROM videos
+        WHERE id_usuario=%s
+        GROUP BY tipo_video
+        ORDER BY c DESC
+        LIMIT 1
+    """,(id_usuario,))
+    top_video = cursor.fetchone()
 
     cursor.close()
     conn.close()
 
     return {
-        "total_formaciones": total,
-        "top_tipo": top["tipo_base"] if top else None
-    }
 
+        "formaciones": {
+            "total": total_formaciones,
+            "top_tipo": top_formacion["tipo_base"] if top_formacion else "-"
+        },
+
+        "ejercicios": {
+            "total": total_ejercicios,
+            "top_tipo": top_ejercicio["tipo"] if top_ejercicio else "-"
+        },
+
+        "jugadas": {
+            "total": total_jugadas,
+            "top_tipo": top_jugada["tipo"] if top_jugada else "-"
+        },
+
+        "videos": {
+            "total": total_videos,
+            "top_tipo": top_video["tipo_video"] if top_video else "-"
+        }
+
+    }
 # -----------------------------
 # GUARDAR EJERCICIO
 # -----------------------------
@@ -1390,17 +1465,40 @@ def get_ejercicios_usuario(id_usuario: int):
     cursor = conn.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT 
-            e.*,
-            COUNT(el.id_elemento) as num_elementos
-        FROM ejercicios_entrenamiento e
-        LEFT JOIN elementos_ejercicios el 
-            ON e.id_ejercicio = el.id_ejercicio
-        WHERE e.id_usuario = %s
-        GROUP BY e.id_ejercicio
-        ORDER BY e.creado_en DESC
-    """, (id_usuario,))
+    SELECT
+        e.*,
 
+        COUNT(el.id_elemento) AS num_elementos,
+
+        COALESCE(
+    SUM(
+        CASE
+            WHEN el.tipo='player' THEN 1
+            ELSE 0
+        END
+    ),0
+) AS num_jugadores,
+
+COALESCE(
+    SUM(
+        CASE
+            WHEN el.tipo='material' THEN 1
+            ELSE 0
+        END
+    ),0
+) AS num_materiales
+
+    FROM ejercicios_entrenamiento e
+
+    LEFT JOIN elementos_ejercicios el
+        ON e.id_ejercicio = el.id_ejercicio
+
+    WHERE e.id_usuario = %s
+
+    GROUP BY e.id_ejercicio
+
+    ORDER BY e.creado_en DESC
+""", (id_usuario,))
     ejercicios = cursor.fetchall()
 
     cursor.close()
@@ -1505,41 +1603,6 @@ def update_ejercicio(id_ejercicio: int, data: EjercicioCreate):
     conn.close()
 
     return {"success": True}
-
-@app.get("/user-exercise-stats/{id_usuario}")
-def get_user_exercise_stats(id_usuario: int):
-
-    conn = get_connection()
-    cursor = conn.cursor(dictionary=True)
-
-    # total ejercicios
-    cursor.execute("""
-        SELECT COUNT(*) as total
-        FROM ejercicios_entrenamiento
-        WHERE id_usuario = %s
-    """, (id_usuario,))
-    total = cursor.fetchone()["total"]
-
-    # tipo más usado (si tienes columna tipo)
-    cursor.execute("""
-        SELECT tipo, COUNT(*) as c
-        FROM ejercicios_entrenamiento
-        WHERE id_usuario = %s
-        GROUP BY tipo
-        ORDER BY c DESC
-        LIMIT 1
-    """, (id_usuario,))
-    top = cursor.fetchone()
-
-    cursor.close()
-    conn.close()
-
-    return {
-        "total_ejercicios": total,
-        "top_tipo": top["tipo"] if top else None
-    }
-
-
 
 # -----------------------------
 # RECOMENDAR FORMACIONES

@@ -11,8 +11,6 @@ export default function Perfil() {
     const stored = localStorage.getItem("usuario");
     return stored ? JSON.parse(stored) : null;
   });
-  const [exerciseStats, setExerciseStats] = useState(null);
-
   const [openModal, setOpenModal] = useState(false);
   const [userData, setUserData] = useState(null);
   const [stats, setStats] = useState(null);
@@ -60,10 +58,6 @@ export default function Perfil() {
       } catch (err) {
         console.error(err);
       }
-      const e = await fetch(`/api/user-exercise-stats/${user.id_usuario}`);
-      const eData = await e.json();
-
-      setExerciseStats(eData);
     };
 
     load();
@@ -176,7 +170,9 @@ export default function Perfil() {
       const data = await res.json();
 
       if (data.success) {
-        setAvatar(data.image);
+        const imageUrl = `http://localhost:8000${data.image.replace(/\\/g, "/")}?t=${Date.now()}`;
+
+        setAvatar(imageUrl);
 
         setUserData((prev) => ({
           ...prev,
@@ -192,92 +188,218 @@ export default function Perfil() {
       <div className="profile-root">
         <div className="layout">
           <main className="profile-main">
-            {/* PROFILE CARD */}
-            <section className="profile-card">
-              <div className="profile-bg" />
+            {/* ================= HEADER ================= */}
 
-              <div className="profile-content">
-                {/* AVATAR */}
-                <div className="profile-avatar-wrapper">
-                  <img
-                    className="profile-avatar"
-                    src={
-                      avatar
-                        ? avatar
-                        : "https://ui-avatars.com/api/?name=User&background=2f7f33&color=fff"
-                    }
-                    alt="profile"
-                  />
+            <section className="dashboard-header">
+              <div className="profile-card">
+                <div className="profile-bg"></div>
 
-                  <button
-                    className="avatar-edit"
-                    onClick={() => fileInputRef.current.click()}
-                  >
-                    ✎
-                  </button>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    ref={fileInputRef}
-                    style={{ display: "none" }}
-                    onChange={handleUploadImage}
-                  />
+                <div className="profile-content">
+                  <div className="profile-avatar-wrapper">
+                    <img
+                      className="profile-avatar"
+                      src={
+                        avatar
+                          ? avatar
+                          : "https://ui-avatars.com/api/?name=User&background=2f7f33&color=fff"
+                      }
+                    />
+
+                    <button
+                      className="avatar-edit"
+                      onClick={() => fileInputRef.current.click()}
+                    >
+                      <span className="material-symbols-outlined">
+                        photo_camera
+                      </span>
+                    </button>
+
+                    <input
+                      type="file"
+                      accept="image/*"
+                      ref={fileInputRef}
+                      style={{ display: "none" }}
+                      onChange={handleUploadImage}
+                    />
+                  </div>
+
+                  <div className="profile-info">
+                    <h1>{userData?.nombre}</h1>
+
+                    <p>{userData?.email}</p>
+
+                    <span className="member-date">
+                      Miembro desde{" "}
+                      {userData?.fecha_creacion &&
+                        formatDate(userData.fecha_creacion)}
+                    </span>
+                  </div>
+
+                  <div className="profile-actions">
+                    <button
+                      className="btn-primary"
+                      onClick={() => setOpenModal(true)}
+                    >
+                      Cambiar contraseña
+                    </button>
+                  </div>
                 </div>
+              </div>
+            </section>
 
-                {/* INFO */}
-                <div className="profile-info">
-                  <h1>{userData?.nombre}</h1>
-                  <p>{userData?.email}</p>
-                  <span className="badge">
-                    {userData?.fecha_creacion &&
-                      formatDate(userData.fecha_creacion)}
+            {/* ================= RESUMEN ================= */}
+
+            <section className="dashboard-section">
+              <h2>Resumen general</h2>
+
+              <div className="summary-grid">
+                <div className="summary-card">
+                  <span className="material-symbols-outlined">
+                    sports_soccer
                   </span>
+
+                  <h2>{stats?.formaciones.total || 0}</h2>
+
+                  <p>Formaciones</p>
                 </div>
 
-                {/* ACTIONS */}
-                <div className="profile-actions">
-                  <button
-                    className="btn-primary"
-                    onClick={() => setOpenModal(true)}
-                  >
-                    Cambiar contraseña
-                  </button>
+                <div className="summary-card">
+                  <span className="material-symbols-outlined">
+                    fitness_center
+                  </span>
+
+                  <h2>{stats?.ejercicios.total || 0}</h2>
+
+                  <p>Ejercicios</p>
+                </div>
+
+                <div className="summary-card">
+                  <span className="material-symbols-outlined">tactic</span>
+
+                  <h2>{stats?.jugadas.total || 0}</h2>
+
+                  <p>Jugadas</p>
+                </div>
+
+                <div className="summary-card">
+                  <span className="material-symbols-outlined">movie</span>
+
+                  <h2>{stats?.videos.total || 0}</h2>
+
+                  <p>Vídeos</p>
+                </div>
+
+                <div className="summary-card">
+                  <span className="material-symbols-outlined">analytics</span>
+
+                  <h2>
+                    {(stats?.formaciones.total || 0) +
+                      (stats?.ejercicios.total || 0) +
+                      (stats?.jugadas.total || 0) +
+                      (stats?.videos.total || 0)}
+                  </h2>
+
+                  <p>Total recursos creados</p>
                 </div>
               </div>
             </section>
 
-            {/* STATS */}
-            <section className="profile-stats-section">
-              <h2>Formaciones</h2>
-              <div className="profile-stats">
-                <div className="stat-card">
-                  <h2>{stats?.total_formaciones || 0}</h2>
-                  <p>Formaciones creadas</p>
+            {/* ================= DETALLES ================= */}
+
+            <section className="dashboard-section">
+              <h2>Estadísticas detalladas</h2>
+
+              <div className="detail-grid">
+                <div className="detail-card">
+                  <h3>
+                    <span className="material-symbols-outlined">
+                      sports_soccer
+                    </span>
+                    Formaciones
+                  </h3>
+
+                  <div className="detail-value">
+                    <span>{stats?.formaciones.total || 0}</span>
+
+                    <p>Formaciones creadas</p>
+                  </div>
+
+                  <div className="detail-divider"></div>
+
+                  <div className="detail-value">
+                    <span>{stats?.formaciones.top_tipo || "-"}</span>
+
+                    <p>Tipo favorito</p>
+                  </div>
                 </div>
 
-                <div className="stat-card">
-                  <h2>{stats?.top_tipo || "-"}</h2>
-                  <p>Tipo más usado</p>
+                <div className="detail-card">
+                  <h3>
+                    <span className="material-symbols-outlined">
+                      fitness_center
+                    </span>
+                    Ejercicios
+                  </h3>
+
+                  <div className="detail-value">
+                    <span>{stats?.ejercicios.total || 0}</span>
+
+                    <p>Ejercicios creados</p>
+                  </div>
+
+                  <div className="detail-divider"></div>
+
+                  <div className="detail-value">
+                    <span>{stats?.ejercicios.top_tipo || "-"}</span>
+
+                    <p>Tipo favorito</p>
+                  </div>
+                </div>
+
+                <div className="detail-card">
+                  <h3>
+                    <span className="material-symbols-outlined">tactic</span>
+                    Jugadas
+                  </h3>
+
+                  <div className="detail-value">
+                    <span>{stats?.jugadas.total || 0}</span>
+
+                    <p>Jugadas creadas</p>
+                  </div>
+
+                  <div className="detail-divider"></div>
+
+                  <div className="detail-value">
+                    <span>{stats?.jugadas.top_tipo || "-"}</span>
+
+                    <p>Tipo favorito</p>
+                  </div>
+                </div>
+
+                <div className="detail-card">
+                  <h3>
+                    <span className="material-symbols-outlined">movie</span>
+                    Vídeos
+                  </h3>
+
+                  <div className="detail-value">
+                    <span>{stats?.videos.total || 0}</span>
+
+                    <p>Vídeos analizados</p>
+                  </div>
+
+                  <div className="detail-divider"></div>
+
+                  <div className="detail-value">
+                    <span>{stats?.videos.top_tipo || "-"}</span>
+
+                    <p>Tipo vídeo más frecuente</p>
+                  </div>
                 </div>
               </div>
             </section>
 
-            <section className="profile-stats-section">
-              <h2>Ejercicios</h2>
-              <div className="profile-stats">
-                <div className="stat-card">
-                  <h2>{exerciseStats?.total_ejercicios || 0}</h2>
-                  <p>Ejercicios creados</p>
-                </div>
-
-                <div className="stat-card">
-                  <h2>{exerciseStats?.top_tipo || "-"}</h2>
-                  <p>Tipo más usado</p>
-                </div>
-              </div>
-            </section>
-
-            {/* LOGOUT */}
             <section className="profile-footer">
               <button className="logout-btn" onClick={handleLogout}>
                 Cerrar sesión

@@ -826,3 +826,16 @@ materials-summary {
   font-weight: 600;
   color: #87da82;
 }
+.training-root h1 {
+  font-size: 28px;
+  font-weight: 800;
+}
+.material-chip span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.material-chip .material-symbols-outlined {
+  font-size: 18px;
+}
