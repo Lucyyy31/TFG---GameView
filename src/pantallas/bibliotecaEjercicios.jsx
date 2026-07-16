@@ -1,7 +1,8 @@
 import "../styles/bibliotecaEjercicios.css";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Popup from "../componentes/Popup";
+import html2canvas from "html2canvas";
 
 export default function BibliotecaEjercicios() {
   const [ejercicios, setEjercicios] = useState([]);
@@ -13,6 +14,7 @@ export default function BibliotecaEjercicios() {
   const [filterType, setFilterType] = useState("all");
   const [setDeleteSuccess] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const fieldRef = useRef(null);
 
   const navigate = useNavigate();
 
@@ -148,6 +150,64 @@ export default function BibliotecaEjercicios() {
     elementsAsc: "Menos elementos",
     elementsDesc: "Más elementos",
   };
+
+  const buildExportPayload = async () => {
+    if (!previewData) return null;
+
+    // Capturar imagen del campo
+    const canvas = await html2canvas(fieldRef.current, {
+      backgroundColor: null,
+      scale: 2,
+    });
+
+    const pitchImage = canvas.toDataURL("image/png");
+
+    // Convertir elementos al formato que espera ExportarResultados
+    const elements = previewData.elementos.map((e) => ({
+      ...e,
+      type: e.tipo,
+      subType: e.sub_tipo,
+    }));
+
+    const lines = elements.filter((e) => e.type === "line");
+
+    const exerciseMaterials = {
+      ball: elements.filter(
+        (e) => e.type === "material" && e.subType === "ball",
+      ).length,
+
+      goal: elements.filter(
+        (e) => e.type === "material" && e.subType === "goal",
+      ).length,
+
+      cone: elements.filter(
+        (e) => e.type === "material" && e.subType === "cone",
+      ).length,
+
+      hurdle: elements.filter(
+        (e) => e.type === "material" && e.subType === "hurdle",
+      ).length,
+    };
+
+    return {
+      mode: "exercise",
+
+      ejercicio: {
+        titulo: previewData.nombre,
+        tipo: previewData.tipo,
+        descripcion: previewData.descripcion,
+        objetivos: previewData.objetivos,
+        beneficios: previewData.beneficios,
+        duracion_min: previewData.duracion_min,
+      },
+
+      elements,
+      lines,
+      exerciseMaterials,
+      pitchImage,
+    };
+  };
+
   return (
     <div className="biblioteca-root">
       <div className="header">
@@ -364,8 +424,14 @@ export default function BibliotecaEjercicios() {
                 </div>
 
                 <div className="exercise-meta">
-                  <span>⏱ {ej.duracion_min} min</span>
-                  <span>🧩 {ej.num_elementos} elementos</span>
+                  <span>
+                    <span className="material-symbols-outlined">alarm</span>{" "}
+                    {ej.duracion_min} min
+                  </span>
+                  <span>
+                    <span className="material-symbols-outlined">extension</span>{" "}
+                    {ej.num_elementos} elementos
+                  </span>
                 </div>
               </div>
             ))}
@@ -389,7 +455,7 @@ export default function BibliotecaEjercicios() {
                 </div>
 
                 <div className="exercise-info">
-                  <div className="info-card">
+                  <div className="info-card-biblioteca">
                     <span className="material-symbols-outlined">schedule</span>
 
                     <div>
@@ -398,7 +464,7 @@ export default function BibliotecaEjercicios() {
                     </div>
                   </div>
 
-                  <div className="info-card">
+                  <div className="info-card-biblioteca">
                     <span className="material-symbols-outlined">groups</span>
 
                     <div>
@@ -407,7 +473,7 @@ export default function BibliotecaEjercicios() {
                     </div>
                   </div>
 
-                  <div className="info-card">
+                  <div className="info-card-biblioteca">
                     <span className="material-symbols-outlined">
                       sports_soccer
                     </span>
@@ -439,7 +505,7 @@ export default function BibliotecaEjercicios() {
             )}
 
             {previewData && (
-              <div className="field">
+              <div className="field" ref={fieldRef}>
                 <div className="line vertical"></div>
                 <div className="circle"></div>
 
@@ -524,6 +590,7 @@ export default function BibliotecaEjercicios() {
                 onClick={handleEdit}
                 disabled={!selectedEjercicio}
               >
+                <span className="material-symbols-outlined">edit</span>
                 Editar
               </button>
               <button
@@ -533,6 +600,7 @@ export default function BibliotecaEjercicios() {
                 }}
                 disabled={!selectedEjercicio}
               >
+                <span className="material-symbols-outlined">delete</span>
                 Eliminar
               </button>
               <button
@@ -540,7 +608,22 @@ export default function BibliotecaEjercicios() {
                 onClick={() => setShowInfo(true)}
                 disabled={!selectedEjercicio}
               >
+                <span className="material-symbols-outlined">info</span>
                 Más información
+              </button>
+              <button
+                className="save-btn secondary"
+                disabled={!previewData}
+                onClick={async () => {
+                  const payload = await buildExportPayload();
+
+                  navigate("/exportarResultados", {
+                    state: payload,
+                  });
+                }}
+              >
+                <span className="material-symbols-outlined">download</span>
+                Exportar ejercicio
               </button>
             </div>
           </div>

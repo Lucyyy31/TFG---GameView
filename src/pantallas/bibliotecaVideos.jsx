@@ -12,7 +12,7 @@ export default function VideosLibrary() {
 
   const [search, setSearch] = useState("");
 
-  const [order, setOrder] = useState("recent");
+  const [order, setOrder] = useState("");
 
   const loadVideos = useCallback(async () => {
     const idUsuario = usuario?.id_usuario;
@@ -51,18 +51,35 @@ export default function VideosLibrary() {
 
     return () => clearInterval(interval);
   }, [videos, loadVideos]);
+  const [durationFilter, setDurationFilter] = useState("");
+  const filtered = videos
+    .filter((video) => {
+      const text = search.toLowerCase();
 
-  const filtered = videos.filter((video) => {
-    const text = search.toLowerCase();
+      const tags = Array.isArray(video.tags) ? video.tags : [];
 
-    const tags = Array.isArray(video.tags) ? video.tags : [];
+      return (
+        video.nombre_archivo?.toLowerCase().includes(text) ||
+        tags.some((tag) => tag.toLowerCase().includes(text))
+      );
+    })
+    .filter((video) => {
+      const d = video.duracion || 0;
 
-    return (
-      video.nombre_archivo?.toLowerCase().includes(text) ||
-      tags.some((tag) => tag.toLowerCase().includes(text))
-    );
-  });
+      switch (durationFilter) {
+        case "short":
+          return d < 30;
 
+        case "medium":
+          return d >= 30 && d <= 90;
+
+        case "long":
+          return d > 90;
+
+        default:
+          return true;
+      }
+    });
   const orderedVideos = useMemo(() => {
     const sorted = [...filtered];
 
@@ -73,14 +90,45 @@ export default function VideosLibrary() {
       case "old":
         return sorted.sort((a, b) => a.id_video - b.id_video);
 
-      case "duration":
-        return sorted.sort((a, b) => (b.duracion || 0) - (a.duracion || 0));
+      case "nameAsc":
+        return sorted.sort((a, b) =>
+          a.nombre_archivo.localeCompare(b.nombre_archivo),
+        );
+
+      case "nameDesc":
+        return sorted.sort((a, b) =>
+          b.nombre_archivo.localeCompare(a.nombre_archivo),
+        );
 
       default:
         return sorted;
     }
   }, [filtered, order]);
   console.log(videos);
+
+  function formatDate(dateString) {
+    const date = new Date(dateString);
+
+    return date.toLocaleDateString("es-ES", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  }
+  const statusInfo = {
+    completado: {
+      text: "Completado",
+      icon: "check_circle",
+    },
+    procesando: {
+      text: "Procesando",
+      icon: "hourglass_top",
+    },
+    pendiente: {
+      text: "Pendiente",
+      icon: "schedule",
+    },
+  };
 
   return (
     <div className="videos-page">
@@ -90,6 +138,9 @@ export default function VideosLibrary() {
           <div>
             <h2 className="videos-title">Biblioteca de Vídeos</h2>
             <p className="videos-subtitle">
+              <span className="material-symbols-outlined icon">
+                video_library
+              </span>
               Gestiona y analiza tus grabaciones de partidos y sesiones de
               entrenamiento con herramientas tácticas avanzadas.
             </p>
@@ -120,19 +171,44 @@ export default function VideosLibrary() {
           </div>
 
           <div className="filters">
-            <select
-              className="select-filter"
-              value={order}
-              onChange={(e) => setOrder(e.target.value)}
-            >
-              <option value="recent">Más recientes</option>
-              <option value="old">Más antiguos</option>
-              <option value="duration">Mayor duración</option>
-            </select>
+            <div className="select-wrapper">
+              <select
+                className="select-filter"
+                value={order}
+                onChange={(e) => setOrder(e.target.value)}
+              >
+                <option value="" disabled>
+                  Ordenar por
+                </option>
 
-            <button className="filter-btn">
-              <span className="material-symbols-outlined">filter_list</span>
-            </button>
+                <option value="recent">Más recientes</option>
+                <option value="old">Más antiguos</option>
+                <option value="nameAsc">Nombre (A-Z)</option>
+                <option value="nameDesc">Nombre (Z-A)</option>
+              </select>
+              <span className="material-symbols-outlined select-icon">
+                expand_more
+              </span>
+            </div>
+            <div className="select-wrapper">
+              <select
+                className="select-filter"
+                value={durationFilter}
+                onChange={(e) => setDurationFilter(e.target.value)}
+              >
+                <option value="" disabled>
+                  Duración
+                </option>
+
+                <option value="all">Todas</option>
+                <option value="short">&lt; 30 s</option>
+                <option value="medium">30 s - 1:30</option>
+                <option value="long">&gt; 1:30</option>
+              </select>
+              <span className="material-symbols-outlined select-icon">
+                expand_more
+              </span>
+            </div>
           </div>
         </section>
 
@@ -167,13 +243,23 @@ export default function VideosLibrary() {
                         alt={video.nombre_archivo}
                       />
                     ) : (
-                      <div className="thumb-placeholder">⚽</div>
+                      <div className="thumb-placeholder">
+                        {isProcessing ? (
+                          <span className="material-symbols-outlined processing-icon">
+                            autorenew
+                          </span>
+                        ) : (
+                          <span className="material-symbols-outlined">
+                            video_library
+                          </span>
+                        )}
+                      </div>
                     )}
 
                     {video.estado_procesamiento === "procesando" && (
                       <div className="processing-overlay">
                         <div className="spinner" />
-                        <span>IA Procesando</span>
+                        <span>Generando análisis táctico...</span>
                       </div>
                     )}
 
@@ -186,24 +272,43 @@ export default function VideosLibrary() {
                   <div className="card-body">
                     <div className="card-top">
                       <h3>{video.nombre_archivo}</h3>
-                      <span className="material-symbols-outlined">
-                        more_vert
-                      </span>
                     </div>
 
                     <div className="card-meta">
                       <span className="material-symbols-outlined">
                         calendar_today
                       </span>
-                      <span>{video.fecha_subida}</span>
-                    </div>
 
-                    <div className="card-footer">
-                      <span className={`status ${video.estado_procesamiento}`}>
-                        {video.estado_procesamiento}
+                      <span>{formatDate(video.fecha_subida)}</span>
+
+                      <span className="separator">•</span>
+
+                      <span className="material-symbols-outlined">
+                        schedule
                       </span>
-                      <div className="card-meta">
+
+                      <span>
+                        {Math.floor(duration / 60)}:
+                        {(duration % 60).toString().padStart(2, "0")}
+                      </span>
+                      <div className="card-meta fps-meta">
+                        <span className="separator">•</span>
+                        <span className="material-symbols-outlined">movie</span>
+
                         <span>{video.fps} FPS</span>
+                      </div>
+                    </div>
+                    <div className="card-footer">
+                      <div className="footer-left">
+                        <span
+                          className={`status ${video.estado_procesamiento}`}
+                        >
+                          <span className="material-symbols-outlined">
+                            {statusInfo[video.estado_procesamiento]?.icon}
+                          </span>
+
+                          {statusInfo[video.estado_procesamiento]?.text}
+                        </span>
                       </div>
 
                       {video.estado_procesamiento === "completado" && (
@@ -213,7 +318,7 @@ export default function VideosLibrary() {
                             navigate(`/reproductor/${video.id_video}`)
                           }
                         >
-                          Ver Táctica
+                          Ver táctica
                         </button>
                       )}
                     </div>

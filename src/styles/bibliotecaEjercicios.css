@@ -479,7 +479,7 @@ button:disabled{
     gap:12px;
 }
 
-.info-card{
+.info-card-biblioteca{
     flex:1;
     display:flex;
     align-items:center;
@@ -491,26 +491,26 @@ button:disabled{
     transition:.2s;
 }
 
-.info-card:hover{
+.info-card-biblioteca:hover{
 
     transform:translateY(-2px);
 
     border-color:#2f7f33;
 }
 
-.info-card .material-symbols-outlined{
+.info-card-biblioteca .material-symbols-outlined{
     font-size:30px;
     color:#5bc76b;
 }
 
-.info-card small{
+.info-card-biblioteca small{
     display:block;
     color:#9fa8a1;
     font-size:11px;
     margin-bottom:3px;
 }
 
-.info-card strong{
+.info-card-biblioteca strong{
     font-size:18px;
     color:white;
 }

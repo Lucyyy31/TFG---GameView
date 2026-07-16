@@ -1318,6 +1318,7 @@ export default function Entrenamientos() {
               className="btn-primary save-exercise-btn"
               onClick={saveExercise}
             >
+              <span className="material-symbols-outlined">save</span>
               Guardar ejercicio
             </button>
             <button
@@ -1330,12 +1331,14 @@ export default function Entrenamientos() {
                 });
               }}
             >
+              <span className="material-symbols-outlined">download</span>
               Exportar ejercicio
             </button>
             <button
               className="save-btn danger"
               onClick={() => setConfirmDelete(true)}
             >
+              <span className="material-symbols-outlined">delete</span>
               Eliminar borrador
             </button>
           </div>

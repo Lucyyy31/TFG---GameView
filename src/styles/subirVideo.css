@@ -18,13 +18,27 @@
   padding: 28px;
   box-shadow: 0 20px 60px rgba(0,0,0,0.35);
 }
-
+.upload-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
 /* HEADER */
-.upload-header h1 {
+.upload-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
   font-size: 30px;
   font-weight: 900;
   letter-spacing: 0.5px;
-  color: #ffffff;
+  color: #fff;
+}
+
+.upload-title .material-symbols-outlined {
+  font-size: 34px;
+  color: #2f7f33;
 }
 
 /* GRID */
@@ -84,7 +98,7 @@
   gap: 20px;
 }
 
-.field {
+.field-video{
   margin: 10px;
   padding: 14px 16px;
 
@@ -99,7 +113,7 @@
   gap: 6px;
 }
 
-.field label {
+.field-video label {
   margin-left: 6px;
   font-size: 15px;
   color: #87da82;
@@ -117,7 +131,7 @@
 
 
 /* punto decorativo más suave */
-.field label ::before {
+.field-video label ::before {
   content: "";
   width: 10px;
   height: 10px;
@@ -128,7 +142,7 @@
 
   box-shadow: 0 0 12px rgba(47,127,51,0.35);
 }
-.field label ::after {
+.field-video label ::after {
   content: "";
   flex: 1;
   height: 1px;
@@ -144,7 +158,7 @@
   opacity: 0.6;
 }
 
-.field input {
+.field-video input {
   width: 100%;
   margin-top: 6px;
   padding: 12px;
@@ -157,7 +171,7 @@
   margin-right: 6px;
 }
 
-.field input:focus {
+.field-video input:focus {
   border-color: #2f7f33;
   box-shadow: 0 0 0 2px rgba(47,127,51,0.2);
 }

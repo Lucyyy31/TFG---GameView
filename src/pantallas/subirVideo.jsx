@@ -81,14 +81,17 @@ function SubirVideo() {
     <div className="subir-container">
       <div className="upload-card">
         <div className="upload-header">
-          <h1>Subir vídeo</h1>
+          <h1 className="upload-title">
+            <span className="material-symbols-outlined">videocam</span>
+            <span>Subir vídeo</span>
+          </h1>
           <p>Prepara el análisis táctico del partido</p>
         </div>
 
         <div className="upload-content">
           {/* DROPZONE */}
           <div className={`drop-zone ${errors.file ? "error" : ""}`}>
-            <span className="material-symbols-outlined icon">cloud_upload</span>
+            <span className="material-symbols-outlined icon">upload</span>
 
             <h3>{file ? "Vídeo cargado" : "Selecciona o arrastra un vídeo"}</h3>
             <p>MP4 · Máx 2GB</p>
@@ -106,8 +109,8 @@ function SubirVideo() {
           {/* FORM */}
           <div className="upload-form">
             {/* TITLE */}
-            <div className={`field ${errors.title ? "error" : ""}`}>
-              <label className="field-label">Título del vídeo *</label>
+            <div className={`field-video ${errors.title ? "error" : ""}`}>
+              <label className="field-video-label">Título del vídeo *</label>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -119,8 +122,8 @@ function SubirVideo() {
             </div>
 
             {/* TAGS INPUT */}
-            <div className="field">
-              <label className="field-label">Tags</label>
+            <div className="field-video">
+              <label className="field-video-label">Tags</label>
 
               <div className="tag-input-wrapper">
                 <input
@@ -149,8 +152,8 @@ function SubirVideo() {
                 ))}
               </div>
             </div>
-            <div className="field">
-              <label className="field-label">Tipo de vídeo</label>
+            <div className="field-video">
+              <label className="field-video-label">Tipo de vídeo</label>
 
               <div className="segmented">
                 <button

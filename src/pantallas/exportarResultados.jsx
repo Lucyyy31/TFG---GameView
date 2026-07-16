@@ -74,6 +74,8 @@ export default function ExportarResultados() {
     beneficios: true,
     materiales: true,
     duracion: true,
+    jugadores: true,
+    roles: true,
   });
 
   const handleDownload = async () => {
@@ -107,6 +109,10 @@ export default function ExportarResultados() {
 
     // ================= HELPERS =================
     const addBox = (title, content) => {
+      if (y > pageHeight - 40) {
+        doc.addPage();
+        y = 20;
+      }
       if (!content) content = "-";
 
       doc.setFillColor(240, 248, 241);
@@ -153,15 +159,32 @@ export default function ExportarResultados() {
     if (pdfOptions.duracion) {
       addBox("Duración", `${ejercicio?.duracion_min} min`);
     }
+    if (pdfOptions.materiales) {
+      addBox(
+        "Material utilizado",
+        `
+Balones: ${exerciseMaterials.ball}
+Porterías: ${exerciseMaterials.goal}
+Conos: ${exerciseMaterials.cone}
+Vallas: ${exerciseMaterials.hurdle}
+`,
+      );
+    }
 
     // ================= JUGADORES =================
-    addSection("Jugadores");
+    if (pdfOptions.jugadores) {
+      addSection("Jugadores");
 
-    addBox(
-      "Total jugadores",
-      `${elements.filter((e) => e.type === "player").length}`,
-    );
+      addBox(
+        "Total jugadores",
+        `${elements.filter((e) => e.type === "player").length}`,
+      );
 
+      addBox(
+        "Materiales totales",
+        `${elements.filter((e) => e.type === "material").length}`,
+      );
+    }
     // ================= ROLES =================
     const roles = elements
       .filter((e) => e.type === "player")
@@ -170,27 +193,29 @@ export default function ExportarResultados() {
         return acc;
       }, {});
 
-    addSection("Distribución de roles");
+    if (pdfOptions.roles) {
+      addSection("Distribución de roles");
 
-    Object.entries(roleCategories).forEach(([category, roleList]) => {
-      const filtered = roleList
-        .filter((r) => roles[r])
-        .map((r) => ({
-          short: r,
-          name: getRoleName(r),
-          count: roles[r],
-        }));
+      Object.entries(roleCategories).forEach(([category, roleList]) => {
+        const filtered = roleList
+          .filter((r) => roles[r])
+          .map((r) => ({
+            short: r,
+            name: getRoleName(r),
+            count: roles[r],
+          }));
 
-      if (filtered.length === 0) return;
+        if (filtered.length === 0) return;
 
-      addBox(
-        category,
-        filtered.map((r) => `${r.name} (${r.short}): ${r.count}`).join("\n"),
-      );
-    });
+        addBox(
+          category,
+          filtered.map((r) => `${r.name} (${r.short}): ${r.count}`).join("\n"),
+        );
+      });
+    }
 
     // ================= IMAGEN =================
-    if (pitchImage) {
+    if (pdfOptions.imagen && pitchImage) {
       addSection("Campo de juego");
 
       const img = new Image();
@@ -200,7 +225,10 @@ export default function ExportarResultados() {
 
       const imgWidth = boxWidth;
       const imgHeight = (img.height * imgWidth) / img.width;
-
+      if (y + imgHeight > pageHeight - 20) {
+        doc.addPage();
+        y = 20;
+      }
       doc.addImage(pitchImage, "PNG", margin, y, imgWidth, imgHeight);
       y += imgHeight + 10;
     }
@@ -345,7 +373,10 @@ export default function ExportarResultados() {
       doc.text("Comparativa gráfica", margin, y);
 
       y += 6;
-
+      if (y + imgHeight > pageHeight - 20) {
+        doc.addPage();
+        y = 20;
+      }
       doc.addImage(metrics.chartsImage, "PNG", margin, y, imgWidth, imgHeight);
 
       y += imgHeight + 12;
@@ -504,11 +535,14 @@ export default function ExportarResultados() {
           {/* LEFT - PREVIEW */}
           <div className="export-preview">
             <div className="preview-header">
-              {exportMode === "exercise"
-                ? "Exportar ejercicio"
-                : exportMode === "video"
-                  ? "Exportar vídeo"
-                  : "Exportar métricas"}
+              <h1>
+                {exportMode === "exercise"
+                  ? "Exportar ejercicio"
+                  : exportMode === "video"
+                    ? "Exportar vídeo"
+                    : "Exportar métricas"}
+              </h1>
+
               <p>
                 {exportMode === "exercise"
                   ? "Previsualiza cómo se generará el documento."
@@ -518,13 +552,7 @@ export default function ExportarResultados() {
               </p>
             </div>
 
-            <div className="preview-device">
-              <div className="device-topbar">
-                <span />
-                <span />
-                <span />
-              </div>
-
+            <div className="preview-card">
               <div className="device-screen">
                 {exportMode === "video" ? (
                   <div className="video-preview">
@@ -547,7 +575,7 @@ export default function ExportarResultados() {
                       <span className="pdf-badge">{ejercicio?.tipo}</span>
                     </div>
 
-                    {pitchImage && (
+                    {pdfOptions.imagen && pitchImage && (
                       <img
                         src={pitchImage}
                         alt="Campo"
@@ -558,39 +586,114 @@ export default function ExportarResultados() {
                     <div className="pdf-info-grid">
                       {pdfOptions.descripcion && (
                         <div className="info-card">
-                          <h4>Descripción</h4>
-                          <p>{ejercicio?.descripcion}</p>
+                          <span className="material-symbols-outlined">
+                            description
+                          </span>
+
+                          <div>
+                            <h4>Descripción</h4>
+                            <p>{ejercicio?.descripcion}</p>
+                          </div>
                         </div>
                       )}
 
                       {pdfOptions.objetivos && (
                         <div className="info-card">
-                          <h4>Objetivos</h4>
-                          <p>{ejercicio?.objetivos}</p>
+                          <span className="material-symbols-outlined">
+                            flag
+                          </span>
+
+                          <div>
+                            <h4>Objetivos</h4>
+                            <p>{ejercicio?.objetivos}</p>
+                          </div>
                         </div>
                       )}
 
                       {pdfOptions.beneficios && (
                         <div className="info-card">
-                          <h4>Beneficios</h4>
-                          <p>{ejercicio?.beneficios}</p>
+                          <span className="material-symbols-outlined">
+                            emoji_events
+                          </span>
+
+                          <div>
+                            <h4>Beneficios</h4>
+                            <p>{ejercicio?.beneficios}</p>
+                          </div>
                         </div>
                       )}
 
                       {pdfOptions.duracion && (
                         <div className="info-card">
-                          <h4>Duración</h4>
-                          <p>{ejercicio?.duracion_min} min</p>
+                          <span className="material-symbols-outlined">
+                            schedule
+                          </span>
+
+                          <div>
+                            <h4>Duración</h4>
+                            <p>{ejercicio?.duracion_min}</p>
+                          </div>
                         </div>
                       )}
                     </div>
 
                     {pdfOptions.materiales && (
                       <div className="materials-preview">
-                        <div>⚽ {exerciseMaterials.ball}</div>
-                        <div>🥅 {exerciseMaterials.goal}</div>
-                        <div>🟠 {exerciseMaterials.cone}</div>
-                        <div>🟣 {exerciseMaterials.hurdle}</div>
+                        <div>
+                          <span className="material-symbols-outlined">
+                            sports_soccer
+                          </span>
+                          {exerciseMaterials.ball}
+                        </div>
+
+                        <div>
+                          <span className="material-symbols-outlined">
+                            rectangle
+                          </span>
+                          {exerciseMaterials.goal}
+                        </div>
+
+                        <div>
+                          <span className="material-symbols-outlined">
+                            arrow_drop_up
+                          </span>
+                          {exerciseMaterials.cone}
+                        </div>
+
+                        <div>
+                          <span className="material-symbols-outlined">
+                            fence
+                          </span>
+                          {exerciseMaterials.hurdle}
+                        </div>
+                      </div>
+                    )}
+                    {pdfOptions.jugadores && (
+                      <div className="info-card">
+                        <span className="material-symbols-outlined">
+                          groups
+                        </span>
+
+                        <div>
+                          <h4>Jugadores</h4>
+                          <p>
+                            {elements.filter((e) => e.type === "player").length}{" "}
+                            jugadores
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {pdfOptions.roles && (
+                      <div className="info-card">
+                        <span className="material-symbols-outlined">
+                          sports
+                        </span>
+
+                        <div>
+                          <h4>Roles</h4>
+                          <p>Distribución por posiciones</p>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -641,12 +744,25 @@ export default function ExportarResultados() {
 
                     <div className="image-preview-footer">
                       <span>
-                        👥 {elements.filter((e) => e.type === "player").length}
+                        <span className="material-symbols-outlined">
+                          groups
+                        </span>
+                        {elements.filter((e) => e.type === "player").length}
                       </span>
 
-                      <span>📏 {lines.length}</span>
+                      <span>
+                        <span className="material-symbols-outlined">
+                          timeline
+                        </span>
+                        {lines.length}
+                      </span>
 
-                      <span>⚽ {exerciseMaterials.ball}</span>
+                      <span>
+                        <span className="material-symbols-outlined">
+                          sports_soccer
+                        </span>
+                        {exerciseMaterials.ball}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -654,13 +770,45 @@ export default function ExportarResultados() {
             </div>
 
             <div className="filename-box">
-              <label>Nombre del archivo</label>
-              <input
-                value={settings.filename}
-                onChange={(e) =>
-                  setSettings({ ...settings, filename: e.target.value })
-                }
-              />
+              <label>
+                <span className="material-symbols-outlined">
+                  drive_file_rename_outline
+                </span>
+                Nombre del archivo
+              </label>
+
+              <div className="filename-input-row">
+                <input
+                  value={settings.filename}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      filename: e.target.value,
+                    })
+                  }
+                />
+
+                <button
+                  className="filename-btn clear"
+                  onClick={() =>
+                    setSettings({
+                      ...settings,
+                      filename: "",
+                    })
+                  }
+                >
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+
+                <button
+                  className="filename-btn accept"
+                  onClick={() => {
+                    // simplemente confirmar el nombre
+                  }}
+                >
+                  <span className="material-symbols-outlined">check</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -668,7 +816,10 @@ export default function ExportarResultados() {
           <div className="export-settings">
             {/* TYPE SELECTOR */}
             <div className="glass-card">
-              <h3>Método de exportación</h3>
+              <h3>
+                <span className="material-symbols-outlined">save</span>
+                Método de exportación
+              </h3>
 
               <div className="segmented">
                 {exportMode === "exercise" && (
@@ -701,7 +852,12 @@ export default function ExportarResultados() {
             {/* PDF OPTIONS */}
             {exportMode === "exercise" && exportType === "pdf" && (
               <div className="glass-card pdf-options-card">
-                <h3>Contenido del PDF</h3>
+                <h3>
+                  <span className="material-symbols-outlined">
+                    picture_as_pdf
+                  </span>
+                  Contenido del PDF
+                </h3>
 
                 <div className="pdf-toggle-grid">
                   {Object.entries(pdfOptions).map(([key, value]) => (
@@ -728,6 +884,8 @@ export default function ExportarResultados() {
                           {key === "beneficios" && "emoji_events"}
                           {key === "materiales" && "sports_soccer"}
                           {key === "duracion" && "schedule"}
+                          {key === "jugadores" && "groups"}
+                          {key === "roles" && "sports"}
                         </span>
 
                         <span className="toggle-text">
@@ -772,7 +930,10 @@ export default function ExportarResultados() {
             {/* IMAGE OPTIONS */}
             {exportMode === "exercise" && exportType === "image" && (
               <div className="glass-card">
-                <h3>Exportación de imagen</h3>
+                <h3>
+                  <span className="material-symbols-outlined">image</span>
+                  Exportación de imagen
+                </h3>
 
                 <div className="row">
                   <div className="setting-box">
@@ -884,7 +1045,10 @@ export default function ExportarResultados() {
             )}
             {exportMode === "video" && (
               <div className="glass-card">
-                <h3>Exportación de vídeo</h3>
+                <h3>
+                  <span className="material-symbols-outlined">movie</span>
+                  Exportación de vídeo
+                </h3>
 
                 <div className="video-export-info">
                   <span className="material-symbols-outlined">movie</span>
@@ -909,6 +1073,7 @@ export default function ExportarResultados() {
             {/* ACTIONS */}
             <div className="action-card">
               <button className="primary-action" onClick={handleExport}>
+                <span className="material-symbols-outlined">download</span>
                 Descargar
               </button>
             </div>

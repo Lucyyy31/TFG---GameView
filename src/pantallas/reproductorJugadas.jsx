@@ -185,6 +185,7 @@ export default function VideoPlayer() {
               });
             }}
           >
+            <span className="material-symbols-outlined">download</span>
             Exportar video
           </button>
         </aside>
