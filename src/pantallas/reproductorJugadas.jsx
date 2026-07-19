@@ -10,6 +10,8 @@ export default function VideoPlayer() {
   const [view, setView] = useState("real");
   const [heatmapOpen, setHeatmapOpen] = useState(false);
   const [networkOpen, setNetworkOpen] = useState(false);
+  const [heatmapFilter, setHeatmapFilter] = useState("all");
+  const [networkFilter, setNetworkFilter] = useState("all");
   const navigate = useNavigate();
   const { idVideo } = useParams();
   const [video, setVideo] = useState(null);
@@ -107,7 +109,11 @@ export default function VideoPlayer() {
               </div>
 
               <div className="va__miniBox">
-                <Heatmap idVideo={idVideo} />
+                <Heatmap
+                  idVideo={idVideo}
+                  filter={heatmapFilter}
+                  setFilter={setHeatmapFilter}
+                />
               </div>
             </div>
 
@@ -119,7 +125,11 @@ export default function VideoPlayer() {
               </div>
 
               <div className="va__miniBox">
-                <RedPases idVideo={idVideo} />
+                <RedPases
+                  idVideo={idVideo}
+                  filter={networkFilter}
+                  setFilter={setNetworkFilter}
+                />
               </div>
             </div>
           </section>
@@ -153,11 +163,20 @@ export default function VideoPlayer() {
             <p className="va__label">Información</p>
             <h3>{video.nombre_archivo}</h3>
 
-            <p>🎬 {view === "real" ? "Vídeo procesado" : "Vista táctica 2D"}</p>
+            <p className="va__infoRow">
+              <span className="material-symbols-outlined">movie</span>
+              {view === "real" ? "Vídeo procesado" : "Vista táctica 2D"}
+            </p>
 
-            <p>⏱ {formatTime(currentTime)}</p>
+            <p className="va__infoRow">
+              <span className="material-symbols-outlined">schedule</span>
+              {formatTime(currentTime)}
+            </p>
 
-            <p>🎞 Frame {frame}</p>
+            <p className="va__infoRow">
+              <span className="material-symbols-outlined">movie_info</span>
+              Frame {frame}
+            </p>
 
             <p>
               <strong>FPS:</strong> {video.fps}
@@ -194,10 +213,18 @@ export default function VideoPlayer() {
       {/* HEATMAP MODAL */}
       {heatmapOpen && (
         <div className="va__modal" onClick={() => setHeatmapOpen(false)}>
-          <div className="va__modalContent">
+          <div
+            className="va__modalContent"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2>Heatmap - Expanded View</h2>
+
             <div className="va__big">
-              <Heatmap idVideo={idVideo} />
+              <Heatmap
+                idVideo={idVideo}
+                filter={heatmapFilter}
+                setFilter={setHeatmapFilter}
+              />
             </div>
           </div>
         </div>
@@ -206,10 +233,18 @@ export default function VideoPlayer() {
       {/* NETWORK MODAL */}
       {networkOpen && (
         <div className="va__modal" onClick={() => setNetworkOpen(false)}>
-          <div className="va__modalContent">
+          <div
+            className="va__modalContent"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2>Pass Network - Expanded View</h2>
+
             <div className="va__big">
-              <RedPases idVideo={idVideo} />
+              <RedPases
+                idVideo={idVideo}
+                filter={networkFilter}
+                setFilter={setNetworkFilter}
+              />
             </div>
           </div>
         </div>

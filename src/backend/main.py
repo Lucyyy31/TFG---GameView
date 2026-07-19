@@ -512,8 +512,8 @@ def get_video_metadata(video_path):
         "fps": round(fps),
         "duracion": duration,
         "frames": int(total_frames),
-        "width": width,
-        "height": height
+        "ancho_video": width,
+        "alto_video": height
     }        
         
 
@@ -569,22 +569,26 @@ async def upload_video(
         ruta,
         duracion,
         fps,
+        ancho_video,
+        alto_video,
         estado_procesamiento,
         tags,
         tipo_video,
         fecha_subida
     )
-    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,NOW())
+    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW())
     """, (
-        id_usuario,
-        title,
-        video_path,
-        metadata["duracion"],
-        metadata["fps"],
-        "pendiente",
-        tags,
-        tipo_video
-    ))
+    id_usuario,
+    title,
+    video_path,
+    metadata["duracion"],
+    metadata["fps"],
+    metadata["ancho_video"],
+    metadata["alto_video"],
+    "pendiente",
+    tags,
+    tipo_video
+))
 
     conn.commit()
 
@@ -846,20 +850,51 @@ def get_formation_types():
 # HACER MAPA DE CALOR
 # -----------------------------
 @app.get("/api/video/{id_video}/heatmap")
-def get_heatmap(id_video: int, equipo: str = None):
+def get_heatmap(
+    id_video: int,
+    equipo: str | None = Query(default=None)
+):
 
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
+
+    # -------------------------------------
+    # Obtener tamaño del vídeo
+    # -------------------------------------
+
+    cursor.execute("""
+        SELECT
+            ancho_video,
+            alto_video
+        FROM videos
+        WHERE id_video=%s
+    """, (id_video,))
+
+    video = cursor.fetchone()
+
+    if video is None:
+        cursor.close()
+        conn.close()
+
+        return {
+            "success": False,
+            "message": "Vídeo no encontrado"
+        }
+
+    # -------------------------------------
+    # Obtener posiciones
+    # -------------------------------------
 
     sql = """
         SELECT
             p.x,
             p.y
         FROM posiciones p
-        JOIN jugadores_video j
-            ON p.id_jugador = j.id_jugador
-        WHERE j.id_video=%s
-        AND j.tipo='jugador'
+        INNER JOIN jugadores_video j
+            ON p.id_jugador=j.id_jugador
+        WHERE
+            j.id_video=%s
+            AND j.tipo='jugador'
     """
 
     params = [id_video]
@@ -877,9 +912,15 @@ def get_heatmap(id_video: int, equipo: str = None):
 
     return {
         "success": True,
+        "width": video["ancho_video"],
+        "height": video["alto_video"],
         "positions": posiciones
     }
     
+from collections import defaultdict
+from math import hypot
+from fastapi import Query
+
 @app.get("/api/video/{id_video}/pass-network")
 def get_pass_network(
     id_video: int,
@@ -888,6 +929,24 @@ def get_pass_network(
 
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
+
+    # -------------------------------------------------------
+    # Obtener FPS del vídeo
+    # -------------------------------------------------------
+
+    cursor.execute("""
+        SELECT fps
+        FROM videos
+        WHERE id_video = %s
+    """, (id_video,))
+
+    video = cursor.fetchone()
+
+    fps = video["fps"] if video else 25
+
+    # -------------------------------------------------------
+    # Obtener posiciones
+    # -------------------------------------------------------
 
     cursor.execute("""
         SELECT
@@ -917,6 +976,22 @@ def get_pass_network(
         }
 
     # -------------------------------------------------------
+    # Contar cuántos frames aparece cada jugador
+    # -------------------------------------------------------
+
+    frames_por_tracking = defaultdict(int)
+
+    for d in datos:
+        if d["tipo"] == "jugador":
+            frames_por_tracking[d["id_tracking"]] += 1
+
+    # El jugador debe aparecer al menos 2 segundos
+    MIN_FRAMES = max(30, int(fps * 2))
+
+    print(f"FPS: {fps}")
+    print(f"MIN_FRAMES: {MIN_FRAMES}")
+
+    # -------------------------------------------------------
     # Agrupar por frame
     # -------------------------------------------------------
 
@@ -942,6 +1017,10 @@ def get_pass_network(
 
         elif d["tipo"] == "jugador":
 
+            # Ignorar tracks demasiado cortos
+            if frames_por_tracking[d["id_tracking"]] < MIN_FRAMES:
+                continue
+
             if equipo and d["equipo"] != equipo:
                 continue
 
@@ -964,41 +1043,31 @@ def get_pass_network(
             continue
 
         nodes.append({
-
             "id": tracking,
-
             "team": m["team"],
-
             "x": m["sumx"] / m["count"],
-
             "y": m["sumy"] / m["count"]
-
         })
 
     # -------------------------------------------------------
-    # Detectar pases
+    # Estimar posesión por frame
     # -------------------------------------------------------
 
-    edges = defaultdict(int)
+    MIN_DISTANCIA = 70
 
-    ultimo_poseedor = None
-
-    MIN_DISTANCIA = 120
+    posesion = []
 
     for frame in sorted(frames.keys()):
 
         ball = frames[frame]["ball"]
-
         jugadores = frames[frame]["players"]
 
-        if ball is None:
-            continue
-
-        if len(jugadores) == 0:
+        if ball is None or len(jugadores) == 0:
+            posesion.append(None)
             continue
 
         mejor = None
-        mejor_dist = 999999
+        mejor_dist = float("inf")
 
         for j in jugadores:
 
@@ -1008,33 +1077,112 @@ def get_pass_network(
             )
 
             if d < mejor_dist:
-
                 mejor_dist = d
-
                 mejor = j
 
-        if mejor is None:
+        if mejor is None or mejor_dist > MIN_DISTANCIA:
+            posesion.append(None)
+        else:
+            posesion.append(mejor)
+
+    # -------------------------------------------------------
+    # Rellenar huecos pequeños (balón perdido)
+    # -------------------------------------------------------
+
+    MAX_HUECO = 8
+
+    i = 0
+
+    while i < len(posesion):
+
+        if posesion[i] is not None:
+            i += 1
             continue
 
-        if mejor_dist > MIN_DISTANCIA:
+        inicio = i
+
+        while i < len(posesion) and posesion[i] is None:
+            i += 1
+
+        fin = i
+
+        if (
+            inicio > 0
+            and fin < len(posesion)
+            and (fin - inicio) <= MAX_HUECO
+        ):
+
+            antes = posesion[inicio - 1]
+            despues = posesion[fin]
+
+            if (
+                antes is not None
+                and despues is not None
+                and antes["id_tracking"] == despues["id_tracking"]
+            ):
+
+                for k in range(inicio, fin):
+                    posesion[k] = antes
+
+    # -------------------------------------------------------
+    # Detectar cambios estables de posesión
+    # -------------------------------------------------------
+
+    POSESION_MINIMA = 5
+
+    edges = defaultdict(int)
+
+    ultimo_poseedor = None
+
+    candidato = None
+    frames_candidato = 0
+
+    for actual in posesion:
+
+        if actual is None:
             continue
 
         if ultimo_poseedor is None:
-
-            ultimo_poseedor = mejor
-
+            ultimo_poseedor = actual
             continue
 
-        if mejor["id_tracking"] != ultimo_poseedor["id_tracking"]:
+        if actual["id_tracking"] == ultimo_poseedor["id_tracking"]:
 
-            if mejor["equipo"] == ultimo_poseedor["equipo"]:
+            candidato = None
+            frames_candidato = 0
+            continue
+
+        if candidato is None:
+
+                candidato = actual
+                frames_candidato = 1
+                continue
+
+        if actual["id_tracking"] == candidato["id_tracking"]:
+
+                frames_candidato += 1
+
+        else:
+
+                candidato = actual
+                frames_candidato = 1
+
+        if frames_candidato >= POSESION_MINIMA:
+
+            if candidato["equipo"] == ultimo_poseedor["equipo"]:
 
                 edges[(
                     ultimo_poseedor["id_tracking"],
-                    mejor["id_tracking"]
+                    candidato["id_tracking"]
                 )] += 1
 
-            ultimo_poseedor = mejor
+                print(
+                   f"PASE {ultimo_poseedor['id_tracking']} -> {candidato['id_tracking']}"
+                )
+
+            ultimo_poseedor = candidato
+            candidato = None
+            frames_candidato = 0
 
     # -------------------------------------------------------
     # Crear aristas
@@ -1045,23 +1193,15 @@ def get_pass_network(
     for (a, b), n in edges.items():
 
         edge_list.append({
-
             "from": a,
-
             "to": b,
-
             "passes": n
-
         })
 
     return {
-
         "success": True,
-
         "nodes": nodes,
-
         "edges": edge_list
-
     }
 # -----------------------------
 # FORMACIONES

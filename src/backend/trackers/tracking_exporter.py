@@ -95,24 +95,18 @@ class TrackerExporter:
     bbox
 ):
 
+        # Centro inferior del jugador
         cx = (bbox[0] + bbox[2]) / 2
         cy = bbox[3]
 
-        punto = self.homography.transform_point((cx, cy))
-
-        if punto is None:
-            return
-
         if numero_frame == 0:
             print(
-            f"[HOMOGRAPHY] {tracking_key} | "
-            f"imagen=({cx:.1f}, {cy:.1f}) -> "
-            f"campo=({punto[0]:.1f}, {punto[1]:.1f})"
+                f"[VIDEO] {tracking_key} -> ({cx:.1f}, {cy:.1f})"
             )
 
         posiciones.append({
-        "frame": int(numero_frame),
-        "tracking_key": tracking_key,
-        "x": float(punto[0]),
-        "y": float(punto[1])
-    })
+            "frame": int(numero_frame),
+            "tracking_key": tracking_key,
+            "x": float(cx),
+            "y": float(cy)
+        })

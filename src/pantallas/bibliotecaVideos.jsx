@@ -24,7 +24,17 @@ export default function VideosLibrary() {
       const res = await fetch(`/api/videos/${usuario.id_usuario}`);
       const data = await res.json();
 
-      setVideos(data);
+      const parsedVideos = data.map((video) => ({
+        ...video,
+        tags:
+          typeof video.tags === "string"
+            ? JSON.parse(video.tags)
+            : Array.isArray(video.tags)
+              ? video.tags
+              : [],
+      }));
+
+      setVideos(parsedVideos);
     } catch (e) {
       console.error(e);
     } finally {
@@ -56,11 +66,9 @@ export default function VideosLibrary() {
     .filter((video) => {
       const text = search.toLowerCase();
 
-      const tags = Array.isArray(video.tags) ? video.tags : [];
-
       return (
         video.nombre_archivo?.toLowerCase().includes(text) ||
-        tags.some((tag) => tag.toLowerCase().includes(text))
+        video.tags.some((tag) => tag.toLowerCase().includes(text))
       );
     })
     .filter((video) => {
@@ -107,13 +115,9 @@ export default function VideosLibrary() {
   console.log(videos);
 
   function formatDate(dateString) {
-    const date = new Date(dateString);
+    if (!dateString) return "";
 
-    return date.toLocaleDateString("es-ES", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
+    return dateString.split(" ")[0];
   }
   const statusInfo = {
     completado: {
@@ -244,14 +248,20 @@ export default function VideosLibrary() {
                       />
                     ) : (
                       <div className="thumb-placeholder">
-                        {isProcessing ? (
-                          <span className="material-symbols-outlined processing-icon">
-                            autorenew
-                          </span>
+                        {video.miniatura ? (
+                          <img
+                            className="thumb-img"
+                            src={"/" + video.miniatura}
+                            alt={video.nombre_archivo}
+                          />
                         ) : (
-                          <span className="material-symbols-outlined">
-                            video_library
-                          </span>
+                          !isProcessing && (
+                            <div className="thumb-placeholder">
+                              <span className="material-symbols-outlined">
+                                video_library
+                              </span>
+                            </div>
+                          )
                         )}
                       </div>
                     )}
@@ -297,6 +307,13 @@ export default function VideosLibrary() {
 
                         <span>{video.fps} FPS</span>
                       </div>
+                    </div>
+                    <div className="video-tags">
+                      {video.tags.map((tag, index) => (
+                        <span key={index} className="video-tag">
+                          #{tag}
+                        </span>
+                      ))}
                     </div>
                     <div className="card-footer">
                       <div className="footer-left">

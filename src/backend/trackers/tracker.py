@@ -5,8 +5,11 @@ import pickle
 from ultralytics import YOLO
 from sklearn.cluster import KMeans
 from utils import get_center_of_bbox, get_bbox_width
+from math import hypot
+from pathlib import Path
 
-
+BASE_DIR = Path(__file__).resolve().parent.parent
+TRACKER_CFG = BASE_DIR / "trackers" / "bytetrack_custom.yaml"
 class Tracker:
     def __init__(self, model_path):
         self.model = YOLO(model_path)
@@ -18,8 +21,9 @@ class Tracker:
         self.color_cache = {}
         self.team_colors = {
     "team_0": [255, 0, 0],      # azul (BGR)
-    "team_1": [0, 0, 255]       # rojo
+    "team_1": [0, 0, 255]       # rojo   
 }
+    
 
     # ---------------- TRACKING (YOLO) ---------------- #
 
@@ -28,13 +32,15 @@ class Tracker:
         if read_from_stub and stub_path is not None and os.path.exists(stub_path):
             with open(stub_path, "rb") as f:
                 return pickle.load(f)
-
+        print(TRACKER_CFG)
+        print(TRACKER_CFG.exists())
         results = self.model.track(
         source=video_path,
         persist=True,
         conf=0.4,
         stream=True,
         imgsz=320,
+        tracker=str(TRACKER_CFG),
         verbose=False
     )
         print("Track() ha devuelto el generador")
@@ -282,3 +288,113 @@ class Tracker:
             output_video_frames.append(frame)
 
         return output_video_frames
+    
+    
+   
+
+    def merge_track_ids(self, tracks, max_gap_frames=15, max_distance_px=80):
+        """
+     Fusiona IDs del tracker que probablemente pertenecen al mismo jugador.
+
+     Criterios:
+        - mismo equipo
+        - el segundo track aparece poco después de desaparecer el primero
+            - la distancia entre la última posición y la primera del nuevo track es pequeña
+    """
+
+        # ----------------------------
+        # Construir información de cada track
+        # ----------------------------
+
+        track_info = {}
+
+        total_frames = len(tracks["players"])
+
+        for frame in range(total_frames):
+
+            for track_id, player in tracks["players"][frame].items():
+
+                x = (player["bbox"][0] + player["bbox"][2]) / 2
+                y = player["bbox"][3]
+
+                if track_id not in track_info:
+
+                    track_info[track_id] = {
+                        "team": player["team"],
+                        "first_frame": frame,
+                        "last_frame": frame,
+                        "first_pos": (x, y),
+                        "last_pos": (x, y),
+                    }
+
+                else:
+
+                    track_info[track_id]["last_frame"] = frame
+                    track_info[track_id]["last_pos"] = (x, y)
+
+        # ----------------------------
+        # Buscar equivalencias
+        # ----------------------------
+
+        replacements = {}
+
+        ids = sorted(track_info.keys())
+
+        for old_id in ids:
+
+            if old_id in replacements:
+                continue
+
+            old = track_info[old_id]
+
+            for new_id in ids:
+
+                if new_id == old_id:
+                    continue
+
+                if new_id in replacements:
+                    continue
+
+                new = track_info[new_id]
+
+                # mismo equipo
+                if old["team"] != new["team"]:
+                    continue
+
+                # el nuevo debe aparecer después
+                gap = new["first_frame"] - old["last_frame"]
+
+                if gap <= 0 or gap > max_gap_frames:
+                    continue
+
+                dist = hypot(
+                    old["last_pos"][0] - new["first_pos"][0],
+                    old["last_pos"][1] - new["first_pos"][1],
+                )
+
+                if dist > max_distance_px:
+                    continue
+
+                replacements[new_id] = old_id
+
+        print("Fusiones encontradas:")
+        for k, v in replacements.items():
+            print(f"{k} -> {v}")
+
+        # ----------------------------
+        # Aplicar cambios
+        # ----------------------------
+
+        for frame in range(total_frames):
+
+            nuevos = {}
+
+            for track_id, player in tracks["players"][frame].items():
+
+                final_id = replacements.get(track_id, track_id)
+
+                nuevos[final_id] = player
+
+            tracks["players"][frame] = nuevos
+
+        return tracks;

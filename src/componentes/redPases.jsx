@@ -1,15 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import campo from "../imagenes/campo.jpg";
 import "../styles/redPases.css";
 
-export default function RedPases({ idVideo }) {
+export default function RedPases({ idVideo, filter, setFilter }) {
   const canvasRef = useRef(null);
   const imageRef = useRef(null);
 
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
-
-  const [team, setTeam] = useState("all");
 
   // -----------------------------
   // Cargar datos
@@ -18,8 +15,8 @@ export default function RedPases({ idVideo }) {
   useEffect(() => {
     let url = `/api/video/${idVideo}/pass-network`;
 
-    if (team !== "all") {
-      url += `?equipo=${team}`;
+    if (filter !== "all") {
+      url += `?equipo=${filter}`;
     }
 
     fetch(url)
@@ -43,7 +40,7 @@ export default function RedPases({ idVideo }) {
         setNodes(data.nodes);
         setEdges(data.edges);
       });
-  }, [idVideo, team]);
+  }, [idVideo, filter]);
 
   // -----------------------------
   // Dibujar
@@ -95,7 +92,7 @@ export default function RedPases({ idVideo }) {
             margin +
             ((n.y - minY) / (maxY - minY || 1)) * (canvas.height - margin * 2),
 
-          team: n.team,
+          filter: n.filter,
         };
       });
 
@@ -137,7 +134,7 @@ export default function RedPases({ idVideo }) {
 
         ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
 
-        ctx.fillStyle = p.team === "team_0" ? "#2196f3" : "#f44336";
+        ctx.fillStyle = p.filter === "team_0" ? "#2196f3" : "#f44336";
 
         ctx.fill();
 
@@ -167,8 +164,8 @@ export default function RedPases({ idVideo }) {
     <div className="networkWrapper">
       <select
         className="networkSelect"
-        value={team}
-        onChange={(e) => setTeam(e.target.value)}
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
       >
         <option value="all">Todos</option>
         <option value="team_0">Equipo Azul</option>
@@ -176,8 +173,6 @@ export default function RedPases({ idVideo }) {
       </select>
 
       <div className="networkField">
-        <img ref={imageRef} src={campo} alt="Campo" className="networkImage" />
-
         <canvas ref={canvasRef} className="networkCanvas" />
       </div>
     </div>

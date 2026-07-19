@@ -59,6 +59,7 @@ def run_pipeline(video_path, tipo_video):
     tracks = tracker.get_object_tracks(str(video_path))
     del tracker.model
     gc.collect()
+    tracks = tracker.merge_track_ids(tracks)
     # -------------------------
     # LEER VÍDEO
     # -------------------------

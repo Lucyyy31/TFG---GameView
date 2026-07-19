@@ -559,3 +559,27 @@ body {
         transform: rotate(360deg);
     }
 }
+
+.video-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  margin-bottom: 10px;
+}
+
+.video-tag {
+  background: rgba(33, 150, 243, 0.12);
+  color: #2196f3;
+  border: 1px solid rgba(33, 150, 243, 0.3);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: 0.2s;
+}
+
+.video-tag:hover {
+  background: #2196f3;
+  color: white;
+}

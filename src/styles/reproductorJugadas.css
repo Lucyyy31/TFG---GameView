@@ -299,3 +299,79 @@
   margin-top: 10px;
   border-radius: 10px;
 }
+/* SELECTS (Heatmap + Pass Network) */
+.heatmapSelect,
+.networkSelect {
+  width: 180px;
+  padding: 10px 42px 10px 14px;
+
+  background: #202c21;
+  color: #f1f5f1;
+
+  border: 1px solid #3a4b3b;
+  border-radius: 10px;
+
+  font-family: "Lexend", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+
+  cursor: pointer;
+
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  transition: all .2s ease;
+
+  /* Flecha */
+  background-image:
+    linear-gradient(45deg, transparent 50%, #79d27e 50%),
+    linear-gradient(135deg, #79d27e 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) calc(50% - 2px),
+    calc(100% - 12px) calc(50% - 2px);
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+
+.heatmapSelect:hover,
+.networkSelect:hover {
+  border-color: #4fa55a;
+  background-color: #243225;
+}
+
+.heatmapSelect:focus,
+.networkSelect:focus {
+  outline: none;
+  border-color: #59c56a;
+  box-shadow: 0 0 0 3px rgba(89, 197, 106, .18);
+}
+
+.heatmapSelect option,
+.networkSelect option {
+  background: #202c21;
+  color: #f1f5f1;
+}
+.heatmapWrapper,
+.networkWrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+}
+
+.heatmapField,
+.networkField {
+    flex: 1;
+}
+.va__infoRow{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:8px 0;
+}
+
+.va__infoRow .material-symbols-outlined{
+    font-size:20px;
+    color:#7fd48b;
+}
