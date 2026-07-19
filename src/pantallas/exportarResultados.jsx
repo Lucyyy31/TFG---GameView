@@ -77,6 +77,54 @@ export default function ExportarResultados() {
     jugadores: true,
     roles: true,
   });
+  const [metricPdfOptions, setMetricPdfOptions] = useState({
+    resumen: true,
+    graficos: true,
+    fases: true,
+    anchura: true,
+    profundidad: true,
+    superficie: true,
+    distancia: true,
+    compacidad: true,
+  });
+
+  const metricList = [
+    {
+      option: "anchura",
+      label: "Anchura",
+      key: "anchura_media",
+      unit: " px",
+      decimals: 1,
+    },
+    {
+      option: "profundidad",
+      label: "Profundidad",
+      key: "profundidad_media",
+      unit: " px",
+      decimals: 1,
+    },
+    {
+      option: "superficie",
+      label: "Superficie",
+      key: "superficie_media",
+      unit: " px²",
+      decimals: 0,
+    },
+    {
+      option: "distancia",
+      label: "Distancia",
+      key: "distancia_media",
+      unit: " px",
+      decimals: 1,
+    },
+    {
+      option: "compacidad",
+      label: "Compacidad",
+      key: "compacidad_media",
+      unit: "",
+      decimals: 2,
+    },
+  ];
 
   const handleDownload = async () => {
     const doc = new jsPDF({
@@ -88,7 +136,6 @@ export default function ExportarResultados() {
     const margin = 15;
     let y = 0;
 
-    // 👉 DINÁMICO (clave del cambio)
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
 
@@ -357,97 +404,112 @@ Vallas: ${exerciseMaterials.hurdle}
     // =======================
     // GRÁFICAS
     // =======================
-    if (metrics.chartsImage) {
-      const img = new Image();
+    if (metricPdfOptions.graficos) {
+      if (metrics.chartsImage) {
+        const img = new Image();
 
-      img.src = metrics.chartsImage;
+        img.src = metrics.chartsImage;
 
-      await new Promise((resolve) => {
-        img.onload = resolve;
-      });
+        await new Promise((resolve) => {
+          img.onload = resolve;
+        });
 
-      const imgWidth = 180;
-      const imgHeight = (img.height * imgWidth) / img.width;
+        const imgWidth = 180;
+        const imgHeight = (img.height * imgWidth) / img.width;
 
-      doc.setFontSize(15);
-      doc.text("Comparativa gráfica", margin, y);
+        doc.setFontSize(15);
+        doc.text("Comparativa gráfica", margin, y);
 
-      y += 6;
-      if (y + imgHeight > pageHeight - 20) {
+        y += 6;
+        if (y + imgHeight > pageHeight - 20) {
+          doc.addPage();
+          y = 20;
+        }
+        doc.addImage(
+          metrics.chartsImage,
+          "PNG",
+          margin,
+          y,
+          imgWidth,
+          imgHeight,
+        );
+
+        y += imgHeight + 12;
+      }
+
+      // Si la imagen ocupa demasiado,
+      // comenzar una página nueva.
+
+      if (y > 220) {
         doc.addPage();
         y = 20;
       }
-      doc.addImage(metrics.chartsImage, "PNG", margin, y, imgWidth, imgHeight);
-
-      y += imgHeight + 12;
     }
-
-    // Si la imagen ocupa demasiado,
-    // comenzar una página nueva.
-
-    if (y > 220) {
-      doc.addPage();
-      y = 20;
-    }
-
     // =======================
     // TABLA
     // =======================
     doc.setFontSize(15);
-    doc.text("Resumen de métricas", margin, y);
+    if (metricPdfOptions.resumen) {
+      doc.text("Resumen de métricas", margin, y);
 
-    y += 10;
+      y += 10;
 
-    doc.setFontSize(11);
+      doc.setFontSize(11);
 
-    doc.text("Métrica", 15, y);
-    doc.text("Equipo 0", 70, y);
-    doc.text("Equipo 1", 100, y);
-    doc.text("Superior", 135, y);
+      doc.text("Métrica", 15, y);
+      doc.text("Equipo 0", 70, y);
+      doc.text("Equipo 1", 100, y);
+      doc.text("Superior", 135, y);
 
-    y += 4;
+      y += 4;
 
-    doc.line(15, y, 195, y);
+      doc.line(15, y, 195, y);
 
-    y += 6;
+      y += 6;
 
-    metrics.comparisonData.forEach((item) => {
-      doc.text(item.metric, 15, y);
+      metricList
+        .filter((metric) => metricPdfOptions[metric.option])
+        .forEach((metric) => {
+          const data = metrics.comparisonData.find(
+            (m) => m.metric === metric.label,
+          );
 
-      doc.text(item.value0.toString(), 70, y);
+          if (!data) return;
 
-      doc.text(item.value1.toString(), 100, y);
+          doc.text(metric.label, 15, y);
+          doc.text(data.value0.toString(), 70, y);
+          doc.text(data.value1.toString(), 100, y);
+          doc.text(data.winner, 135, y);
 
-      doc.text(item.winner, 135, y);
+          y += 8;
+        });
 
-      y += 8;
-    });
-
-    y += 5;
-
+      y += 5;
+    }
     // =======================
     // FASES
     // =======================
-    doc.setFontSize(15);
+    if (metricPdfOptions.fases) {
+      doc.setFontSize(15);
 
-    doc.text("Fases predominantes", margin, y);
+      doc.text("Fases predominantes", margin, y);
 
-    y += 10;
+      y += 10;
 
-    doc.setFontSize(11);
+      doc.setFontSize(11);
 
-    doc.text(`Equipo 0: ${metrics.team0.tipo_fase_predominante}`, margin, y);
+      doc.text(`Equipo 0: ${metrics.team0.tipo_fase_predominante}`, margin, y);
 
-    y += 8;
+      y += 8;
 
-    doc.text(`Equipo 1: ${metrics.team1.tipo_fase_predominante}`, margin, y);
+      doc.text(`Equipo 1: ${metrics.team1.tipo_fase_predominante}`, margin, y);
 
-    y += 15;
-
+      y += 15;
+    }
     // =======================
     // CONCLUSIÓN AUTOMÁTICA
     // =======================
-    const winners = metrics.comparisonData.reduce(
+    const winners = filteredMetrics.reduce(
       (acc, item) => {
         if (item.winner === "Equipo 0") acc.team0++;
         else if (item.winner === "Equipo 1") acc.team1++;
@@ -500,7 +562,12 @@ Vallas: ${exerciseMaterials.hurdle}
 
     doc.save(`${settings.filename}.pdf`);
   };
-
+  const filteredMetrics = metricList
+    .filter((metric) => metricPdfOptions[metric.option])
+    .map((metric) =>
+      metrics.comparisonData.find((m) => m.metric === metric.label),
+    )
+    .filter(Boolean);
   const handleExport = () => {
     switch (exportMode) {
       case "exercise":
@@ -517,6 +584,41 @@ Vallas: ${exerciseMaterials.hurdle}
       default:
         return;
     }
+  };
+
+  const metricInfo = {
+    resumen: {
+      label: "Resumen",
+      icon: "table_chart",
+    },
+    graficos: {
+      label: "Gráficas",
+      icon: "bar_chart",
+    },
+    fases: {
+      label: "Fases predominantes",
+      icon: "timeline",
+    },
+    anchura: {
+      label: "Anchura",
+      icon: "width",
+    },
+    profundidad: {
+      label: "Profundidad",
+      icon: "height",
+    },
+    superficie: {
+      label: "Superficie",
+      icon: "crop_square",
+    },
+    distancia: {
+      label: "Distancia",
+      icon: "straighten",
+    },
+    compacidad: {
+      label: "Compacidad",
+      icon: "compress",
+    },
   };
   function formatTime(seconds) {
     const h = Math.floor(seconds / 3600);
@@ -705,19 +807,29 @@ Vallas: ${exerciseMaterials.hurdle}
                       <span className="pdf-badge">Informe táctico</span>
                     </div>
 
-                    {metrics.comparisonData.map((item) => (
-                      <div className="info-card" key={item.metric}>
-                        <h4>{item.metric}</h4>
+                    {metricList
+                      .filter((metric) => metricPdfOptions[metric.option])
+                      .map((metric) => {
+                        const item = metrics.comparisonData.find(
+                          (m) => m.metric === metric.label,
+                        );
 
-                        <p>
-                          Equipo superior:
-                          <strong>{item.winner}</strong>
-                          <br />
-                          Diferencia:
-                          {item.difference}
-                        </p>
-                      </div>
-                    ))}
+                        if (!item) return null;
+
+                        return (
+                          <div className="info-card" key={item.metric}>
+                            <h4>{item.metric}</h4>
+
+                            <p>
+                              Equipo superior:
+                              <strong>{item.winner}</strong>
+                              <br />
+                              Diferencia:
+                              {item.difference}
+                            </p>
+                          </div>
+                        );
+                      })}
                   </div>
                 ) : (
                   <div className="image-preview-card">
@@ -898,6 +1010,76 @@ Vallas: ${exerciseMaterials.hurdle}
                   ))}
                 </div>
 
+                <div className="pdf-settings-row">
+                  <div className="setting-box">
+                    <label>Orientación</label>
+                    <div className="segmented">
+                      <button
+                        className={
+                          settings.orientation === "portrait" ? "active" : ""
+                        }
+                        onClick={() =>
+                          setSettings({ ...settings, orientation: "portrait" })
+                        }
+                      >
+                        Vertical
+                      </button>
+                      <button
+                        className={
+                          settings.orientation === "landscape" ? "active" : ""
+                        }
+                        onClick={() =>
+                          setSettings({ ...settings, orientation: "landscape" })
+                        }
+                      >
+                        Horizontal
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            {/* PDF OPTIONS */}
+            {exportMode === "metrics" && (
+              <div className="glass-card pdf-options-card">
+                <h3>
+                  <span className="material-symbols-outlined">
+                    picture_as_pdf
+                  </span>
+                  Contenido del informe
+                </h3>
+
+                <div className="pdf-toggle-grid">
+                  {Object.entries(metricPdfOptions).map(([key, value]) => (
+                    <label
+                      key={key}
+                      className={`pdf-toggle ${value ? "active" : ""}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={value}
+                        onChange={() =>
+                          setMetricPdfOptions((prev) => ({
+                            ...prev,
+                            [key]: !prev[key],
+                          }))
+                        }
+                      />
+
+                      <div className="toggle-content">
+                        <span className="material-symbols-outlined">
+                          {metricInfo[key].icon}
+                        </span>
+
+                        <span className="toggle-text">
+                          {metricInfo[key].label}
+                        </span>
+                      </div>
+
+                      <div className="toggle-dot" />
+                    </label>
+                  ))}
+                </div>
                 <div className="pdf-settings-row">
                   <div className="setting-box">
                     <label>Orientación</label>

@@ -1,122 +1,321 @@
 import "../styles/dashboard.css";
 import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const user = JSON.parse(localStorage.getItem("usuario") || "null");
+
+  const [dashboardData, setDashboardData] = useState({
+    resumen: {
+      ejercicios: 0,
+      videos: 0,
+      analisis: 0,
+      formaciones: 0,
+    },
+
+    ejerciciosRecientes: [],
+
+    analisisRecientes: [],
+
+    formacionesRecientes: [],
+
+    tareas: [],
+  });
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const res = await fetch(`/api/dashboard/${user.id_usuario}`);
+
+        if (!res.ok) {
+          throw new Error("Error cargando dashboard");
+        }
+
+        const data = await res.json();
+        console.log(data);
+        setDashboardData(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (user?.id_usuario) {
+      fetchData();
+    } else {
+      setLoading(false);
+    }
+  }, [user.id_usuario]);
+
+  const obtenerSaludo = () => {
+    const hora = new Date().getHours();
+
+    if (hora < 13) return "Buenos días";
+
+    if (hora < 20) return "Buenas tardes";
+
+    return "Buenas noches";
+  };
+  const [loading, setLoading] = useState(true);
+  const tareasPendientes =
+    dashboardData.tareas?.filter((t) => !t.completada).length || 0;
+
+  if (!user) {
+    navigate("/login");
+  }
+
+  if (loading) {
+    return <div>Cargando...</div>;
+  }
 
   return (
     <div className="dashboard-root">
-      <div className="layout">
-        <main className="main">
-          {/* HEADER */}
-          <section className="dashboard-header">
-            <h1>Centro de entrenamiento</h1>
+      <main className="dashboard-main">
+        {/* CABECERA */}
+
+        <section className="dashboard-hero">
+          <div>
+            <span className="hero-tag">GameView Football</span>
+
+            <h1>
+              {obtenerSaludo()}, {user.nombre} 👋
+            </h1>
+
             <p>
-              Gestiona ejercicios, vídeos y análisis táctico desde un único
-              lugar
+              Bienvenido de nuevo. Continúa gestionando tus ejercicios, vídeos y
+              análisis tácticos desde un único lugar.
             </p>
-          </section>
+          </div>
 
-          {/* MAIN ACTIONS */}
-          <section className="main-actions">
-            <div
-              className="action-card video"
-              onClick={() => navigate("/bibliotecaVideos")}
-            >
-              <div className="action-icon">📹</div>
-              <div>
-                <h3>Biblioteca de vídeos</h3>
-                <p>Visualiza y analiza los vídeos guardados</p>
+          <div className="hero-info">
+            <div className="hero-date">
+              <span className="material-symbols-outlined">calendar_month</span>
+
+              {new Date().toLocaleDateString("es-ES")}
+            </div>
+
+            <div className="hero-status">
+              <span className="material-symbols-outlined">task_alt</span>
+              {tareasPendientes}
+              tareas pendientes
+            </div>
+          </div>
+        </section>
+
+        {/* RESUMEN */}
+
+        <section className="dashboard-summary">
+          <div className="summary-card">
+            <span className="material-symbols-outlined">sports_soccer</span>
+
+            <div>
+              <h3>{dashboardData.resumen.ejercicios}</h3>
+
+              <p>Ejercicios</p>
+            </div>
+          </div>
+
+          <div className="summary-card">
+            <span className="material-symbols-outlined">movie</span>
+
+            <div>
+              <h3>{dashboardData.resumen.videos}</h3>
+
+              <p>Vídeos</p>
+            </div>
+          </div>
+
+          <div className="summary-card">
+            <span className="material-symbols-outlined">analytics</span>
+
+            <div>
+              <h3>{dashboardData.resumen.analisis}</h3>
+
+              <p>Análisis</p>
+            </div>
+          </div>
+
+          <div className="summary-card">
+            <span className="material-symbols-outlined">tactic</span>
+
+            <div>
+              <h3>{dashboardData.resumen.formaciones}</h3>
+
+              <p>Formaciones</p>
+            </div>
+          </div>
+        </section>
+
+        {/* GRID */}
+
+        <section className="dashboard-grid">
+          {/* IZQUIERDA */}
+
+          <div className="dashboard-column">
+            {/* ACCESOS */}
+
+            <div className="dashboard-card">
+              <h2>Accesos rápidos</h2>
+
+              <div className="quick-actions">
+                <div
+                  className="quick-card"
+                  onClick={() => navigate("/bibliotecaEjercicios")}
+                >
+                  <span className="material-symbols-outlined">
+                    sports_soccer
+                  </span>
+
+                  <h3>Ejercicios</h3>
+
+                  <p>Biblioteca de ejercicios</p>
+                </div>
+
+                <div
+                  className="quick-card"
+                  onClick={() => navigate("/bibliotecaVideos")}
+                >
+                  <span className="material-symbols-outlined">movie</span>
+
+                  <h3>Vídeos</h3>
+
+                  <p>Biblioteca de vídeos</p>
+                </div>
+
+                <div
+                  className="quick-card"
+                  onClick={() => navigate("/bibliotecaJugadas")}
+                >
+                  <span className="material-symbols-outlined">
+                    conversion_path
+                  </span>
+
+                  <h3>Jugadas</h3>
+
+                  <p>Biblioteca de jugadas</p>
+                </div>
+
+                <div
+                  className="quick-card"
+                  onClick={() => navigate("/formaciones")}
+                >
+                  <span className="material-symbols-outlined">tactic</span>
+
+                  <h3>Formaciones</h3>
+
+                  <p>Biblioteca de formaciones</p>
+                </div>
               </div>
-              <span className="arrow">→</span>
             </div>
 
-            <div
-              className="action-card plays"
-              onClick={() => navigate("/reproductorJugadas")}
-            >
-              <div className="action-icon">▶</div>
-              <div>
-                <h3>Reproductor de jugadas</h3>
-                <p>Reproduce y estudia secuencias tácticas</p>
-              </div>
-              <span className="arrow">→</span>
+            {/* EJERCICIOS */}
+
+            <div className="dashboard-card">
+              <h2>Últimos ejercicios</h2>
+
+              {dashboardData.ejerciciosRecientes?.map((item) => (
+                <div key={item.id} className="exercise-card">
+                  <img src={item.preview} alt="" />
+
+                  <div className="exercise-info">
+                    <h3>{item.nombre}</h3>
+
+                    <span>{item.tipo}</span>
+
+                    <small>{item.fecha}</small>
+                  </div>
+
+                  <div className="exercise-buttons">
+                    <button
+                      onClick={() =>
+                        navigate(`/bibliotecaEjercicios?id=${item.id}`)
+                      }
+                    >
+                      Abrir
+                    </button>
+
+                    <button
+                      onClick={() => navigate(`/entrenamientos/${item.id}`)}
+                    >
+                      Editar
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
-          </section>
 
-          {/* STATS */}
-          <section className="stats">
-            <div className="stat-card">
-              <h4>Ejercicios</h4>
-              <span>18</span>
+            {/* ANALISIS */}
+
+            <div className="dashboard-card">
+              <h2>Últimos análisis</h2>
+
+              {dashboardData.analisisRecientes?.map((item) => (
+                <div key={item.id} className="analysis-card">
+                  <img src={item.miniatura} />
+
+                  <div>
+                    <h3>{item.nombre}</h3>
+
+                    <span className={`status ${item.estado}`}>
+                      {item.estado}
+                    </span>
+                  </div>
+
+                  <button>Ver</button>
+                </div>
+              ))}
             </div>
 
-            <div className="stat-card">
-              <h4>Vídeos</h4>
-              <span>12</span>
+            {/* FORMACIONES */}
+
+            <div className="dashboard-card">
+              <h2>Últimas formaciones</h2>
+
+              {dashboardData.formacionesRecientes?.map((item) => (
+                <div key={item.id} className="formation-card">
+                  <div className="mini-pitch">● ● ● ● ● ● ● ● ● ● ●</div>
+
+                  <div>
+                    <h3>{item.nombre}</h3>
+
+                    <small>{item.tipo}</small>
+                  </div>
+
+                  <button>Abrir</button>
+                </div>
+              ))}
             </div>
+          </div>
 
-            <div className="stat-card">
-              <h4>Tiempo total</h4>
-              <span>15h</span>
-            </div>
+          {/* DERECHA */}
 
-            <div className="stat-card">
-              <h4>Sesiones</h4>
-              <span>6</span>
-            </div>
-          </section>
-
-          {/* WELCOME */}
-          <section className="welcome">
-            <div className="welcome-card">
-              <h2>Football Tactic Manager</h2>
-              <p>
-                Plataforma para crear, organizar y analizar ejercicios tácticos
-                y vídeos de entrenamiento.
-              </p>
-
-              <div className="welcome-buttons">
-                <button onClick={() => navigate("/bibliotecaEjercicios")}>
-                  Ejercicios
-                </button>
-
-                <button onClick={() => navigate("/bibliotecaVideos")}>
-                  Vídeos
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* RECENT */}
-          <section className="recent">
-            <h2>Ejercicios recientes</h2>
-
-            <div className="recent-list">
-              <div className="recent-item">
+          <div className="dashboard-column-small">
+            <div className="dashboard-card">
+              <div className="card-header">
                 <div>
-                  <h4>Rondo 4v2</h4>
-                  <p>Hace 1 hora</p>
+                  <h2>Checklist</h2>
+                  <span>{tareasPendientes} tareas pendientes</span>
                 </div>
               </div>
 
-              <div className="recent-item">
-                <div>
-                  <h4>Finalización 3v2</h4>
-                  <p>Ayer</p>
-                </div>
-              </div>
+              {dashboardData.tareas?.map((tarea) => (
+                <label
+                  key={tarea.id}
+                  className={`task-item ${tarea.completada ? "completed" : ""}`}
+                >
+                  <input type="checkbox" checked={tarea.completada} readOnly />
 
-              <div className="recent-item">
-                <div>
-                  <h4>Salida de balón</h4>
-                  <p>Hace 3 días</p>
-                </div>
-              </div>
+                  {tarea.texto}
+                </label>
+              ))}
+
+              <button className="new-task">+ Nueva tarea</button>
             </div>
-          </section>
-        </main>
-      </div>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }

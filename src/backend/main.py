@@ -139,6 +139,60 @@ class RecommendationRequest(BaseModel):
             )
 
         return self
+    
+    
+class ResumenDashboard(BaseModel):
+    ejercicios:int
+    videos:int
+    analisis:int
+    formaciones:int
+
+
+class EjercicioReciente(BaseModel):
+    id:int
+    nombre:str
+    fecha:str
+
+
+class AnalisisReciente(BaseModel):
+    id:int
+    nombre:str
+    fecha:str
+
+
+class FormacionReciente(BaseModel):
+    id:int
+    nombre:str
+    propia:bool
+
+
+class TareaDashboard(BaseModel):
+    id:int
+    texto:str
+    completada:bool
+
+
+class DashboardResponse(BaseModel):
+
+    resumen:ResumenDashboard
+
+    ejerciciosRecientes:list[EjercicioReciente]
+
+    analisisRecientes:list[AnalisisReciente]
+
+    formacionesRecientes:list[FormacionReciente]
+
+    tareas:list[TareaDashboard]
+    
+class NuevaTarea(BaseModel):
+
+    id_usuario:int
+
+    texto:str
+    
+class EstadoTarea(BaseModel):
+
+    completada:bool
 # -----------------------------
 # REGISTRO
 # -----------------------------
@@ -1644,3 +1698,320 @@ def recommend_formations_endpoint(
         formations,
         request
     )
+    
+ 
+## DASHBOARD
+@app.get("/api/dashboard/{id_usuario}")
+def get_dashboard(id_usuario: int):
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    # ==========================
+    # RESUMEN
+    # ==========================
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM ejercicios_entrenamiento
+        WHERE id_usuario=%s
+    """, (id_usuario,))
+    ejercicios = cursor.fetchone()["total"]
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM videos
+        WHERE id_usuario=%s
+    """, (id_usuario,))
+    videos = cursor.fetchone()["total"]
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM metricas_video m
+        INNER JOIN videos v
+            ON m.id_video=v.id_video
+        WHERE v.id_usuario=%s
+    """, (id_usuario,))
+    analisis = cursor.fetchone()["total"]
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM formaciones
+        WHERE id_usuario=%s
+           OR id_usuario IS NULL
+    """, (id_usuario,))
+    formaciones = cursor.fetchone()["total"]
+
+    # ==========================
+    # ÚLTIMOS EJERCICIOS
+    # ==========================
+
+    cursor.execute("""
+        SELECT
+            id_ejercicio,
+            nombre,
+            creado_en
+        FROM ejercicios_entrenamiento
+        WHERE id_usuario=%s
+        ORDER BY creado_en DESC
+        LIMIT 5
+    """, (id_usuario,))
+
+    ejercicios_recientes = []
+
+    for e in cursor.fetchall():
+
+        ejercicios_recientes.append({
+
+            "id": e["id_ejercicio"],
+
+            "nombre": e["nombre"],
+
+            "fecha": e["creado_en"].strftime("%d/%m/%Y")
+
+        })
+
+    # ==========================
+    # ÚLTIMOS ANÁLISIS
+    # ==========================
+
+    cursor.execute("""
+        SELECT
+            v.id_video,
+            v.nombre_archivo,
+            v.fecha_subida
+        FROM videos v
+        INNER JOIN metricas_video m
+            ON v.id_video=m.id_video
+        WHERE v.id_usuario=%s
+        ORDER BY v.fecha_subida DESC
+        LIMIT 5
+    """, (id_usuario,))
+
+    analisis_recientes = []
+
+    for a in cursor.fetchall():
+
+        analisis_recientes.append({
+
+            "id": a["id_video"],
+
+            "nombre": a["nombre_archivo"],
+
+            "fecha": a["fecha_subida"].strftime("%d/%m/%Y")
+
+        })
+
+    # ==========================
+    # ÚLTIMAS FORMACIONES
+    # ==========================
+
+    cursor.execute("""
+        SELECT
+            id_formacion,
+            nombre,
+            id_usuario
+        FROM formaciones
+        WHERE id_usuario=%s
+           OR id_usuario IS NULL
+        ORDER BY id_formacion DESC
+        LIMIT 5
+    """, (id_usuario,))
+
+    formaciones_recientes = []
+
+    for f in cursor.fetchall():
+
+        formaciones_recientes.append({
+
+            "id": f["id_formacion"],
+
+            "nombre": f["nombre"],
+
+            "propia": f["id_usuario"] is not None
+
+        })
+
+    # ==========================
+    # CHECKLIST
+    # ==========================
+
+    cursor.execute("""
+        SELECT
+            id_tarea,
+            texto,
+            completada
+        FROM checklist_usuario
+        WHERE id_usuario=%s
+        ORDER BY completada ASC,
+                 fecha_creacion DESC
+    """, (id_usuario,))
+
+    tareas = []
+
+    for t in cursor.fetchall():
+
+        tareas.append({
+
+            "id": t["id_tarea"],
+
+            "texto": t["texto"],
+
+            "completada": bool(t["completada"])
+
+        })
+
+    cursor.close()
+    conn.close()
+
+    return {
+
+        "resumen":{
+
+            "ejercicios": ejercicios,
+
+            "videos": videos,
+
+            "analisis": analisis,
+
+            "formaciones": formaciones
+
+        },
+
+        "ejerciciosRecientes": ejercicios_recientes,
+
+        "analisisRecientes": analisis_recientes,
+
+        "formacionesRecientes": formaciones_recientes,
+
+        "tareas": tareas
+
+    }
+@app.post("/api/dashboard/tareas")
+def nueva_tarea(data:NuevaTarea):
+
+    conn=get_connection()
+
+    cursor=conn.cursor()
+
+    cursor.execute("""
+
+        INSERT INTO checklist_usuario
+
+        (id_usuario,texto)
+
+        VALUES(%s,%s)
+
+    """,(data.id_usuario,data.texto))
+
+    conn.commit()
+
+    cursor.close()
+
+    conn.close()
+
+    return {"success":True}
+
+
+@app.put("/api/dashboard/tareas/{id_tarea}")
+def actualizar_tarea(id_tarea:int,data:EstadoTarea):
+
+    conn=get_connection()
+
+    cursor=conn.cursor()
+
+    cursor.execute("""
+
+        UPDATE checklist_usuario
+
+        SET completada=%s
+
+        WHERE id_tarea=%s
+
+    """,(data.completada,id_tarea))
+
+    conn.commit()
+
+    cursor.close()
+
+    conn.close()
+
+    return {"success":True}
+
+@app.delete("/api/dashboard/tareas/{id_tarea}")
+def borrar_tarea(id_tarea:int):
+
+    conn=get_connection()
+
+    cursor=conn.cursor()
+
+    cursor.execute("""
+
+        DELETE FROM checklist_usuario
+
+        WHERE id_tarea=%s
+
+    """,(id_tarea,))
+
+    conn.commit()
+
+    cursor.close()
+
+    conn.close()
+
+    return {"success":True}
+
+
+@app.get("/api/dashboard/resumen/{id_usuario}")
+def resumen_dashboard(id_usuario:int):
+
+    conn=get_connection()
+
+    cursor=conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM ejercicios_entrenamiento
+        WHERE id_usuario=%s
+    """,(id_usuario,))
+    ejercicios=cursor.fetchone()["total"]
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM videos
+        WHERE id_usuario=%s
+    """,(id_usuario,))
+    videos=cursor.fetchone()["total"]
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM metricas_video m
+        INNER JOIN videos v
+        ON m.id_video=v.id_video
+        WHERE v.id_usuario=%s
+    """,(id_usuario,))
+    analisis=cursor.fetchone()["total"]
+
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM formaciones
+        WHERE id_usuario=%s
+           OR id_usuario IS NULL
+    """,(id_usuario,))
+    formaciones=cursor.fetchone()["total"]
+
+    cursor.close()
+
+    conn.close()
+
+    return{
+
+        "ejercicios":ejercicios,
+
+        "videos":videos,
+
+        "analisis":analisis,
+
+        "formaciones":formaciones
+
+    }
