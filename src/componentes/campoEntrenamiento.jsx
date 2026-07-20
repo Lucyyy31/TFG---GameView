@@ -76,7 +76,7 @@ const useDrag = (onMove) => {
 // ==========================================
 // COMPONENTE PRINCIPAL
 // ==========================================
-export default function SportsBoardEditor() {
+export default function SportsBoardEditor({ onChange }) {
   const [tool, setTool] = useState(TOOLS.SELECT);
   const [color, setColor] = useState("#000000");
   const [activeColor, setActiveColor] = useState("#000000");

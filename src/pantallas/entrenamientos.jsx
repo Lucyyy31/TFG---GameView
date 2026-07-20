@@ -1,5 +1,5 @@
 import "../styles/entrenamientos.css";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import html2canvas from "html2canvas";
 import Popup from "../componentes/Popup";
@@ -51,6 +51,7 @@ export default function Entrenamientos() {
   const clamp = (value) => Math.max(3, Math.min(97, value));
   const rectRef = useRef(null);
   const navigate = useNavigate();
+  const { id } = useParams();
   const [selectedTeam, setSelectedTeam] = useState("team1");
 
   const [selectedPlayer, setSelectedPlayer] = useState(null);
@@ -661,67 +662,72 @@ export default function Entrenamientos() {
 
     try {
       const id_usuario = Number(localStorage.getItem("id_usuario"));
-      console.log("ID USUARIO:", id_usuario);
-      const res = await fetch("/api/ejercicios", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nombre: exerciseData.titulo,
-          descripcion: exerciseData.descripcion,
-          objetivos: exerciseData.objetivos,
-          beneficios: exerciseData.beneficios,
-          tipo: exerciseData.tipo,
-          duracion_min: Number(exerciseData.duracion),
-          id_usuario,
 
-          // TODO el canvas completo (jugadores + materiales + líneas)
-          elementos: [
-            // jugadores y materiales
-            ...elements.map((el) => ({
-              tipo: el.type,
-              sub_tipo: el.subType || null,
-              equipo: el.team || null,
-              x: el.x ?? null,
-              y: el.y ?? null,
-              x2: null,
-              y2: null,
-              color: null,
-              stroke_width: null,
-              path: null,
-            })),
+      const payload = {
+        nombre: exerciseData.titulo,
+        descripcion: exerciseData.descripcion,
+        objetivos: exerciseData.objetivos,
+        beneficios: exerciseData.beneficios,
+        tipo: exerciseData.tipo,
+        duracion_min: Number(exerciseData.duracion),
+        id_usuario,
 
-            // líneas y flechas
-            ...lines.map((line) => {
-              if (line.type === "arrow") {
-                return {
-                  tipo: "arrow",
-                  sub_tipo: null,
-                  equipo: null,
-                  x: line.start.x,
-                  y: line.start.y,
-                  x2: line.end.x,
-                  y2: line.end.y,
-                  color: line.color,
-                  stroke_width: line.strokeWidth,
-                  path: null,
-                };
-              }
+        elementos: [
+          ...elements.map((el) => ({
+            tipo: el.type,
+            sub_tipo: el.subType || null,
+            equipo: el.team || null,
+            x: el.x ?? null,
+            y: el.y ?? null,
+            x2: null,
+            y2: null,
+            color: null,
+            stroke_width: null,
+            path: null,
+          })),
 
+          ...lines.map((line) => {
+            if (line.type === "arrow") {
               return {
-                tipo: "line",
+                tipo: "arrow",
                 sub_tipo: null,
                 equipo: null,
-                x: null,
-                y: null,
-                x2: null,
-                y2: null,
+                x: line.start.x,
+                y: line.start.y,
+                x2: line.end.x,
+                y2: line.end.y,
                 color: line.color,
                 stroke_width: line.strokeWidth,
-                path: JSON.stringify(line.points),
+                path: null,
               };
-            }),
-          ],
-        }),
+            }
+
+            return {
+              tipo: "line",
+              sub_tipo: null,
+              equipo: null,
+              x: null,
+              y: null,
+              x2: null,
+              y2: null,
+              color: line.color,
+              stroke_width: line.strokeWidth,
+              path: JSON.stringify(line.points),
+            };
+          }),
+        ],
+      };
+
+      const url = id ? `/api/ejercicios/${id}` : "/api/ejercicios";
+
+      const method = id ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
       });
 
       if (!res.ok) {
@@ -734,15 +740,19 @@ export default function Entrenamientos() {
         return;
       }
 
-      const data = await res.json();
-      const { id_ejercicio } = data;
+      setPopupMessage(
+        id
+          ? "Ejercicio actualizado correctamente"
+          : "Ejercicio guardado correctamente",
+      );
 
-      setPopupMessage("Ejercicio guardado correctamente");
       setSaveSuccess(true);
       setPopupOpen(true);
-      clearExercise();
 
-      console.log("Ejercicio creado con ID:", id_ejercicio);
+      console.log(
+        id ? "Ejercicio actualizado ID:" : "Ejercicio creado ID:",
+        id,
+      );
     } catch (err) {
       console.error(err);
       setPopupMessage("Error de servidor");
@@ -767,6 +777,8 @@ export default function Entrenamientos() {
 
   useEffect(() => {
     queueMicrotask(() => {
+      if (id) return;
+
       const draft = localStorage.getItem("exerciseDraft");
 
       if (!draft) {
@@ -774,17 +786,41 @@ export default function Entrenamientos() {
         return;
       }
 
-      const data = JSON.parse(draft);
+      try {
+        const data = JSON.parse(draft);
 
-      setExerciseData(data.exerciseData);
-      setElements(data.elements);
-      setLines(data.lines);
-      setExerciseMaterials(data.exerciseMaterials);
-      setSelectedTeam(data.selectedTeam);
+        setExerciseData(
+          data.exerciseData ?? {
+            titulo: "",
+            tipo: "Rondo",
+            descripcion: "",
+            objetivos: "",
+            beneficios: "",
+            duracion: "",
+          },
+        );
+
+        setElements(data.elements ?? []);
+        setLines(data.lines ?? []);
+
+        setExerciseMaterials(
+          data.exerciseMaterials ?? {
+            ball: 0,
+            goal: 0,
+            cone: 0,
+            hurdle: 0,
+          },
+        );
+
+        setSelectedTeam(data.selectedTeam ?? "team1");
+      } catch (error) {
+        console.error("Error cargando borrador:", error);
+        localStorage.removeItem("exerciseDraft");
+      }
 
       loadedDraft.current = true;
     });
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     if (!loadedDraft.current) return;
@@ -804,6 +840,96 @@ export default function Entrenamientos() {
 
     return () => clearTimeout(timeout);
   }, [exerciseData, elements, lines, exerciseMaterials, selectedTeam]);
+
+  useEffect(() => {
+    const cargarEjercicio = async () => {
+      if (!id) return;
+
+      try {
+        const res = await fetch(`/api/ejercicios/detalle/${id}`);
+
+        if (!res.ok) {
+          throw new Error("Error cargando ejercicio");
+        }
+
+        const data = await res.json();
+
+        console.log("Ejercicio recibido:", data);
+
+        setExerciseData({
+          titulo: data.nombre,
+          tipo: data.tipo,
+          descripcion: data.descripcion,
+          objetivos: data.objetivos,
+          beneficios: data.beneficios,
+          duracion: String(data.duracion_min),
+        });
+
+        const elementos = data.elementos
+          .filter((el) => el.tipo === "player" || el.tipo === "material")
+          .map((el) => ({
+            id: Date.now() + Math.random(),
+            type: el.tipo,
+            subType: el.sub_tipo,
+            team: el.equipo,
+            x: el.x,
+            y: el.y,
+          }));
+
+        setElements(elementos);
+
+        const trazos = data.elementos
+          .filter((el) => el.tipo === "line" || el.tipo === "arrow")
+          .map((el) => {
+            if (el.tipo === "arrow") {
+              return {
+                id: Date.now() + Math.random(),
+                type: "arrow",
+                color: el.color,
+                strokeWidth: el.stroke_width,
+                start: {
+                  x: el.x,
+                  y: el.y,
+                },
+                end: {
+                  x: el.x2,
+                  y: el.y2,
+                },
+              };
+            }
+
+            return {
+              id: Date.now() + Math.random(),
+              type: "pen",
+              color: el.color,
+              strokeWidth: el.stroke_width,
+              points: JSON.parse(el.path),
+            };
+          });
+
+        setLines(trazos);
+
+        const materiales = {
+          ball: 0,
+          goal: 0,
+          cone: 0,
+          hurdle: 0,
+        };
+
+        elementos
+          .filter((e) => e.type === "material")
+          .forEach((e) => {
+            materiales[e.subType]++;
+          });
+
+        setExerciseMaterials(materiales);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    cargarEjercicio();
+  }, [id]);
 
   const changeSelectedColor = (newColor) => {
     if (!selectedLine) return;

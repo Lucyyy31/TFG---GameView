@@ -5,6 +5,9 @@ import { useEffect, useState } from "react";
 export default function Dashboard() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("usuario") || "null");
+  const [nuevaTarea, setNuevaTarea] = useState("");
+  const [editandoTarea, setEditandoTarea] = useState(null);
+  const [textoEditar, setTextoEditar] = useState("");
 
   const [dashboardData, setDashboardData] = useState({
     resumen: {
@@ -58,6 +61,77 @@ export default function Dashboard() {
 
     return "Buenas noches";
   };
+  const crearTarea = async () => {
+    if (!nuevaTarea.trim()) return;
+
+    const res = await fetch("/api/tareas", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        texto: nuevaTarea,
+        id_usuario: user.id_usuario,
+      }),
+    });
+
+    const tarea = await res.json();
+
+    setDashboardData((prev) => ({
+      ...prev,
+      tareas: [...prev.tareas, tarea],
+    }));
+
+    setNuevaTarea("");
+  };
+  const cambiarEstadoTarea = async (tarea) => {
+    await fetch(`/api/tareas/${tarea.id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        completada: !tarea.completada,
+      }),
+    });
+
+    setDashboardData((prev) => ({
+      ...prev,
+      tareas: prev.tareas.map((t) =>
+        t.id === tarea.id ? { ...t, completada: !t.completada } : t,
+      ),
+    }));
+  };
+  const editarTarea = async (id) => {
+    await fetch(`/api/tareas/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        texto: textoEditar,
+      }),
+    });
+
+    setDashboardData((prev) => ({
+      ...prev,
+      tareas: prev.tareas.map((t) =>
+        t.id === id ? { ...t, texto: textoEditar } : t,
+      ),
+    }));
+
+    setEditandoTarea(null);
+  };
+  const eliminarTarea = async (id) => {
+    await fetch(`/api/tareas/${id}`, {
+      method: "DELETE",
+    });
+
+    setDashboardData((prev) => ({
+      ...prev,
+      tareas: prev.tareas.filter((t) => t.id !== id),
+    }));
+  };
   const [loading, setLoading] = useState(true);
   const tareasPendientes =
     dashboardData.tareas?.filter((t) => !t.completada).length || 0;
@@ -77,8 +151,6 @@ export default function Dashboard() {
 
         <section className="dashboard-hero">
           <div>
-            <span className="hero-tag">GameView Football</span>
-
             <h1>
               {obtenerSaludo()}, {user.nombre} 👋
             </h1>
@@ -230,12 +302,11 @@ export default function Dashboard() {
                   <div className="exercise-buttons">
                     <button
                       onClick={() =>
-                        navigate(`/bibliotecaEjercicios?id=${item.id}`)
+                        navigate(`/bibliotecaEjercicios?idEjercicio=${item.id}`)
                       }
                     >
                       Abrir
                     </button>
-
                     <button
                       onClick={() => navigate(`/entrenamientos/${item.id}`)}
                     >
@@ -262,8 +333,12 @@ export default function Dashboard() {
                       {item.estado}
                     </span>
                   </div>
-
-                  <button>Ver</button>
+                  <button
+                    className="action-btn"
+                    onClick={() => navigate(`/panelMetricasVideo/${item.id}`)}
+                  >
+                    Abrir
+                  </button>
                 </div>
               ))}
             </div>
@@ -283,7 +358,18 @@ export default function Dashboard() {
                     <small>{item.tipo}</small>
                   </div>
 
-                  <button>Abrir</button>
+                  <button
+                    className="action-btn"
+                    onClick={() =>
+                      navigate("/formaciones", {
+                        state: {
+                          formationId: item.id,
+                        },
+                      })
+                    }
+                  >
+                    Abrir
+                  </button>
                 </div>
               ))}
             </div>
@@ -299,19 +385,62 @@ export default function Dashboard() {
                   <span>{tareasPendientes} tareas pendientes</span>
                 </div>
               </div>
+              <div className="tasks-container">
+                {dashboardData.tareas?.map((tarea) => (
+                  <div
+                    key={tarea.id}
+                    className={`task-item ${
+                      tarea.completada ? "completed" : ""
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={tarea.completada}
+                      onChange={() => cambiarEstadoTarea(tarea)}
+                    />
 
-              {dashboardData.tareas?.map((tarea) => (
-                <label
-                  key={tarea.id}
-                  className={`task-item ${tarea.completada ? "completed" : ""}`}
-                >
-                  <input type="checkbox" checked={tarea.completada} readOnly />
+                    {editandoTarea === tarea.id ? (
+                      <input
+                        value={textoEditar}
+                        onChange={(e) => setTextoEditar(e.target.value)}
+                        className="task-edit"
+                      />
+                    ) : (
+                      <span>{tarea.texto}</span>
+                    )}
 
-                  {tarea.texto}
-                </label>
-              ))}
+                    <div className="task-actions">
+                      {editandoTarea === tarea.id ? (
+                        <button onClick={() => editarTarea(tarea.id)}>✔</button>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setEditandoTarea(tarea.id);
+                            setTextoEditar(tarea.texto);
+                          }}
+                        >
+                          ✏
+                        </button>
+                      )}
 
-              <button className="new-task">+ Nueva tarea</button>
+                      <button onClick={() => eliminarTarea(tarea.id)}>
+                        🗑
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                <input
+                  className="new-task-input"
+                  placeholder="Nueva tarea..."
+                  value={nuevaTarea}
+                  onChange={(e) => setNuevaTarea(e.target.value)}
+                />
+
+                <button className="new-task" onClick={crearTarea}>
+                  + Añadir tarea
+                </button>
+              </div>
             </div>
           </div>
         </section>

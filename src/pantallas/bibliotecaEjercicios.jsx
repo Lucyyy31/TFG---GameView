@@ -1,6 +1,6 @@
 import "../styles/bibliotecaEjercicios.css";
 import { useEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Popup from "../componentes/Popup";
 import html2canvas from "html2canvas";
 
@@ -17,13 +17,34 @@ export default function BibliotecaEjercicios() {
   const fieldRef = useRef(null);
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const ejercicioInicial = searchParams.get("idEjercicio");
+  const [showSortMenu, setShowSortMenu] = useState(false);
+  const [sortBy, setSortBy] = useState("recent");
+  const sortLabels = {
+    recent: "Más recientes",
+    oldest: "Más antiguos",
+    durationAsc: "Duración (menor a mayor)",
+    durationDesc: "Duración (mayor a menor)",
+    playersAsc: "Menos jugadores",
+    playersDesc: "Más jugadores",
+    materialsAsc: "Menos materiales",
+    materialsDesc: "Más materiales",
+    name: "Nombre (A-Z)",
+    elementsAsc: "Menos elementos",
+    elementsDesc: "Más elementos",
+  };
 
   useEffect(() => {
     const fetchData = async () => {
       const user = JSON.parse(localStorage.getItem("usuario"));
 
       const res = await fetch(`/api/ejercicios/${user.id_usuario}`);
-      if (!res.ok) throw new Error("Error cargando ejercicios");
+
+      if (!res.ok) {
+        throw new Error("Error cargando ejercicios");
+      }
+
       const data = await res.json();
 
       setEjercicios(data);
@@ -31,11 +52,6 @@ export default function BibliotecaEjercicios() {
 
     fetchData();
   }, []);
-  const handleEdit = () => {
-    if (!selectedEjercicio) return;
-
-    navigate(`/entrenamiento/${selectedEjercicio}`);
-  };
   const handleSelect = async (id) => {
     const res = await fetch(`/api/ejercicios/detalle/${id}`);
     if (!res.ok) throw new Error("Error cargando ejercicios");
@@ -62,8 +78,13 @@ export default function BibliotecaEjercicios() {
         block: "center",
       });
     }, 100);
+    setTimeout(() => {
+      document.querySelector(`[data-id="${id}"]`)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }, 300);
   };
-
   const filteredEjercicios = ejercicios
     .filter((e) => {
       if (filterType === "all") return true;
@@ -111,6 +132,17 @@ export default function BibliotecaEjercicios() {
           return 0;
       }
     });
+  useEffect(() => {
+    if (ejercicioInicial && ejercicios.length > 0) {
+      handleSelect(Number(ejercicioInicial));
+    }
+  }, [ejercicios, ejercicioInicial]);
+
+  const handleEdit = () => {
+    if (!selectedEjercicio) return;
+
+    navigate(`/entrenamientos/${selectedEjercicio}`);
+  };
 
   const numJugadores =
     previewData?.elementos.filter((e) => e.tipo === "player").length || 0;
@@ -134,21 +166,6 @@ export default function BibliotecaEjercicios() {
       default:
         return "circle";
     }
-  };
-  const [showSortMenu, setShowSortMenu] = useState(false);
-  const [sortBy, setSortBy] = useState("recent");
-  const sortLabels = {
-    recent: "Más recientes",
-    oldest: "Más antiguos",
-    durationAsc: "Duración (menor a mayor)",
-    durationDesc: "Duración (mayor a menor)",
-    playersAsc: "Menos jugadores",
-    playersDesc: "Más jugadores",
-    materialsAsc: "Menos materiales",
-    materialsDesc: "Más materiales",
-    name: "Nombre (A-Z)",
-    elementsAsc: "Menos elementos",
-    elementsDesc: "Más elementos",
   };
 
   const buildExportPayload = async () => {
@@ -406,6 +423,7 @@ export default function BibliotecaEjercicios() {
           <div className="exercise-list">
             {filteredEjercicios.map((ej) => (
               <div
+                data-id={ej.id_ejercicio}
                 key={ej.id_ejercicio}
                 className={`exercise-card ${
                   selectedEjercicio === ej.id_ejercicio ? "active" : ""

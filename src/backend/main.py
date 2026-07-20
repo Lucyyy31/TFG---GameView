@@ -1844,17 +1844,16 @@ def get_dashboard(id_usuario: int):
     # ==========================
     # ÚLTIMAS FORMACIONES
     # ==========================
-
     cursor.execute("""
         SELECT
-            id_formacion,
-            nombre,
-            id_usuario
-        FROM formaciones
-        WHERE id_usuario=%s
-           OR id_usuario IS NULL
-        ORDER BY id_formacion DESC
-        LIMIT 5
+        id_formacion,
+        tipo_base,
+        nombre,
+        id_usuario
+    FROM formaciones
+    WHERE id_usuario=%s
+    ORDER BY id_formacion DESC
+    LIMIT 3
     """, (id_usuario,))
 
     formaciones_recientes = []
@@ -1866,7 +1865,7 @@ def get_dashboard(id_usuario: int):
             "id": f["id_formacion"],
 
             "nombre": f["nombre"],
-
+            "tipo": f["tipo_base"],
             "propia": f["id_usuario"] is not None
 
         })
@@ -2035,7 +2034,6 @@ def resumen_dashboard(id_usuario:int):
         SELECT COUNT(*) total
         FROM formaciones
         WHERE id_usuario=%s
-           OR id_usuario IS NULL
     """,(id_usuario,))
     formaciones=cursor.fetchone()["total"]
 

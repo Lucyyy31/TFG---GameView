@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 import "../styles/formaciones.css";
-import Header from "../componentes/header";
-import Sidebar from "../componentes/sidebar";
 import RecommendationModal from "../pantallas/recomendacionModal";
 import Popup from "../componentes/Popup";
 
 export default function Formaciones() {
   const navigate = useNavigate();
-
+  const location = useLocation();
   const [formations, setFormations] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState("Todas");
   const [selectedFormation, setSelectedFormation] = useState(null);
@@ -41,7 +39,16 @@ export default function Formaciones() {
   const [recommendationMode, setRecommendationMode] = useState(false);
   const [isRecommendationModalOpen, setIsRecommendationModalOpen] =
     useState(false);
-
+  // ---------------- SELECT FORMATION ----------------
+  const handleSelectFormation = async (id) => {
+    try {
+      const res = await fetch(`/api/formations/${id}`);
+      const data = await res.json();
+      setSelectedFormation(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
   const handleApplyRecommendations = async (results) => {
     setRecommendations(results);
     setRecommendationMode(true);
@@ -57,15 +64,29 @@ export default function Formaciones() {
         const res = await fetch(
           `/api/formations?id_usuario=${storedUser.id_usuario}`,
         );
+
         const data = await res.json();
+
         setFormations(data);
+
+        // Si venimos desde Dashboard
+        const formationId = location.state?.formationId;
+
+        if (formationId) {
+          handleSelectFormation(formationId);
+
+          navigate("/formaciones", {
+            replace: true,
+            state: null,
+          });
+        }
       } catch (err) {
         console.error("Error loading formations:", err);
       }
     };
 
     init();
-  }, [storedUser?.id_usuario, recommendationMode, recommendations]);
+  }, [storedUser?.id_usuario, location.state?.formationId, navigate]);
 
   const resetRecommendations = async () => {
     setRecommendationMode(false);
@@ -108,17 +129,6 @@ export default function Formaciones() {
 
     setFormations(data);
     setSelectedFormation(null);
-  };
-
-  // ---------------- SELECT FORMATION ----------------
-  const handleSelectFormation = async (id) => {
-    try {
-      const res = await fetch(`/api/formations/${id}`);
-      const data = await res.json();
-      setSelectedFormation(data);
-    } catch (err) {
-      console.error(err);
-    }
   };
 
   // ---------------- COLORS ----------------

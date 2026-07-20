@@ -23,7 +23,6 @@ export default function VideoPlayer() {
   const [videoHeight, setVideoHeight] = useState(0);
   const [fps, setFps] = useState(25);
   const [playing, setPlaying] = useState(true);
-  const [speed, setSpeed] = useState(1);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [speedOpen, setSpeedOpen] = useState(false);
 
