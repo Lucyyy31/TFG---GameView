@@ -1,102 +1,74 @@
 import "../styles/editorJugadas.css";
+import SportsBoardEditor from "../componentes/campoEntrenamiento";
 import { useNavigate } from "react-router-dom";
-import Header from "../componentes/header";
 
 function EditorJugadas() {
   const navigate = useNavigate();
+
   return (
-    <div className="editor-container">
-      <div className="layout">
-        {/* SIDEBAR */}
-        <aside className="sidebar">
-          <section>
-            <h3>Formaciones</h3>
-            <div className="grid">
-              {["4-3-3", "4-4-2", "3-5-2", "4-2-3-1"].map((f) => (
-                <button key={f} className="formation-btn">
-                  {f}
-                </button>
-              ))}
-            </div>
-          </section>
+    <div className="playEditor">
+      <h1>Creación de jugadas</h1>
 
-          <section>
-            <h3>Mis Jugadores</h3>
-            <div className="players">
-              {["POR", "DEF", "CEN", "DEL"].map((p) => (
-                <div key={p} className="player green">
-                  {p}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <h3>Rivales</h3>
-            <div className="players">
-              {["POR", "DEF", "CEN", "DEL"].map((p) => (
-                <div key={p} className="player gray">
-                  {p}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <button
-            className="new-btn"
-            onClick={() => navigate("/crearFormacion")}
-          >
-            + New Formation
-          </button>
-        </aside>
-
-        {/* MAIN FIELD */}
-        <main className="pitch">
-          {/* TOOLS */}
-          <div className="tools">
-            <button className="tool active">✏️</button>
-            <button className="tool">📐</button>
-            <button className="tool">🎨</button>
-            <button className="tool">↩️</button>
-            <button className="tool">↪️</button>
-          </div>
-
-          {/* FIELD */}
-          <div className="field">
-            <div className="line center-line" />
-            <div className="circle" />
-
-            <div className="player-field cen">CEN</div>
-            <div className="player-field del">DEL</div>
-            <div className="player-field def">DEF</div>
-          </div>
-        </main>
+      {/* Toolbar */}
+      <div className="playToolbar">
+        {/* mismas herramientas que ejercicios */}
       </div>
 
-      {/* BOTTOM BAR */}
-      <footer className="bottombar">
-        <div className="controls">
-          <button>⏪</button>
-          <button className="play">▶</button>
-          <button>⏩</button>
+      <div className="playToolbarTop">
+        <button
+          className="btn-outline"
+          onClick={() => navigate("/bibliotecaJugadas")}
+        >
+          <span className="material-symbols-outlined">folder_open</span>
+          Abrir biblioteca de jugadas
+        </button>
+      </div>
 
-          <div className="timeline">
-            <div className="bar" />
-            <div className="time">
-              <span>01:42</span>
-              <span>05:00</span>
+      <div className="playContent">
+        {/* Campo */}
+        <section className="playPitch">
+          <SportsBoardEditor />
+        </section>
+
+        {/* Panel derecho */}
+        <aside className="playSidebar">
+          <div className="playCard">
+            <h3>Información</h3>
+
+            <div className="playForm">
+              <label>Nombre</label>
+
+              <input />
+
+              <label>Tipo</label>
+
+              <select>
+                <option>Ataque organizado</option>
+
+                <option>Contraataque</option>
+
+                <option>Presión alta</option>
+
+                <option>Salida de balón</option>
+
+                <option>Balón parado</option>
+              </select>
+
+              <label>Descripción</label>
+
+              <textarea />
             </div>
           </div>
-        </div>
 
-        <div className="actions">
-          <button className="outline" onClick={() => navigate("/evaluacion")}>
-            Ver Evaluación
-          </button>
-          <button>Save</button>
-          <button className="primary">Export</button>
-        </div>
-      </footer>
+          <div className="playCard">
+            {/* selector de equipos */}
+
+            {/* posiciones */}
+          </div>
+
+          <button className="btn-primary">Guardar jugada</button>
+        </aside>
+      </div>
     </div>
   );
 }

@@ -17,14 +17,49 @@ export default function VideoPlayer() {
   const [video, setVideo] = useState(null);
   const videoRef = useRef(null);
   const [currentTime, setCurrentTime] = useState(0);
+  const [framesData, setFramesData] = useState({});
+  const [videoWidth, setVideoWidth] = useState(0);
+  const [totalFrames, setTotalFrames] = useState(0);
+  const [videoHeight, setVideoHeight] = useState(0);
+  const [fps, setFps] = useState(25);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(1);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [speedOpen, setSpeedOpen] = useState(false);
+
   useEffect(() => {
-    fetch("/api/video/" + idVideo)
-      .then((r) => r.json())
-      .then((data) => {
-        console.log(data.video);
-        setVideo(data.video);
-      });
-  }, [idVideo]);
+    async function load() {
+      const videoRes = await fetch("/api/video/" + idVideo);
+      const videoData = await videoRes.json();
+
+      setVideo(videoData.video);
+
+      const framesRes = await fetch(`/api/video/${idVideo}/frames`);
+      const framesData = await framesRes.json();
+      console.log("Frames recibidos:", framesData);
+
+      setFramesData(framesData.frames);
+      setTotalFrames(framesData.totalFrames);
+
+      setVideoWidth(framesData.width);
+      setVideoHeight(framesData.height);
+      console.log("Width:", framesData.width, "Height:", framesData.height);
+      setFps(framesData.fps);
+    }
+
+    load();
+  }, [idVideo, setTotalFrames]);
+  useEffect(() => {
+    const closeMenu = () => {
+      setSpeedOpen(false);
+    };
+
+    document.addEventListener("click", closeMenu);
+
+    return () => {
+      document.removeEventListener("click", closeMenu);
+    };
+  }, []);
 
   const [frame, setFrame] = useState(0);
 
@@ -42,12 +77,17 @@ export default function VideoPlayer() {
       .join(":");
   }
 
+  const [frameProgress, setFrameProgress] = useState(0);
+
   const handleTime = () => {
     if (!videoRef.current) return;
 
-    const currentFrame = Math.floor(videoRef.current.currentTime * video.fps);
+    const exactFrame = videoRef.current.currentTime * fps;
 
-    setFrame(currentFrame);
+    setFrame(Math.floor(exactFrame));
+
+    setFrameProgress(exactFrame - Math.floor(exactFrame));
+
     setCurrentTime(videoRef.current.currentTime);
   };
 
@@ -70,6 +110,41 @@ export default function VideoPlayer() {
   const source = video.ruta_video_procesado;
   console.log("Video:", video);
   console.log("Source:", source);
+
+  function togglePlay() {
+    if (!videoRef.current) return;
+
+    if (videoRef.current.paused) {
+      videoRef.current.play();
+      setPlaying(true);
+    } else {
+      videoRef.current.pause();
+      setPlaying(false);
+    }
+  }
+
+  function skip(seconds) {
+    if (!videoRef.current) return;
+
+    videoRef.current.currentTime += seconds;
+  }
+
+  const changeSpeed = (speed) => {
+    if (!videoRef.current) return;
+
+    videoRef.current.playbackRate = speed;
+    setPlaybackRate(speed);
+    setSpeedOpen(false);
+  };
+
+  function fullscreen() {
+    const container = document.querySelector(".va__videoContainer");
+
+    if (container.requestFullscreen) {
+      container.requestFullscreen();
+    }
+  }
+
   return (
     <div className="va">
       {/* MAIN */}
@@ -78,28 +153,96 @@ export default function VideoPlayer() {
           {/* VIDEO AREA */}
           <section className="va__video">
             <div className="va__videoContainer">
-              {view === "real" ? (
+              <div className="va__videoArea">
                 <video
                   ref={videoRef}
                   src={"/" + source}
-                  controls
                   autoPlay
                   muted
-                  className="va__videoPlayer"
+                  className={
+                    view === "real" ? "va__videoPlayer" : "va__videoHidden"
+                  }
                   onTimeUpdate={handleTime}
-                  onError={(e) => console.log(e.currentTarget.error)}
                 />
-              ) : (
-                <div className="va__tacticalView">
-                  <TacticalField
-                    idVideo={idVideo}
-                    currentTime={currentTime}
-                    fps={video.fps}
-                  />
-                </div>
-              )}
+
+                {view === "2d" && (
+                  <div className="va__tacticalOverlay">
+                    <TacticalField
+                      currentFrame={frame}
+                      frameProgress={frameProgress}
+                      framesData={framesData}
+                      width={videoWidth}
+                      height={videoHeight}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="va__controlsBar">
+              <button onClick={() => skip(-10)}>
+                <span className="material-symbols-outlined">replay_10</span>
+              </button>
+
+              <button onClick={togglePlay}>
+                <span className="material-symbols-outlined">
+                  {playing ? "pause" : "play_arrow"}
+                </span>
+              </button>
+
+              <button onClick={() => skip(10)}>
+                <span className="material-symbols-outlined">forward_10</span>
+              </button>
+
+              <span>{formatTime(currentTime)}</span>
+
+              <input
+                className="va__slider"
+                type="range"
+                min={0}
+                max={video?.duracion || 0}
+                step={0.01}
+                value={currentTime}
+                onChange={(e) => {
+                  videoRef.current.currentTime = Number(e.target.value);
+                }}
+              />
+
+              <span>{formatTime(video?.duracion || 0)}</span>
+
+              <div className="speedControl">
+                <button
+                  className="controlBtn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSpeedOpen(!speedOpen);
+                  }}
+                >
+                  <span className="material-symbols-outlined">speed</span>
+                </button>
+
+                {speedOpen && (
+                  <div className="speedMenu">
+                    {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((speed) => (
+                      <button
+                        key={speed}
+                        className={
+                          playbackRate === speed ? "selectedSpeed" : ""
+                        }
+                        onClick={() => changeSpeed(speed)}
+                      >
+                        {speed}x
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <button onClick={fullscreen}>
+                <span className="material-symbols-outlined">fullscreen</span>
+              </button>
             </div>
           </section>
+
           <section className="va__analysis">
             {/* HEATMAP */}
             <div className="va__miniCard">
@@ -139,7 +282,7 @@ export default function VideoPlayer() {
         <aside className="va__panel">
           {/* VIEW SWITCH */}
           <div className="va__card">
-            <p className="va__label">View</p>
+            <p className="va__label">Modo</p>
 
             <div className="va__switch">
               <button

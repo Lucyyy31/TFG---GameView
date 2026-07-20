@@ -62,20 +62,28 @@
 }
 /* VIDEO */
 .va__video{
+
     flex:1;
+
     min-height:500px;
 
     display:flex;
-    justify-content:center;
-    align-items:center;
+
+    flex-direction:column;
 
     background:#0f1511;
+
 }
 .va__videoContainer{
     width:100%;
     height:100%;
     display:flex;
+    position:relative;
+    overflow:hidden;
+    flex:1;
+
 }
+
 
 .va__videoPlayer{
     width:100%;
@@ -92,17 +100,11 @@
     justify-content:center;
     align-items:center;
 }
-.va__tacticalOverlay{
-    position:absolute;
-    inset:0;
+.va__videoArea{
+    position:relative;
     width:100%;
     height:100%;
-    opacity:0;
-    transition:.25s;
-    pointer-events:none;
-}
-.va__tacticalOverlay.visible{
-    opacity:1;
+    overflow:hidden;
 }
 .va__analysis{
     display:grid;
@@ -374,4 +376,151 @@
 .va__infoRow .material-symbols-outlined{
     font-size:20px;
     color:#7fd48b;
+}
+
+
+.va__videoHidden{
+    position:absolute;
+    inset:0;
+
+    width:100%;
+    height:100%;
+
+    opacity:0.02;   /* casi invisible */
+
+    pointer-events:auto;  /* IMPORTANTE */
+
+    z-index:1;
+}
+.va__tacticalOverlay{
+    position:absolute;
+    inset:0;
+    z-index:2;
+    pointer-events:none;
+}
+.va__videoPlayer,
+.va__videoHidden{
+    width:100%;
+    height:100%;
+    object-fit:contain;
+}
+
+.va__videoHidden{
+    opacity:0;
+}
+.va__controlsBar{
+
+    height:64px;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:12px;
+
+    padding:0 18px;
+
+    background:#1d2720;
+
+    border-top:1px solid #324033;
+
+}
+.va__controlsBar button{
+
+    width:40px;
+
+    height:40px;
+
+    border:none;
+
+    border-radius:50%;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    cursor:pointer;
+
+    background:#2b382d;
+
+    color:white;
+
+}
+
+.va__controlsBar input{
+
+    flex:1;
+}
+
+.va__controlsBar span{
+
+    min-width:65px;
+
+    text-align:center;
+}
+.va__slider{
+
+    flex:1;
+
+}
+.va__controlsBar .material-symbols-outlined{
+
+    font-size:26px;
+
+}
+.speedControl{
+    position:relative;
+}
+
+
+.speedMenu{
+    position:absolute;
+    bottom:45px;
+    right:0;
+
+    background:#1c261d;
+    border:1px solid #3a4b3b;
+
+    border-radius:10px;
+
+    padding:6px;
+
+    display:flex;
+    flex-direction:column;
+
+    min-width:90px;
+
+    z-index:20;
+}
+
+
+.speedMenu button{
+
+    background:none;
+    border:none;
+
+    color:white;
+
+    padding:8px;
+
+    cursor:pointer;
+
+    border-radius:6px;
+
+    font-family:Lexend,sans-serif;
+}
+
+
+.speedMenu button:hover{
+    background:#2f7f33;
+}
+
+
+.speedMenu .selectedSpeed{
+
+    background:#2f7f33;
+    color:white;
+
 }

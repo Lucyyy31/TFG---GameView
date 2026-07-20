@@ -1,309 +1,390 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import "../styles/campo2D.css";
 
-const FIELD_WIDTH = 105;
-const FIELD_HEIGHT = 68;
-
-export default function TacticalField({ idVideo, currentTime, fps }) {
+export default function TacticalField({
+  currentFrame,
+  frameProgress,
+  framesData,
+  width,
+  height,
+}) {
   const canvasRef = useRef(null);
-  const wrapperRef = useRef(null);
+  function drawField(ctx, w, h) {
+    const margin = 20;
 
-  const [canvasSize, setCanvasSize] = useState({
-    width: 0,
-    height: 0,
-  });
+    const fieldX = margin;
+    const fieldY = margin;
+    const fieldW = w - margin * 2;
+    const fieldH = h - margin * 2;
 
-  const [entities, setEntities] = useState({});
-  const [positionsByFrame, setPositionsByFrame] = useState({});
-  const [limits, setLimits] = useState(null);
-  // ---------------------------------
-  // Cargar tracking
-  // ---------------------------------
+    ctx.fillStyle = "#2e7d32";
+    ctx.fillRect(0, 0, w, h);
 
-  useEffect(() => {
-    fetch("/api/video/" + idVideo + "/tracking")
-      .then((r) => r.json())
-      .then((data) => {
-        if (!data.success) return;
-
-        const entityMap = {};
-
-        data.entities.forEach((entity) => {
-          entityMap[entity.id_jugador] = entity;
-        });
-
-        setEntities(entityMap);
-
-        const grouped = {};
-        const xs = data.positions.map((p) => p.x);
-        const ys = data.positions.map((p) => p.y);
-
-        setLimits({
-          minX: Math.min(...xs),
-          maxX: Math.max(...xs),
-          minY: Math.min(...ys),
-          maxY: Math.max(...ys),
-        });
-
-        data.positions.forEach((pos) => {
-          if (!grouped[pos.numero_frame]) {
-            grouped[pos.numero_frame] = [];
-          }
-
-          grouped[pos.numero_frame].push(pos);
-        });
-
-        setPositionsByFrame(grouped);
-      });
-  }, [idVideo]);
-
-  // ---------------------------------
-  // Tamaño del canvas
-  // ---------------------------------
-  useEffect(() => {
-    function updateSize() {
-      if (!wrapperRef.current) return;
-
-      setCanvasSize({
-        width: wrapperRef.current.clientWidth,
-        height: wrapperRef.current.clientHeight,
-      });
-    }
-
-    updateSize();
-
-    window.addEventListener("resize", updateSize);
-
-    return () => window.removeEventListener("resize", updateSize);
-  }, []);
-
-  // ---------------------------------
-  // Dibujar frame
-  // ---------------------------------
-  useEffect(() => {
-    if (
-      !canvasRef.current ||
-      canvasSize.width === 0 ||
-      canvasSize.height === 0 ||
-      !limits
-    )
-      return;
-
-    const ctx = canvasRef.current.getContext("2d");
-
-    drawField(ctx, canvasSize.width, canvasSize.height);
-
-    const frameFloat = currentTime * fps;
-
-    const frameA = Math.floor(frameFloat);
-
-    const frameB = frameA + 1;
-
-    const alpha = frameFloat - frameA;
-
-    const positionsA = positionsByFrame[frameA] || [];
-
-    const positionsB = positionsByFrame[frameB] || [];
-
-    const mapB = {};
-
-    positionsB.forEach((p) => {
-      mapB[p.id_jugador] = p;
-    });
-
-    positionsA.forEach((pA) => {
-      const entity = entities[pA.id_jugador];
-
-      if (!entity) return;
-
-      const pB = mapB[pA.id_jugador];
-
-      let pos = pA;
-
-      if (pB) {
-        pos = {
-          x: pA.x + (pB.x - pA.x) * alpha,
-
-          y: pA.y + (pB.y - pA.y) * alpha,
-        };
-      }
-
-      drawEntity(ctx, entity, pos, canvasSize.width, canvasSize.height, limits);
-    });
-  }, [currentTime, fps, entities, positionsByFrame, canvasSize, limits]);
-
-  return (
-    <div ref={wrapperRef} className="tacticalWrapper">
-      <canvas
-        ref={canvasRef}
-        width={canvasSize.width}
-        height={canvasSize.height}
-        className="tacticalCanvas"
-      />
-    </div>
-  );
-}
-
-// =======================================================
-// DIBUJAR CAMPO
-// =======================================================
-
-function drawField(ctx, width, height) {
-  ctx.clearRect(0, 0, width, height);
-
-  ctx.fillStyle = "#2e7d32";
-  ctx.fillRect(0, 0, width, height);
-
-  const margin = 20;
-
-  const fieldWidth = width - margin * 2;
-  const fieldHeight = height - margin * 2;
-
-  const sx = fieldWidth / 105;
-  const sy = fieldHeight / 68;
-
-  const X = (x) => margin + x * sx;
-  const Y = (y) => margin + y * sy;
-
-  ctx.strokeStyle = "white";
-  ctx.lineWidth = 2;
-
-  // Exterior
-  ctx.strokeRect(margin, margin, fieldWidth, fieldHeight);
-
-  // Línea central
-  ctx.beginPath();
-  ctx.moveTo(X(52.5), Y(0));
-  ctx.lineTo(X(52.5), Y(68));
-  ctx.stroke();
-
-  // Círculo central
-  ctx.beginPath();
-  ctx.arc(X(52.5), Y(34), 9.15 * sx, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Punto central
-  ctx.beginPath();
-  ctx.arc(X(52.5), Y(34), 2, 0, Math.PI * 2);
-  ctx.fillStyle = "white";
-  ctx.fill();
-
-  // Área grande izquierda
-  ctx.strokeRect(X(0), Y(13.84), 16.5 * sx, 40.32 * sy);
-
-  // Área pequeña izquierda
-  ctx.strokeRect(X(0), Y(24.84), 5.5 * sx, 18.32 * sy);
-
-  // Punto penalti izquierda
-  ctx.beginPath();
-  ctx.arc(X(11), Y(34), 2, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Área grande derecha
-  ctx.strokeRect(X(105 - 16.5), Y(13.84), 16.5 * sx, 40.32 * sy);
-
-  // Área pequeña derecha
-  ctx.strokeRect(X(105 - 5.5), Y(24.84), 5.5 * sx, 18.32 * sy);
-
-  // Punto penalti derecha
-  ctx.beginPath();
-  ctx.arc(X(94), Y(34), 2, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-// =======================================================
-// DIBUJAR ENTIDADES
-// =======================================================
-
-function drawEntity(ctx, entity, position, canvasWidth, canvasHeight, limits) {
-  const margin = 20;
-
-  const fieldWidth = canvasWidth - margin * 2;
-  const fieldHeight = canvasHeight - margin * 2;
-
-  const x =
-    margin +
-    ((position.x - limits.minX) / (limits.maxX - limits.minX)) * fieldWidth;
-
-  const y =
-    margin +
-    ((position.y - limits.minY) / (limits.maxY - limits.minY)) * fieldHeight;
-  let color = "white";
-  let radius = 10;
-
-  switch (entity.tipo) {
-    case "jugador":
-      color = entity.equipo === "team_0" ? "#2196f3" : "#f44336";
-      radius = 10;
-      break;
-
-    case "arbitro":
-      color = "#ffd600";
-      radius = 8;
-      break;
-
-    case "balon":
-      color = "white";
-      radius = 5;
-      break;
-
-    default:
-      color = "white";
-  }
-
-  // -----------------------------
-  // Balón
-  // -----------------------------
-
-  if (entity.tipo === "balon") {
-    ctx.beginPath();
-    ctx.fillStyle = "white";
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = "black";
+    ctx.strokeStyle = "white";
     ctx.lineWidth = 2;
+
+    //---------------------------------
+    // Exterior
+    //---------------------------------
+
+    ctx.strokeRect(fieldX, fieldY, fieldW, fieldH);
+
+    //---------------------------------
+    // Línea central
+    //---------------------------------
+
+    ctx.beginPath();
+    ctx.moveTo(fieldX + fieldW / 2, fieldY);
+    ctx.lineTo(fieldX + fieldW / 2, fieldY + fieldH);
     ctx.stroke();
 
-    return;
+    //---------------------------------
+    // Círculo central
+    //---------------------------------
+
+    const radius = fieldH * 0.13;
+
+    ctx.beginPath();
+    ctx.arc(fieldX + fieldW / 2, fieldY + fieldH / 2, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    //---------------------------------
+    // Punto central
+    //---------------------------------
+
+    ctx.beginPath();
+    ctx.arc(fieldX + fieldW / 2, fieldY + fieldH / 2, 3, 0, Math.PI * 2);
+    ctx.fillStyle = "white";
+    ctx.fill();
+
+    //---------------------------------
+    // Áreas grandes
+    //---------------------------------
+
+    const areaDepth = fieldW * 0.16;
+    const areaHeight = fieldH * 0.4;
+
+    ctx.strokeRect(
+      fieldX,
+      fieldY + (fieldH - areaHeight) / 2,
+      areaDepth,
+      areaHeight,
+    );
+
+    ctx.strokeRect(
+      fieldX + fieldW - areaDepth,
+      fieldY + (fieldH - areaHeight) / 2,
+      areaDepth,
+      areaHeight,
+    );
+
+    //---------------------------------
+    // Áreas pequeñas
+    //---------------------------------
+
+    const smallDepth = fieldW * 0.06;
+    const smallHeight = fieldH * 0.18;
+
+    ctx.strokeRect(
+      fieldX,
+      fieldY + (fieldH - smallHeight) / 2,
+      smallDepth,
+      smallHeight,
+    );
+
+    ctx.strokeRect(
+      fieldX + fieldW - smallDepth,
+      fieldY + (fieldH - smallHeight) / 2,
+      smallDepth,
+      smallHeight,
+    );
+
+    //---------------------------------
+    // Porterías
+    //---------------------------------
+
+    const goalDepth = 8;
+    const goalHeight = fieldH * 0.1;
+
+    ctx.strokeRect(
+      fieldX - goalDepth,
+      fieldY + (fieldH - goalHeight) / 2,
+      goalDepth,
+      goalHeight,
+    );
+
+    ctx.strokeRect(
+      fieldX + fieldW,
+      fieldY + (fieldH - goalHeight) / 2,
+      goalDepth,
+      goalHeight,
+    );
+
+    //---------------------------------
+    // Puntos de penalti
+    //---------------------------------
+
+    const penaltyDistance = fieldW * 0.11;
+
+    ctx.beginPath();
+    ctx.arc(fieldX + penaltyDistance, fieldY + fieldH / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(
+      fieldX + fieldW - penaltyDistance,
+      fieldY + fieldH / 2,
+      3,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+    //---------------------------------
+    // Leyenda
+    //---------------------------------
+
+    const legendX = w - 150;
+    const legendY = 30;
+
+    function legendItem(color, text) {
+      ctx.beginPath();
+      ctx.arc(legendX, legendY + legendItem.offset, 7, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = "black";
+      ctx.stroke();
+
+      ctx.fillStyle = "white";
+      ctx.font = "14px Arial";
+      ctx.textAlign = "left";
+      ctx.fillText(text, legendX + 18, legendY + legendItem.offset + 4);
+
+      legendItem.offset += 25;
+    }
+
+    legendItem.offset = 0;
+
+    legendItem("#2196f3", "Equipo 1");
+    legendItem("#f44336", "Equipo 2");
+    legendItem("white", "Balón");
   }
 
-  // -----------------------------
-  // Árbitro
-  // -----------------------------
+  function drawObject(
+    ctx,
+    obj,
+    currentFrame,
+    frameProgress,
+    framesData,
+    videoWidth,
+    videoHeight,
+    canvasWidth,
+    canvasHeight,
+  ) {
+    console.log(obj);
+    //----------------------------------
+    // Escalar coordenadas
+    //----------------------------------
 
-  if (entity.tipo === "arbitro") {
-    ctx.save();
+    const margin = 20;
 
-    ctx.translate(x, y);
-    ctx.rotate(Math.PI / 4);
+    const fieldWidth = canvasWidth - margin * 2;
+    const fieldHeight = canvasHeight - margin * 2;
 
-    ctx.fillStyle = "#ffd600";
-    ctx.fillRect(-6, -6, 12, 12);
+    //----------------------------------
+    // Buscar el mismo jugador
+    // en el siguiente frame
+    //----------------------------------
 
-    ctx.restore();
+    let interpX = obj.x;
+    let interpY = obj.y;
 
-    return;
+    const nextFrame = framesData[currentFrame + 1];
+
+    if (nextFrame) {
+      const nextObj = nextFrame.find((p) => p.id === obj.id);
+
+      if (nextObj) {
+        interpX = obj.x + (nextObj.x - obj.x) * frameProgress;
+
+        interpY = obj.y + (nextObj.y - obj.y) * frameProgress;
+      }
+    }
+
+    //----------------------------------
+    // Escalar
+    //----------------------------------
+
+    const x = margin + (interpX / videoWidth) * fieldWidth;
+
+    const y = margin + (interpY / videoHeight) * fieldHeight;
+    console.log(x, y);
+    //----------------------------------
+    // Color
+    //----------------------------------
+
+    let color = "white";
+
+    if (obj.tipo === "balon") color = "white";
+    else if (obj.equipo === "team_0") color = "#2196f3";
+    else color = "#f44336";
+
+    //----------------------------------
+    // Dibujar
+    //----------------------------------
+
+    ctx.beginPath();
+
+    ctx.arc(
+      x,
+
+      y,
+
+      obj.tipo === "balon" ? 6 : 10,
+
+      0,
+
+      Math.PI * 2,
+    );
+
+    ctx.fillStyle = color;
+
+    ctx.fill();
+
+    ctx.strokeStyle = obj.tipo === "balon" ? "black" : "white";
+
+    ctx.lineWidth = 2;
+
+    ctx.stroke();
+    //----------------------------------
+    // Número del jugador
+    //----------------------------------
+
+    if (obj.tipo !== "balon") {
+      ctx.fillStyle = "white";
+      ctx.font = "bold 11px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.fillText(String(obj.id), x, y);
+    }
   }
 
-  // -----------------------------
-  // Jugador
-  // -----------------------------
+  function drawTrail(
+    ctx,
+    history,
+    obj,
+    videoWidth,
+    videoHeight,
+    canvasWidth,
+    canvasHeight,
+  ) {
+    if (history.length < 2) return;
 
-  ctx.beginPath();
-  ctx.fillStyle = color;
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
+    const margin = 20;
+    const fieldWidth = canvasWidth - margin * 2;
+    const fieldHeight = canvasHeight - margin * 2;
 
-  ctx.strokeStyle = "white";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+    history.forEach((p, index) => {
+      const alpha = (index + 1) / history.length;
 
-  // ID del tracking
+      const x = margin + (p.x / videoWidth) * fieldWidth;
+      const y = margin + (p.y / videoHeight) * fieldHeight;
 
-  ctx.fillStyle = "white";
-  ctx.font = "12px Arial";
-  ctx.textAlign = "center";
+      const isLast = index === history.length - 1;
 
-  ctx.fillText(entity.id_tracking, x, y - 15);
+      ctx.beginPath();
+
+      ctx.arc(x, y, isLast ? 5 : 3, 0, Math.PI * 2);
+
+      if (obj.equipo === "team_0") {
+        ctx.fillStyle = `rgba(33,150,243,${alpha * 0.65})`;
+      } else {
+        ctx.fillStyle = `rgba(244,67,54,${alpha * 0.65})`;
+      }
+
+      ctx.fill();
+    });
+  }
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+
+    if (!canvas) return;
+
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    console.log(
+      "Canvas:",
+      canvas.clientWidth,
+      canvas.clientHeight,
+      canvas.width,
+      canvas.height,
+    );
+    const ctx = canvas.getContext("2d");
+
+    //----------------------------------
+    // Limpiar
+    //----------------------------------
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    //----------------------------------
+    // Dibujar campo
+    //----------------------------------
+
+    drawField(ctx, canvas.width, canvas.height);
+
+    //----------------------------------
+    // Obtener objetos del frame
+    //----------------------------------
+    console.log("Frame actual:", currentFrame);
+    console.log("Frames disponibles:", Object.keys(framesData).slice(0, 10));
+    const objects = framesData[currentFrame];
+
+    if (!objects) return;
+
+    //----------------------------------
+    // Dibujar objetos
+    //----------------------------------
+    console.log(width, height);
+    const historyFrames = 18;
+
+    objects.forEach((obj) => {
+      const history = [];
+
+      for (
+        let f = Math.max(0, currentFrame - historyFrames);
+        f <= currentFrame;
+        f++
+      ) {
+        const frame = framesData[f];
+
+        if (!frame) continue;
+
+        const samePlayer = frame.find((p) => p.id === obj.id);
+
+        if (samePlayer) {
+          history.push(samePlayer);
+        }
+      }
+
+      drawTrail(ctx, history, obj, width, height, canvas.width, canvas.height);
+
+      drawObject(
+        ctx,
+        obj,
+        currentFrame,
+        frameProgress,
+        framesData,
+        width,
+        height,
+        canvas.width,
+        canvas.height,
+      );
+    });
+    console.log("videoWidth:", width);
+    console.log("videoHeight:", height);
+  }, [currentFrame, framesData, height, width, frameProgress]);
+
+  return <canvas ref={canvasRef} className="tacticalCanvas" />;
 }

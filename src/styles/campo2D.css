@@ -1,15 +1,13 @@
-.tacticalWrapper{
-
-    width:100%;
-    height:100%;
-
-    display:flex;
-}
-
 .tacticalCanvas{
 
     width:100%;
+
     height:100%;
 
     display:block;
+
+    background:#3b8f3b;
+
+    border-radius:10px;
+
 }

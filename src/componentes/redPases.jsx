@@ -3,7 +3,6 @@ import "../styles/redPases.css";
 
 export default function RedPases({ idVideo, filter, setFilter }) {
   const canvasRef = useRef(null);
-  const imageRef = useRef(null);
 
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
@@ -47,117 +46,88 @@ export default function RedPases({ idVideo, filter, setFilter }) {
   // -----------------------------
 
   useEffect(() => {
-    console.log("Dibujando");
-    console.log(nodes.length);
-    console.log(edges.length);
-    if (!imageRef.current) return;
+    const canvas = canvasRef.current;
 
-    const img = imageRef.current;
+    if (!canvas) return;
 
-    function draw() {
-      const canvas = canvasRef.current;
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
 
-      if (!canvas) return;
+    const ctx = canvas.getContext("2d");
 
-      canvas.width = img.clientWidth;
-      canvas.height = img.clientHeight;
-      console.log(canvas.width, canvas.height);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      const ctx = canvas.getContext("2d");
+    if (nodes.length === 0) return;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const xs = nodes.map((n) => n.x);
+    const ys = nodes.map((n) => n.y);
 
-      if (nodes.length === 0) return;
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
 
-      const xs = nodes.map((n) => n.x);
-      const ys = nodes.map((n) => n.y);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
 
-      const minX = Math.min(...xs);
-      const maxX = Math.max(...xs);
+    const margin = 25;
 
-      const minY = Math.min(...ys);
-      const maxY = Math.max(...ys);
+    const scaled = {};
 
-      const margin = 25;
+    nodes.forEach((n) => {
+      scaled[n.id] = {
+        x:
+          margin +
+          ((n.x - minX) / (maxX - minX || 1)) * (canvas.width - margin * 2),
 
-      const scaled = {};
+        y:
+          margin +
+          ((n.y - minY) / (maxY - minY || 1)) * (canvas.height - margin * 2),
 
-      nodes.forEach((n) => {
-        scaled[n.id] = {
-          x:
-            margin +
-            ((n.x - minX) / (maxX - minX || 1)) * (canvas.width - margin * 2),
+        team: n.team,
+      };
+    });
 
-          y:
-            margin +
-            ((n.y - minY) / (maxY - minY || 1)) * (canvas.height - margin * 2),
+    // Líneas
+    edges.forEach((e) => {
+      const a = scaled[e.from];
+      const b = scaled[e.to];
 
-          filter: n.filter,
-        };
-      });
+      if (!a || !b) return;
 
-      // -------------------------
-      // Dibujar líneas
-      // -------------------------
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
 
-      edges.forEach((e) => {
-        const a = scaled[e.from];
-        const b = scaled[e.to];
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(2, e.passes);
+      ctx.globalAlpha = 0.6;
 
-        if (!a || !b) return;
+      ctx.stroke();
+    });
 
-        ctx.beginPath();
+    ctx.globalAlpha = 1;
 
-        ctx.moveTo(a.x, a.y);
+    // Jugadores
+    nodes.forEach((n) => {
+      const p = scaled[n.id];
 
-        ctx.lineTo(b.x, b.y);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
 
-        ctx.strokeStyle = "#ffffff";
+      ctx.fillStyle = p.team === "team_0" ? "#2196f3" : "#f44336";
 
-        ctx.lineWidth = Math.max(2, e.passes);
+      ctx.fill();
 
-        ctx.globalAlpha = 0.6;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "white";
+      ctx.stroke();
 
-        ctx.stroke();
-      });
+      ctx.fillStyle = "white";
+      ctx.font = "bold 13px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
 
-      ctx.globalAlpha = 1;
-
-      // -------------------------
-      // Dibujar jugadores
-      // -------------------------
-
-      nodes.forEach((n) => {
-        const p = scaled[n.id];
-
-        ctx.beginPath();
-
-        ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
-
-        ctx.fillStyle = p.filter === "team_0" ? "#2196f3" : "#f44336";
-
-        ctx.fill();
-
-        ctx.lineWidth = 2;
-
-        ctx.strokeStyle = "white";
-
-        ctx.stroke();
-
-        ctx.fillStyle = "white";
-
-        ctx.font = "bold 13px Arial";
-
-        ctx.textAlign = "center";
-
-        ctx.textBaseline = "middle";
-
-        ctx.fillText(n.id, p.x, p.y);
-      });
-    }
-
-    if (img.complete) draw();
-    else img.onload = draw;
+      ctx.fillText(n.id, p.x, p.y);
+    });
   }, [nodes, edges]);
 
   return (

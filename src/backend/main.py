@@ -931,7 +931,7 @@ def get_pass_network(
     cursor = conn.cursor(dictionary=True)
 
     # -------------------------------------------------------
-    # Obtener FPS del vídeo
+    # Obtener FPS
     # -------------------------------------------------------
 
     cursor.execute("""
@@ -941,7 +941,6 @@ def get_pass_network(
     """, (id_video,))
 
     video = cursor.fetchone()
-
     fps = video["fps"] if video else 25
 
     # -------------------------------------------------------
@@ -976,7 +975,7 @@ def get_pass_network(
         }
 
     # -------------------------------------------------------
-    # Contar cuántos frames aparece cada jugador
+    # Filtrar tracks cortos
     # -------------------------------------------------------
 
     frames_por_tracking = defaultdict(int)
@@ -985,20 +984,13 @@ def get_pass_network(
         if d["tipo"] == "jugador":
             frames_por_tracking[d["id_tracking"]] += 1
 
-    # El jugador debe aparecer al menos 2 segundos
     MIN_FRAMES = max(30, int(fps * 2))
-
-    print(f"FPS: {fps}")
-    print(f"MIN_FRAMES: {MIN_FRAMES}")
 
     # -------------------------------------------------------
     # Agrupar por frame
     # -------------------------------------------------------
 
-    frames = defaultdict(lambda: {
-        "players": [],
-        "ball": None
-    })
+    frames = defaultdict(list)
 
     medias = defaultdict(lambda: {
         "sumx": 0,
@@ -1009,27 +1001,21 @@ def get_pass_network(
 
     for d in datos:
 
-        frame = d["numero_frame"]
+        if d["tipo"] != "jugador":
+            continue
 
-        if d["tipo"] == "balon":
+        if frames_por_tracking[d["id_tracking"]] < MIN_FRAMES:
+            continue
 
-            frames[frame]["ball"] = d
+        if equipo and d["equipo"] != equipo:
+            continue
 
-        elif d["tipo"] == "jugador":
+        frames[d["numero_frame"]].append(d)
 
-            # Ignorar tracks demasiado cortos
-            if frames_por_tracking[d["id_tracking"]] < MIN_FRAMES:
-                continue
-
-            if equipo and d["equipo"] != equipo:
-                continue
-
-            frames[frame]["players"].append(d)
-
-            medias[d["id_tracking"]]["sumx"] += d["x"]
-            medias[d["id_tracking"]]["sumy"] += d["y"]
-            medias[d["id_tracking"]]["count"] += 1
-            medias[d["id_tracking"]]["team"] = d["equipo"]
+        medias[d["id_tracking"]]["sumx"] += d["x"]
+        medias[d["id_tracking"]]["sumy"] += d["y"]
+        medias[d["id_tracking"]]["count"] += 1
+        medias[d["id_tracking"]]["team"] = d["equipo"]
 
     # -------------------------------------------------------
     # Crear nodos
@@ -1039,9 +1025,6 @@ def get_pass_network(
 
     for tracking, m in medias.items():
 
-        if m["count"] == 0:
-            continue
-
         nodes.append({
             "id": tracking,
             "team": m["team"],
@@ -1050,139 +1033,52 @@ def get_pass_network(
         })
 
     # -------------------------------------------------------
-    # Estimar posesión por frame
+    # Crear conexiones por proximidad
     # -------------------------------------------------------
 
-    MIN_DISTANCIA = 70
-
-    posesion = []
-
-    for frame in sorted(frames.keys()):
-
-        ball = frames[frame]["ball"]
-        jugadores = frames[frame]["players"]
-
-        if ball is None or len(jugadores) == 0:
-            posesion.append(None)
-            continue
-
-        mejor = None
-        mejor_dist = float("inf")
-
-        for j in jugadores:
-
-            d = hypot(
-                ball["x"] - j["x"],
-                ball["y"] - j["y"]
-            )
-
-            if d < mejor_dist:
-                mejor_dist = d
-                mejor = j
-
-        if mejor is None or mejor_dist > MIN_DISTANCIA:
-            posesion.append(None)
-        else:
-            posesion.append(mejor)
-
-    # -------------------------------------------------------
-    # Rellenar huecos pequeños (balón perdido)
-    # -------------------------------------------------------
-
-    MAX_HUECO = 8
-
-    i = 0
-
-    while i < len(posesion):
-
-        if posesion[i] is not None:
-            i += 1
-            continue
-
-        inicio = i
-
-        while i < len(posesion) and posesion[i] is None:
-            i += 1
-
-        fin = i
-
-        if (
-            inicio > 0
-            and fin < len(posesion)
-            and (fin - inicio) <= MAX_HUECO
-        ):
-
-            antes = posesion[inicio - 1]
-            despues = posesion[fin]
-
-            if (
-                antes is not None
-                and despues is not None
-                and antes["id_tracking"] == despues["id_tracking"]
-            ):
-
-                for k in range(inicio, fin):
-                    posesion[k] = antes
-
-    # -------------------------------------------------------
-    # Detectar cambios estables de posesión
-    # -------------------------------------------------------
-
-    POSESION_MINIMA = 5
+    MAX_DIST = 65        # Ajustable
+    MIN_INTERACCIONES = 10 # Ajustable
 
     edges = defaultdict(int)
 
-    ultimo_poseedor = None
+    for jugadores in frames.values():
 
-    candidato = None
-    frames_candidato = 0
+        for jugador in jugadores:
 
-    for actual in posesion:
+            mejor = None
+            mejor_dist = float("inf")
 
-        if actual is None:
-            continue
+            for otro in jugadores:
 
-        if ultimo_poseedor is None:
-            ultimo_poseedor = actual
-            continue
+                if jugador["id_tracking"] == otro["id_tracking"]:
+                    continue
 
-        if actual["id_tracking"] == ultimo_poseedor["id_tracking"]:
+                if jugador["equipo"] != otro["equipo"]:
+                    continue
 
-            candidato = None
-            frames_candidato = 0
-            continue
-
-        if candidato is None:
-
-                candidato = actual
-                frames_candidato = 1
-                continue
-
-        if actual["id_tracking"] == candidato["id_tracking"]:
-
-                frames_candidato += 1
-
-        else:
-
-                candidato = actual
-                frames_candidato = 1
-
-        if frames_candidato >= POSESION_MINIMA:
-
-            if candidato["equipo"] == ultimo_poseedor["equipo"]:
-
-                edges[(
-                    ultimo_poseedor["id_tracking"],
-                    candidato["id_tracking"]
-                )] += 1
-
-                print(
-                   f"PASE {ultimo_poseedor['id_tracking']} -> {candidato['id_tracking']}"
+                d = hypot(
+                    jugador["x"] - otro["x"],
+                    jugador["y"] - otro["y"]
                 )
 
-            ultimo_poseedor = candidato
-            candidato = None
-            frames_candidato = 0
+                if d < mejor_dist:
+                    mejor = otro
+                    mejor_dist = d
+
+            if mejor is None:
+                continue
+
+            if mejor_dist > MAX_DIST:
+                continue
+
+            a = jugador["id_tracking"]
+            b = mejor["id_tracking"]
+
+            # evitar duplicados
+            if a > b:
+                a, b = b, a
+
+            edges[(a, b)] += 1
 
     # -------------------------------------------------------
     # Crear aristas
@@ -1191,6 +1087,9 @@ def get_pass_network(
     edge_list = []
 
     for (a, b), n in edges.items():
+
+        if n < MIN_INTERACCIONES:
+            continue
 
         edge_list.append({
             "from": a,
@@ -2145,13 +2044,89 @@ def resumen_dashboard(id_usuario:int):
     conn.close()
 
     return{
-
         "ejercicios":ejercicios,
-
         "videos":videos,
-
         "analisis":analisis,
-
         "formaciones":formaciones
+    }
+    
+from collections import defaultdict
 
+@app.get("/api/video/{id_video}/frames")
+def get_video_frames(id_video: int):
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    # -------------------------
+    # FPS
+    # -------------------------
+
+    cursor.execute("""
+        SELECT fps, ancho_video, alto_video
+        FROM videos
+        WHERE id_video=%s
+    """,(id_video,))
+
+    video = cursor.fetchone()
+
+    if video:
+        fps = video["fps"]
+        ancho_video = video["ancho_video"]
+        alto_video = video["alto_video"]
+    else:
+        fps = 25
+        ancho_video = 0
+        alto_video = 0
+    # -------------------------
+    # Posiciones
+    # -------------------------
+
+    cursor.execute("""
+        SELECT
+            p.numero_frame,
+            p.x,
+            p.y,
+            j.id_tracking,
+            j.tipo,
+            j.equipo
+        FROM posiciones p
+        INNER JOIN jugadores_video j
+            ON p.id_jugador=j.id_jugador
+        WHERE j.id_video=%s
+        ORDER BY p.numero_frame
+    """,(id_video,))
+
+    datos = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    frames = defaultdict(list)
+
+    for d in datos:
+
+        frames[d["numero_frame"]].append({
+
+            "id": d["id_tracking"],
+
+            "tipo": d["tipo"],
+
+            "equipo": d["equipo"],
+
+            "x": d["x"],
+
+            "y": d["y"]
+
+        })
+
+    total_frames = max(frames.keys()) if frames else 0
+
+    return {
+        "success": True,
+        "fps": fps,
+        "width": ancho_video,
+        "height": alto_video,
+        "totalFrames": total_frames,
+        "frames": frames
     }

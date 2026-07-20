@@ -1,6 +1,4 @@
 import "../styles/exportarResultados.css";
-import Header from "../componentes/header";
-import Sidebar from "../componentes/sidebar";
 import { useLocation } from "react-router-dom";
 import { useState } from "react";
 import jsPDF from "jspdf";
