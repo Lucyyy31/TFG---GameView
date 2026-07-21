@@ -20,6 +20,7 @@ import Formaciones from "./pantallas/formaciones.jsx";
 import CrearFormacion from "./pantallas/crearFormacion.jsx";
 import Entrenamientos from "./pantallas/entrenamientos.jsx";
 import BibliotecaEjercicios from "./pantallas/bibliotecaEjercicios.jsx";
+import BibliotecaJugadas from "./pantallas/bibliotecaJugadas.jsx";
 import ExportarResultados from "./pantallas/exportarResultados.jsx";
 import RecommendationModal from "./pantallas/recomendacionModal.jsx";
 import VideosLibrary from "./pantallas/bibliotecaVideos.jsx";
@@ -46,6 +47,7 @@ function AppRoutes() {
     location.pathname.startsWith("/panelMetricasVideo") ||
     [
       "/bibliotecaEjercicios",
+      "/bibliotecaJugadas",
       "/guia",
       "/exportarResultados",
       "/subirVideo",
@@ -107,6 +109,7 @@ function AppRoutes() {
               path="/bibliotecaEjercicios"
               element={<BibliotecaEjercicios />}
             />
+            <Route path="/bibliotecaJugadas" element={<BibliotecaJugadas />} />
 
             <Route
               path="/exportarResultados"

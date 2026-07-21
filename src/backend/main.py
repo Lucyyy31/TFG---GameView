@@ -110,7 +110,45 @@ class EjercicioCreate(BaseModel):
 
     elementos: List[ElementoEjercicio]
 
+# -----------------------------
+# JUGADAS MANUALES
+# -----------------------------
 
+class ElementoJugada(BaseModel):
+
+    tipo: str
+
+    sub_tipo: Optional[str] = None
+
+    equipo: Optional[str] = None
+
+    x: Optional[float] = None
+    y: Optional[float] = None
+
+    x2: Optional[float] = None
+    y2: Optional[float] = None
+
+    color: Optional[str] = None
+
+    stroke_width: Optional[float] = None
+
+    path: Optional[str] = None
+
+
+
+class JugadaCreate(BaseModel):
+
+    nombre: str
+
+    tipo: str
+
+    descripcion: str
+
+    id_usuario: int
+
+    elementos: List[ElementoJugada]
+    
+    
 class ZonePreferences(BaseModel):
     defensa: float
     mediocampo: float
@@ -1789,6 +1827,7 @@ def get_dashboard(id_usuario: int):
         SELECT
             id_ejercicio,
             nombre,
+            tipo,
             creado_en
         FROM ejercicios_entrenamiento
         WHERE id_usuario=%s
@@ -1805,7 +1844,7 @@ def get_dashboard(id_usuario: int):
             "id": e["id_ejercicio"],
 
             "nombre": e["nombre"],
-
+            "tipo": e["tipo"],
             "fecha": e["creado_en"].strftime("%d/%m/%Y")
 
         })
@@ -1816,31 +1855,45 @@ def get_dashboard(id_usuario: int):
 
     cursor.execute("""
         SELECT
-            v.id_video,
-            v.nombre_archivo,
-            v.fecha_subida
-        FROM videos v
-        INNER JOIN metricas_video m
-            ON v.id_video=m.id_video
-        WHERE v.id_usuario=%s
-        ORDER BY v.fecha_subida DESC
-        LIMIT 5
+    v.id_video,
+    v.nombre_archivo,
+    v.fecha_subida,
+    v.tags
+FROM videos v
+INNER JOIN metricas_video m
+ON v.id_video=m.id_video
+WHERE v.id_usuario=%s
+ORDER BY v.fecha_subida DESC
+LIMIT 3
     """, (id_usuario,))
 
     analisis_recientes = []
+    tags = []
 
+   
     for a in cursor.fetchall():
-
+        if a["tags"]:
+            try:
+                tags = json.loads(a["tags"])
+            except:
+                tags = []
+                
         analisis_recientes.append({
 
             "id": a["id_video"],
 
             "nombre": a["nombre_archivo"],
-
-            "fecha": a["fecha_subida"].strftime("%d/%m/%Y")
+            "fecha": a["fecha_subida"].strftime("%d/%m/%Y"),
+            "tags": tags[:3]
 
         })
+    cursor.execute("""
+    SELECT COUNT(*) total
+    FROM jugadas_manual
+    WHERE id_usuario=%s
+""",(id_usuario,))
 
+    jugadas = cursor.fetchone()["total"]
     # ==========================
     # ÚLTIMAS FORMACIONES
     # ==========================
@@ -1912,7 +1965,8 @@ def get_dashboard(id_usuario: int):
 
             "analisis": analisis,
 
-            "formaciones": formaciones
+            "formaciones": formaciones,
+            "jugadas": jugadas
 
         },
 
@@ -2036,6 +2090,13 @@ def resumen_dashboard(id_usuario:int):
         WHERE id_usuario=%s
     """,(id_usuario,))
     formaciones=cursor.fetchone()["total"]
+    
+    cursor.execute("""
+        SELECT COUNT(*) total
+        FROM jugadas_manual
+        WHERE id_usuario=%s
+    """,(id_usuario,))
+    jugadas=cursor.fetchone()["total"]
 
     cursor.close()
 
@@ -2045,7 +2106,8 @@ def resumen_dashboard(id_usuario:int):
         "ejercicios":ejercicios,
         "videos":videos,
         "analisis":analisis,
-        "formaciones":formaciones
+        "formaciones":formaciones,
+        "jugadas":jugadas
     }
     
 from collections import defaultdict
@@ -2127,4 +2189,238 @@ def get_video_frames(id_video: int):
         "height": alto_video,
         "totalFrames": total_frames,
         "frames": frames
+    }
+    
+    
+# -----------------------------
+# CREAR JUGADA MANUAL
+# -----------------------------
+
+@app.post("/api/jugadas")
+def crear_jugada(jugada: JugadaCreate):
+
+
+    conn = get_connection()
+
+    cursor = conn.cursor()
+
+
+    # Crear jugada principal
+
+    cursor.execute("""
+        INSERT INTO jugadas_manual
+        (
+            nombre,
+            tipo,
+            descripcion,
+            id_usuario
+        )
+
+        VALUES (%s,%s,%s,%s)
+
+    """, (
+
+        jugada.nombre,
+
+        jugada.tipo,
+
+        jugada.descripcion,
+
+        jugada.id_usuario
+
+    ))
+
+
+    conn.commit()
+
+
+    id_jugada = cursor.lastrowid
+
+
+
+    # Guardar elementos
+
+    for elemento in jugada.elementos:
+
+
+        cursor.execute("""
+
+            INSERT INTO elementos_jugada
+            (
+                id_jugada,
+                tipo,
+                sub_tipo,
+                equipo,
+                x,
+                y,
+                x2,
+                y2,
+                color,
+                stroke_width,
+                path
+            )
+
+            VALUES
+            (
+                %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+            )
+
+        """,
+        (
+
+            id_jugada,
+
+            elemento.tipo,
+
+            elemento.sub_tipo,
+
+            elemento.equipo,
+
+            elemento.x,
+
+            elemento.y,
+
+            elemento.x2,
+
+            elemento.y2,
+
+            elemento.color,
+
+            elemento.stroke_width,
+
+            elemento.path
+
+        ))
+
+
+
+    conn.commit()
+
+
+    cursor.close()
+
+    conn.close()
+
+
+
+    return {
+
+        "success":True,
+
+        "id_jugada":id_jugada
+
+    }
+    
+    # -----------------------------
+# OBTENER JUGADA
+# -----------------------------
+
+@app.get("/api/jugadas/{id_usuario}")
+def listar_jugadas(id_usuario:int):
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT 
+            j.id_jugada,
+            j.nombre,
+            j.tipo,
+            j.descripcion,
+
+            COUNT(e.id_elemento) AS num_elementos,
+
+            COALESCE(
+ SUM(
+  CASE 
+   WHEN e.tipo='player' THEN 1
+   ELSE 0
+  END
+ ),0
+) AS num_jugadores
+
+        FROM jugadas_manual j
+
+        LEFT JOIN elementos_jugada e
+        ON j.id_jugada=e.id_jugada
+
+        WHERE j.id_usuario=%s
+
+        GROUP BY j.id_jugada
+
+    """,(id_usuario,))
+
+
+    data=cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return data
+
+@app.get("/api/jugadas/detalle/{id_jugada}")
+def detalle_jugada(id_jugada:int):
+
+    conn=get_connection()
+    cursor=conn.cursor(dictionary=True)
+
+
+    cursor.execute("""
+        SELECT *
+        FROM jugadas_manual
+        WHERE id_jugada=%s
+    """,(id_jugada,))
+
+
+    jugada=cursor.fetchone()
+
+
+    cursor.execute("""
+        SELECT *
+        FROM elementos_jugada
+        WHERE id_jugada=%s
+    """,(id_jugada,))
+
+
+    elementos=cursor.fetchall()
+
+
+    jugada["elementos"]=elementos
+
+
+    cursor.close()
+    conn.close()
+
+
+    return jugada
+
+
+@app.delete("/api/jugadas/{id_jugada}")
+def borrar_jugada(id_jugada:int):
+
+    conn=get_connection()
+    cursor=conn.cursor()
+
+
+    cursor.execute("""
+        DELETE FROM elementos_jugada
+        WHERE id_jugada=%s
+    """,(id_jugada,))
+
+
+    cursor.execute("""
+        DELETE FROM jugadas_manual
+        WHERE id_jugada=%s
+    """,(id_jugada,))
+
+
+    conn.commit()
+
+
+    cursor.close()
+    conn.close()
+
+
+    return {
+        "success":True
     }

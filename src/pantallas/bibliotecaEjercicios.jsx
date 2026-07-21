@@ -506,100 +506,111 @@ export default function BibliotecaEjercicios() {
             )}
           </div>
 
-          <div className="pitch">
-            {!previewData && (
-              <div className="empty-preview">
-                <span className="material-symbols-outlined empty-icon">
-                  sports_soccer
-                </span>
+          {!previewData && (
+            <div className="empty-preview">
+              <span className="material-symbols-outlined empty-icon">
+                sports_soccer
+              </span>
 
-                <h3>Ningún ejercicio seleccionado</h3>
+              <h3>Ningún ejercicio seleccionado</h3>
 
-                <p>
-                  Selecciona un ejercicio de la biblioteca para visualizar su
-                  táctica y editarlo.
-                </p>
-              </div>
-            )}
+              <p>
+                Selecciona un ejercicio de la biblioteca para visualizar su
+                táctica y editarlo.
+              </p>
+            </div>
+          )}
 
-            {previewData && (
-              <div className="field" ref={fieldRef}>
-                <div className="line vertical"></div>
-                <div className="circle"></div>
+          {previewData && (
+            <div className="pitch" ref={fieldRef}>
+              <div className="pitch-midline" />
 
-                {/* JUGADORES Y MATERIALES */}
-                {previewData.elementos.map((el) => {
-                  if (el.tipo === "player") {
-                    return (
-                      <div
-                        key={el.id_elemento}
-                        className="player"
-                        style={{
-                          left: `${el.x}%`,
-                          top: `${el.y}%`,
-                        }}
-                      >
-                        {el.sub_tipo}
-                      </div>
-                    );
-                  }
+              <div className="pitch-center-circle" />
 
-                  if (el.tipo === "material") {
-                    return (
-                      <div
-                        key={el.id_elemento}
-                        className="player material"
-                        style={{
-                          left: `${el.x}%`,
-                          top: `${el.y}%`,
-                        }}
-                      >
-                        <span className="material-symbols-outlined">
-                          {getMaterialIcon(el.sub_tipo)}
-                        </span>
-                      </div>
-                    );
-                  }
+              <div className="pitch-box-big-left" />
+              <div className="pitch-box-small-left" />
+              <div className="pitch-goal-left" />
 
-                  return null;
-                })}
+              <div className="pitch-box-big-right" />
+              <div className="pitch-box-small-right" />
+              <div className="pitch-goal-right" />
 
-                {/* LÍNEAS */}
-                <svg className="drawing-layer" viewBox="0 0 100 100">
-                  {previewData.elementos
-                    .filter((l) => l.tipo === "line")
-                    .map((line) => (
-                      <polyline
-                        key={line.id_elemento}
-                        points={JSON.parse(line.path || "[]")
-                          .map((p) => `${p.x},${p.y}`)
-                          .join(" ")}
-                        fill="none"
-                        stroke={line.color || "black"}
-                        strokeWidth={line.stroke_width || 1}
-                      />
-                    ))}
-                </svg>
+              {/* DIBUJOS */}
+              <svg
+                className="drawing-layer"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+              >
+                {previewData.elementos
+                  .filter((e) => e.tipo === "arrow")
+                  .map((line) => (
+                    <line
+                      key={line.id_elemento}
+                      x1={line.x}
+                      y1={line.y}
+                      x2={line.x2}
+                      y2={line.y2}
+                      stroke={line.color || "white"}
+                      strokeWidth={line.stroke_width || 1}
+                    />
+                  ))}
 
-                {/* FLECHAS */}
-                <svg className="drawing-layer" viewBox="0 0 100 100">
-                  {previewData.elementos
-                    .filter((l) => l.tipo === "arrow")
-                    .map((line) => (
-                      <line
-                        key={line.id_elemento}
-                        x1={line.x}
-                        y1={line.y}
-                        x2={line.x2}
-                        y2={line.y2}
-                        stroke={line.color}
-                        strokeWidth={line.stroke_width || 1}
-                      />
-                    ))}
-                </svg>
-              </div>
-            )}
-          </div>
+                {previewData.elementos
+                  .filter((e) => e.tipo === "line")
+                  .map((line) => (
+                    <polyline
+                      key={line.id_elemento}
+                      points={JSON.parse(line.path || "[]")
+                        .map((p) => `${p.x},${p.y}`)
+                        .join(" ")}
+                      fill="none"
+                      stroke={line.color || "white"}
+                      strokeWidth={line.stroke_width || 1}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ))}
+              </svg>
+
+              {/* JUGADORES Y MATERIAL */}
+              {previewData.elementos.map((el) => {
+                if (el.tipo === "player") {
+                  return (
+                    <div
+                      key={el.id_elemento}
+                      className={`player ${el.equipo || ""}`}
+                      style={{
+                        left: `${el.x}%`,
+                        top: `${el.y}%`,
+                      }}
+                    >
+                      {el.sub_tipo}
+                    </div>
+                  );
+                }
+
+                if (el.tipo === "material") {
+                  return (
+                    <div
+                      key={el.id_elemento}
+                      className={`field-material ${el.sub_tipo}`}
+                      style={{
+                        left: `${el.x}%`,
+                        top: `${el.y}%`,
+                        transform: "translate(-50%, -50%)",
+                      }}
+                    >
+                      <span className="material-symbols-outlined">
+                        {getMaterialIcon(el.sub_tipo)}
+                      </span>
+                    </div>
+                  );
+                }
+
+                return null;
+              })}
+            </div>
+          )}
 
           <div className="bottom-bar">
             <div className="buttons">

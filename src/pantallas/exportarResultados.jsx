@@ -468,7 +468,7 @@ Vallas: ${exerciseMaterials.hurdle}
       metricList
         .filter((metric) => metricPdfOptions[metric.option])
         .forEach((metric) => {
-          const data = metrics.comparisonData.find(
+          const data = metrics?.comparisonData?.find(
             (m) => m.metric === metric.label,
           );
 
@@ -560,12 +560,14 @@ Vallas: ${exerciseMaterials.hurdle}
 
     doc.save(`${settings.filename}.pdf`);
   };
-  const filteredMetrics = metricList
-    .filter((metric) => metricPdfOptions[metric.option])
-    .map((metric) =>
-      metrics.comparisonData.find((m) => m.metric === metric.label),
-    )
-    .filter(Boolean);
+  const filteredMetrics = metrics
+    ? metricList
+        .filter((metric) => metricPdfOptions[metric.option])
+        .map((metric) =>
+          metrics.comparisonData?.find((m) => m.metric === metric.label),
+        )
+        .filter(Boolean)
+    : [];
   const handleExport = () => {
     switch (exportMode) {
       case "exercise":
@@ -735,6 +737,37 @@ Vallas: ${exerciseMaterials.hurdle}
                           </div>
                         </div>
                       )}
+                      {pdfOptions.jugadores && (
+                        <div className="info-card">
+                          <span className="material-symbols-outlined">
+                            groups
+                          </span>
+
+                          <div>
+                            <h4>Jugadores</h4>
+                            <p>
+                              {
+                                elements.filter((e) => e.type === "player")
+                                  .length
+                              }{" "}
+                              jugadores
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {pdfOptions.roles && (
+                        <div className="info-card">
+                          <span className="material-symbols-outlined">
+                            sports
+                          </span>
+
+                          <div>
+                            <h4>Roles</h4>
+                            <p>Distribución por posiciones</p>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {pdfOptions.materiales && (
@@ -768,39 +801,13 @@ Vallas: ${exerciseMaterials.hurdle}
                         </div>
                       </div>
                     )}
-                    {pdfOptions.jugadores && (
-                      <div className="info-card">
-                        <span className="material-symbols-outlined">
-                          groups
-                        </span>
-
-                        <div>
-                          <h4>Jugadores</h4>
-                          <p>
-                            {elements.filter((e) => e.type === "player").length}{" "}
-                            jugadores
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    {pdfOptions.roles && (
-                      <div className="info-card">
-                        <span className="material-symbols-outlined">
-                          sports
-                        </span>
-
-                        <div>
-                          <h4>Roles</h4>
-                          <p>Distribución por posiciones</p>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 ) : exportType === "metrics" ? (
                   <div className="pdf-preview">
                     <div className="pdf-cover">
-                      <h2>{metrics.video.nombre_archivo}</h2>
+                      <h2>
+                        {metrics?.video?.nombre_archivo || "Informe táctico"}
+                      </h2>
 
                       <span className="pdf-badge">Informe táctico</span>
                     </div>

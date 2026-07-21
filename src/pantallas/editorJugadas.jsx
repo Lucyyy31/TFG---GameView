@@ -108,6 +108,17 @@ export default function EditorJugadas() {
   };
 
   const addPlayer = (role) => {
+    const currentTeamPlayers = elements.filter(
+      (el) => el.type === "player" && el.team === selectedTeam,
+    ).length;
+
+    if (currentTeamPlayers >= 11) {
+      setPopupMessage("Un equipo no puede tener más de 11 jugadores.");
+      setSaveSuccess(false);
+      setPopupOpen(true);
+      return;
+    }
+
     setElements((prev) => [
       ...prev,
       {
@@ -508,16 +519,64 @@ export default function EditorJugadas() {
 
     localStorage.removeItem("playDraft");
   };
+  const validatePlay = () => {
+    const id_usuario = Number(localStorage.getItem("id_usuario"));
+
+    if (!id_usuario) {
+      return "Debes iniciar sesión para guardar una jugada.";
+    }
+
+    // Datos de la jugada
+    if (!playData.nombre.trim()) {
+      return "Debes escribir el nombre de la jugada.";
+    }
+
+    if (!playData.tipo.trim()) {
+      return "Debes seleccionar el tipo de jugada.";
+    }
+
+    if (!playData.descripcion.trim()) {
+      return "Debes escribir una descripción de la jugada.";
+    }
+
+    // Jugadores
+    const players = elements.filter((el) => el.type === "player");
+
+    if (players.length === 0) {
+      return "Debes añadir al menos un jugador a la jugada.";
+    }
+
+    const team1Players = players.filter((el) => el.team === "team1").length;
+
+    const team2Players = players.filter((el) => el.team === "team2").length;
+
+    if (team1Players > 11 || team2Players > 11) {
+      return "Un equipo no puede tener más de 11 jugadores.";
+    }
+
+    return null;
+  };
+
   const savePlay = async () => {
+    const validationError = validatePlay();
+
+    if (validationError) {
+      setPopupMessage(validationError);
+      setSaveSuccess(false);
+      setPopupOpen(true);
+      return;
+    }
     try {
       const id_usuario = Number(localStorage.getItem("id_usuario"));
       console.log("ID USUARIO:", id_usuario);
-      const res = await fetch("/api/ejercicios", {
+      const res = await fetch("/api/jugadas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id_usuario,
-
+          nombre: playData.nombre,
+          tipo: playData.tipo,
+          descripcion: playData.descripcion,
           // TODO el canvas completo (jugadores + materiales + líneas)
           elementos: [
             // jugadores y materiales
@@ -579,14 +638,14 @@ export default function EditorJugadas() {
       }
 
       const data = await res.json();
-      const { id_ejercicio } = data;
+      const { id_jugada } = data;
 
       setPopupMessage("Jugada guardada correctamente");
       setSaveSuccess(true);
       setPopupOpen(true);
       clearPlay();
 
-      console.log("Jugada creado con ID:", id_ejercicio);
+      console.log("Jugada creado con ID:", id_jugada);
     } catch (err) {
       console.error(err);
       setPopupMessage("Error de servidor");
@@ -956,12 +1015,30 @@ export default function EditorJugadas() {
               <div className="form-grid">
                 <div className="form-field">
                   <label>Nombre de la jugada</label>
-                  <input placeholder="Ej: Salida de balón 4-3-3" />
+                  <input
+                    value={playData.nombre}
+                    onChange={(e) =>
+                      setPlayData({
+                        ...playData,
+
+                        nombre: e.target.value,
+                      })
+                    }
+                  />
                 </div>
 
                 <div className="form-field">
                   <label>Tipo</label>
-                  <select>
+                  <select
+                    value={playData.tipo}
+                    onChange={(e) =>
+                      setPlayData({
+                        ...playData,
+
+                        tipo: e.target.value,
+                      })
+                    }
+                  >
                     <option>Ataque</option>
                     <option>Defensa</option>
                     <option>Transición</option>
@@ -971,7 +1048,16 @@ export default function EditorJugadas() {
 
                 <div className="form-field full">
                   <label>Descripción</label>
-                  <textarea placeholder="Explica la jugada..." />
+                  <textarea
+                    value={playData.descripcion}
+                    onChange={(e) =>
+                      setPlayData({
+                        ...playData,
+
+                        descripcion: e.target.value,
+                      })
+                    }
+                  />
                 </div>
               </div>
             </div>

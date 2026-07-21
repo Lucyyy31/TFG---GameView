@@ -5,10 +5,6 @@ import { useEffect, useState } from "react";
 export default function Dashboard() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("usuario") || "null");
-  const [nuevaTarea, setNuevaTarea] = useState("");
-  const [editandoTarea, setEditandoTarea] = useState(null);
-  const [textoEditar, setTextoEditar] = useState("");
-
   const [dashboardData, setDashboardData] = useState({
     resumen: {
       ejercicios: 0,
@@ -61,80 +57,8 @@ export default function Dashboard() {
 
     return "Buenas noches";
   };
-  const crearTarea = async () => {
-    if (!nuevaTarea.trim()) return;
 
-    const res = await fetch("/api/tareas", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        texto: nuevaTarea,
-        id_usuario: user.id_usuario,
-      }),
-    });
-
-    const tarea = await res.json();
-
-    setDashboardData((prev) => ({
-      ...prev,
-      tareas: [...prev.tareas, tarea],
-    }));
-
-    setNuevaTarea("");
-  };
-  const cambiarEstadoTarea = async (tarea) => {
-    await fetch(`/api/tareas/${tarea.id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        completada: !tarea.completada,
-      }),
-    });
-
-    setDashboardData((prev) => ({
-      ...prev,
-      tareas: prev.tareas.map((t) =>
-        t.id === tarea.id ? { ...t, completada: !t.completada } : t,
-      ),
-    }));
-  };
-  const editarTarea = async (id) => {
-    await fetch(`/api/tareas/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        texto: textoEditar,
-      }),
-    });
-
-    setDashboardData((prev) => ({
-      ...prev,
-      tareas: prev.tareas.map((t) =>
-        t.id === id ? { ...t, texto: textoEditar } : t,
-      ),
-    }));
-
-    setEditandoTarea(null);
-  };
-  const eliminarTarea = async (id) => {
-    await fetch(`/api/tareas/${id}`, {
-      method: "DELETE",
-    });
-
-    setDashboardData((prev) => ({
-      ...prev,
-      tareas: prev.tareas.filter((t) => t.id !== id),
-    }));
-  };
   const [loading, setLoading] = useState(true);
-  const tareasPendientes =
-    dashboardData.tareas?.filter((t) => !t.completada).length || 0;
 
   if (!user) {
     navigate("/login");
@@ -143,7 +67,8 @@ export default function Dashboard() {
   if (loading) {
     return <div>Cargando...</div>;
   }
-
+  console.log("Ejercicios recientes: " + dashboardData.ejerciciosRecientes);
+  console.log("Analisis recientes: " + dashboardData.analisisRecientes);
   return (
     <div className="dashboard-root">
       <main className="dashboard-main">
@@ -166,12 +91,6 @@ export default function Dashboard() {
               <span className="material-symbols-outlined">calendar_month</span>
 
               {new Date().toLocaleDateString("es-ES")}
-            </div>
-
-            <div className="hero-status">
-              <span className="material-symbols-outlined">task_alt</span>
-              {tareasPendientes}
-              tareas pendientes
             </div>
           </div>
         </section>
@@ -216,6 +135,15 @@ export default function Dashboard() {
               <h3>{dashboardData.resumen.formaciones}</h3>
 
               <p>Formaciones</p>
+            </div>
+          </div>
+          <div className="summary-card">
+            <span className="material-symbols-outlined">conversion_path</span>
+
+            <div>
+              <h3>{dashboardData.resumen.jugadas}</h3>
+
+              <p>Jugadas</p>
             </div>
           </div>
         </section>
@@ -282,165 +210,142 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* EJERCICIOS */}
-
-            <div className="dashboard-card">
-              <h2>Últimos ejercicios</h2>
-
-              {dashboardData.ejerciciosRecientes?.map((item) => (
-                <div key={item.id} className="exercise-card">
-                  <img src={item.preview} alt="" />
-
-                  <div className="exercise-info">
-                    <h3>{item.nombre}</h3>
-
-                    <span>{item.tipo}</span>
-
-                    <small>{item.fecha}</small>
-                  </div>
-
-                  <div className="exercise-buttons">
-                    <button
-                      onClick={() =>
-                        navigate(`/bibliotecaEjercicios?idEjercicio=${item.id}`)
-                      }
-                    >
-                      Abrir
-                    </button>
-                    <button
-                      onClick={() => navigate(`/entrenamientos/${item.id}`)}
-                    >
-                      Editar
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
             {/* ANALISIS */}
-
             <div className="dashboard-card">
               <h2>Últimos análisis</h2>
 
               {dashboardData.analisisRecientes?.map((item) => (
-                <div key={item.id} className="analysis-card">
-                  <img src={item.miniatura} />
-
-                  <div>
-                    <h3>{item.nombre}</h3>
-
-                    <span className={`status ${item.estado}`}>
-                      {item.estado}
-                    </span>
-                  </div>
-                  <button
-                    className="action-btn"
-                    onClick={() => navigate(`/panelMetricasVideo/${item.id}`)}
-                  >
-                    Abrir
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            {/* FORMACIONES */}
-
-            <div className="dashboard-card">
-              <h2>Últimas formaciones</h2>
-
-              {dashboardData.formacionesRecientes?.map((item) => (
-                <div key={item.id} className="formation-card">
-                  <div className="mini-pitch">● ● ● ● ● ● ● ● ● ● ●</div>
-
-                  <div>
-                    <h3>{item.nombre}</h3>
-
-                    <small>{item.tipo}</small>
+                <div key={item.id} className="dashboard-item">
+                  <div className="item-icon analysis-color">
+                    <span className="material-symbols-outlined">analytics</span>
                   </div>
 
-                  <button
-                    className="action-btn"
-                    onClick={() =>
-                      navigate("/formaciones", {
-                        state: {
-                          formationId: item.id,
-                        },
-                      })
-                    }
-                  >
-                    Abrir
-                  </button>
+                  <div className="item-body">
+                    <h3>{item.nombre}</h3>
+
+                    <div className="item-meta">
+                      <span>
+                        <span className="material-symbols-outlined">
+                          calendar_month
+                        </span>
+
+                        {item.fecha}
+                      </span>
+
+                      {item.tags?.map((tag) => (
+                        <span className="tag" key={tag}>
+                          <span className="material-symbols-outlined">
+                            label
+                          </span>
+
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="item-actions">
+                      <button
+                        className="dashboard-action-btn"
+                        onClick={() =>
+                          navigate(`/panelMetricasVideo/${item.id}`)
+                        }
+                      >
+                        Abrir análisis
+                      </button>
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
-
-          {/* DERECHA */}
-
           <div className="dashboard-column-small">
+            {/* EJERCICIOS */}
             <div className="dashboard-card">
-              <div className="card-header">
-                <div>
-                  <h2>Checklist</h2>
-                  <span>{tareasPendientes} tareas pendientes</span>
-                </div>
-              </div>
-              <div className="tasks-container">
-                {dashboardData.tareas?.map((tarea) => (
-                  <div
-                    key={tarea.id}
-                    className={`task-item ${
-                      tarea.completada ? "completed" : ""
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={tarea.completada}
-                      onChange={() => cambiarEstadoTarea(tarea)}
-                    />
+              <h2>Últimos ejercicios</h2>
 
-                    {editandoTarea === tarea.id ? (
-                      <input
-                        value={textoEditar}
-                        onChange={(e) => setTextoEditar(e.target.value)}
-                        className="task-edit"
-                      />
-                    ) : (
-                      <span>{tarea.texto}</span>
-                    )}
+              {dashboardData.ejerciciosRecientes?.map((item) => (
+                <div key={item.id} className="dashboard-item">
+                  <div className="item-icon">
+                    <span className="material-symbols-outlined">
+                      sports_soccer
+                    </span>
+                  </div>
 
-                    <div className="task-actions">
-                      {editandoTarea === tarea.id ? (
-                        <button onClick={() => editarTarea(tarea.id)}>✔</button>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            setEditandoTarea(tarea.id);
-                            setTextoEditar(tarea.texto);
-                          }}
-                        >
-                          ✏
-                        </button>
-                      )}
+                  <div className="item-body">
+                    <h3>{item.nombre}</h3>
 
-                      <button onClick={() => eliminarTarea(tarea.id)}>
-                        🗑
+                    <div className="item-meta">
+                      <span>
+                        <span className="material-symbols-outlined">
+                          calendar_month
+                        </span>
+
+                        {item.fecha}
+                      </span>
+                    </div>
+
+                    <div className="item-actions">
+                      <button
+                        className="dashboard-action-btn"
+                        onClick={() =>
+                          navigate(
+                            `/bibliotecaEjercicios?idEjercicio=${item.id}`,
+                          )
+                        }
+                      >
+                        Abrir
+                      </button>
+
+                      <button
+                        className="dashboard-action-btn secondary"
+                        onClick={() => navigate(`/entrenamientos/${item.id}`)}
+                      >
+                        Editar
                       </button>
                     </div>
                   </div>
-                ))}
+                </div>
+              ))}
+            </div>
+            <div className="dashboard-card">
+              <h2>Últimas formaciones</h2>
 
-                <input
-                  className="new-task-input"
-                  placeholder="Nueva tarea..."
-                  value={nuevaTarea}
-                  onChange={(e) => setNuevaTarea(e.target.value)}
-                />
+              {dashboardData.formacionesRecientes?.map((item) => (
+                <div key={item.id} className="dashboard-item">
+                  <div className="item-icon formation-color">
+                    <span className="material-symbols-outlined">tactic</span>
+                  </div>
 
-                <button className="new-task" onClick={crearTarea}>
-                  + Añadir tarea
-                </button>
-              </div>
+                  <div className="item-body">
+                    <h3>{item.nombre}</h3>
+
+                    <div className="item-meta">
+                      <span>
+                        <span className="material-symbols-outlined">
+                          schema
+                        </span>
+
+                        {item.tipo}
+                      </span>
+                    </div>
+
+                    <div className="item-actions">
+                      <button
+                        className="action-btn"
+                        onClick={() =>
+                          navigate("/formaciones", {
+                            state: {
+                              formationId: item.id,
+                            },
+                          })
+                        }
+                      >
+                        Abrir formación
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </section>

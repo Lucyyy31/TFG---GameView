@@ -150,6 +150,17 @@ export default function Entrenamientos() {
   });
 
   const addPlayer = (role) => {
+    const currentTeamPlayers = elements.filter(
+      (el) => el.type === "player" && el.team === selectedTeam,
+    ).length;
+
+    if (currentTeamPlayers >= 11) {
+      setPopupMessage("Un equipo no puede tener más de 11 jugadores.");
+      setSaveSuccess(false);
+      setPopupOpen(true);
+      return;
+    }
+
     setElements((prev) => [
       ...prev,
       {

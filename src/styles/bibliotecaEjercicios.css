@@ -63,11 +63,70 @@
   background:#1c261d;
   border:1px solid #2c352d;
   border-radius:14px;
-  padding:18px;
-  transition:
-    transform .2s,
-    border-color .2s,
-    box-shadow .2s;
+  padding:20px 22px;
+  
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+}
+
+
+/* Parte superior: tipo + nombre + fecha */
+.exercise-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:20px;
+}
+
+
+.exercise-top h4{
+  margin:10px 0 0;
+  font-size:17px;
+  font-weight:600;
+  line-height:1.3;
+}
+
+
+/* Etiqueta del tipo */
+.exercise-top .tag{
+  display:inline-block;
+  margin-bottom:4px;
+}
+
+
+/* Fecha */
+.date{
+  font-size:11px;
+  opacity:.5;
+  margin-top:4px;
+  white-space:nowrap;
+}
+
+
+/* Datos inferiores */
+.exercise-meta{
+  display:flex;
+  gap:20px;
+  padding-top:14px;
+
+  border-top:1px solid #2c352d;
+
+  font-size:13px;
+  opacity:.75;
+}
+
+
+.exercise-meta span{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+
+.exercise-meta .material-symbols-outlined{
+  font-size:18px;
+  color:#87da82;
 }
 
 .exercise-card:hover{
@@ -163,44 +222,191 @@
 /* =====================
    FIELD
 ===================== */
+/* =========================
+CAMPO COMPLETO
+========================= */
+
 .pitch {
-  flex: 1;
-  padding: 20px;
-}
-
-.field {
-  width: 100%;
-  height: 100%;
-  border: 2px solid rgba(255,255,255,0.2);
   position: relative;
-  border-radius: 8px;
-  background:
-      linear-gradient(
-        180deg,
-        #317436,
-        #29662d
-      );
+  width: 100%;
+  border-radius: 18px;
 
-    overflow:hidden;
+  aspect-ratio: 16 /9;
+
+  height: 85vh;   /* 👈 clave: ocupa casi toda la pantalla */
+
+  min-height: 600px;
+  max-height: none;
+  background-color: #2a6f2d;
+
+  background-image: linear-gradient(
+    90deg,
+    #2f7f33 50%,
+    transparent 50%
+  );
+
+  background-size: 120px 100%;
+
+  border: 2px solid rgba(255,255,255,0.25);
+  overflow: hidden;
 }
-.field::before{
+.pitch.large{
 
-    content:"";
+    width:1200px;
+    height:750px;
 
-    position:absolute;
+}
+.pitch::before,
+.pitch::after {
+  content: none !important;
+  display: none !important;
+}
 
-    inset:0;
+/* Línea central */
+.pitch-midline {
+  position: absolute;
+  top: 0;
+  left: 50%;
 
-    background:
-      repeating-linear-gradient(
-        90deg,
-        rgba(255,255,255,.03) 0,
-        rgba(255,255,255,.03) 60px,
-        transparent 60px,
-        transparent 120px
-      );
+  width: 2px;
+  height: 100%;
 
-    pointer-events:none;
+  background: rgba(255,255,255,0.8);
+
+  transform: translateX(-50%);
+}
+
+/* Círculo central */
+.pitch-center-circle {
+  position: absolute;
+
+  top: 50%;
+  left: 50%;
+
+  width: 140px;
+  height: 140px;
+
+  transform: translate(-50%, -50%);
+
+  border: 2px solid rgba(255,255,255,0.8);
+  border-radius: 50%;
+}
+
+/* Punto central */
+.pitch-center-circle::after {
+  content: "";
+
+  position: absolute;
+
+  top: 50%;
+  left: 50%;
+
+  width: 8px;
+  height: 8px;
+
+  border-radius: 50%;
+
+  background: white;
+
+  transform: translate(-50%, -50%);
+}
+
+/* =========================
+ÁREA IZQUIERDA
+========================= */
+
+.pitch-box-big-left {
+  position: absolute;
+
+  left: 0;
+  top: 50%;
+
+  width: 120px;
+  height: 260px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,0.8);
+  border-left: none;
+}
+
+.pitch-box-small-left {
+  position: absolute;
+
+  left: 0;
+  top: 50%;
+
+  width: 55px;
+  height: 120px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,0.9);
+  border-left: none;
+}
+
+.pitch-goal-left {
+  position: absolute;
+
+  left: 0;
+  top: 50%;
+
+  width: 18px;
+  height: 70px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid white;
+  border-left: none;
+}
+
+/* =========================
+ÁREA DERECHA
+========================= */
+
+.pitch-box-big-right {
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  width: 120px;
+  height: 260px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,0.8);
+  border-right: none;
+}
+
+.pitch-box-small-right {
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  width: 55px;
+  height: 120px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid rgba(255,255,255,0.9);
+  border-right: none;
+}
+
+.pitch-goal-right {
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  width: 18px;
+  height: 70px;
+
+  transform: translateY(-50%);
+
+  border: 2px solid white;
+  border-right: none;
 }
 /* líneas */
 .vertical {
@@ -222,28 +428,54 @@
   left: 50%;
   transform: translate(-50%, -50%);
 }
+.preview .pitch{
 
+    height:auto;
+    aspect-ratio:16/9;
+
+    min-height:500px;
+
+}
 /* players */
 .player {
-  position: absolute;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #2f7f33;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  border:2px solid white;
-  box-shadow:
-      0 4px 10px rgba(0,0,0,.25);
-  transition:.2s;
+position: absolute;
+display: flex;
+align-items: center;
+justify-content: center;
+
+border-radius: 50%;
+
+background: linear-gradient(
+135deg,
+#2f7f33,
+#4caf50
+);
+
+color: white;
+font-weight: 700;
+width: 38px;
+height: 38px;
+font-size: 10px;
+
+border: 2px solid white;
+
+cursor: grab;
+user-select: none;
+
+transform: translate(-50%, -50%);
 }
-.player.material{
 
-    background:#243225;
+.player:hover {
+box-shadow: 0 0 15px rgba(76,175,80,.5);
+}
 
-    color:#87da82;
+
+
+
+.player.selected {
+  outline: 3px solid #ffd700;
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+  transform: translate(-50%, -50%) scale(1.1);
 }
 
 .player.material .material-symbols-outlined{
