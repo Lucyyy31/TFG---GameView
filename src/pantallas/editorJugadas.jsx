@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import Popup from "../componentes/Popup";
 import "../styles/editorJugadas.css";
@@ -79,7 +79,10 @@ export default function EditorJugadas() {
   const dragStartRef = useRef(null);
   const hasSelectedLine = selectedLine !== null;
   const [activeColor, setActiveColor] = useState("#000000");
+  const { idJugada } = useParams();
+  const [redirectAfterPopup, setRedirectAfterPopup] = useState(false);
 
+  const isEditing = Boolean(idJugada);
   const setColorHandler = (c) => {
     setColor(c);
     setActiveColor(c);
@@ -558,6 +561,45 @@ export default function EditorJugadas() {
   };
 
   const savePlay = async () => {
+    // COMPROBACIONES
+    if (!playData.nombre.trim()) {
+      setPopupMessage("Debes introducir un nombre para la jugada.");
+      setSaveSuccess(false);
+      setPopupOpen(true);
+      return;
+    }
+
+    if (!playData.tipo.trim()) {
+      setPopupMessage("Debes seleccionar un tipo de jugada.");
+      setSaveSuccess(false);
+      setPopupOpen(true);
+      return;
+    }
+
+    if (!playData.descripcion.trim()) {
+      setPopupMessage("Debes introducir una descripción.");
+      setSaveSuccess(false);
+      setPopupOpen(true);
+      return;
+    }
+
+    const jugadores = elements.filter((el) => el.type === "player");
+
+    if (jugadores.length === 0) {
+      setPopupMessage("Debes añadir al menos un jugador.");
+      setSaveSuccess(false);
+      setPopupOpen(true);
+      return;
+    }
+
+    const equipos = [...new Set(jugadores.map((j) => j.team))];
+
+    if (equipos.length === 0) {
+      setPopupMessage("La jugada debe tener jugadores asignados a un equipo.");
+      setSaveSuccess(false);
+      setPopupOpen(true);
+      return;
+    }
     const validationError = validatePlay();
 
     if (validationError) {
@@ -566,18 +608,31 @@ export default function EditorJugadas() {
       setPopupOpen(true);
       return;
     }
+
+    console.log("idJugada:", idJugada);
+    console.log("isEditing:", isEditing);
     try {
       const id_usuario = Number(localStorage.getItem("id_usuario"));
       console.log("ID USUARIO:", id_usuario);
-      const res = await fetch("/api/jugadas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      let url = "/api/jugadas";
+      let method = "POST";
+
+      if (isEditing) {
+        url = `/api/jugadas/${idJugada}`;
+        method = "PUT";
+      }
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           id_usuario,
           nombre: playData.nombre,
           tipo: playData.tipo,
           descripcion: playData.descripcion,
-          // TODO el canvas completo (jugadores + materiales + líneas)
+
           elementos: [
             // jugadores y materiales
             ...elements.map((el) => ({
@@ -640,10 +695,15 @@ export default function EditorJugadas() {
       const data = await res.json();
       const { id_jugada } = data;
 
-      setPopupMessage("Jugada guardada correctamente");
+      if (isEditing) {
+        setPopupMessage("Jugada actualizada correctamente");
+        setRedirectAfterPopup(true);
+      } else {
+        setPopupMessage("Jugada guardada correctamente");
+        clearPlay();
+      }
       setSaveSuccess(true);
       setPopupOpen(true);
-      clearPlay();
 
       console.log("Jugada creado con ID:", id_jugada);
     } catch (err) {
@@ -694,6 +754,70 @@ export default function EditorJugadas() {
     return () => clearTimeout(timeout);
   }, [elements, lines, selectedTeam, playData]);
 
+  useEffect(() => {
+    if (!isEditing) return;
+
+    const loadJugada = async () => {
+      const res = await fetch(`/api/jugadas/detalle/${idJugada}`);
+
+      if (!res.ok) return;
+
+      const data = await res.json();
+
+      setPlayData({
+        nombre: data.nombre,
+        tipo: data.tipo,
+        descripcion: data.descripcion || "",
+      });
+
+      const jugadores = (data.elementos || [])
+        .filter((e) => e.tipo === "player")
+        .map((e) => ({
+          id: e.id_elemento,
+          type: "player",
+          subType: e.sub_tipo,
+          team: e.equipo,
+          x: e.x,
+          y: e.y,
+        }));
+
+      const dibujos = (data.elementos || [])
+        .filter((e) => e.tipo === "line" || e.tipo === "arrow")
+        .map((e) => {
+          if (e.tipo === "arrow") {
+            return {
+              id: e.id_elemento,
+              type: "arrow",
+              start: {
+                x: e.x,
+                y: e.y,
+              },
+              end: {
+                x: e.x2,
+                y: e.y2,
+              },
+              color: e.color,
+              strokeWidth: e.stroke_width,
+            };
+          }
+
+          return {
+            id: e.id_elemento,
+            type: "pen",
+            points:
+              typeof e.path === "string" ? JSON.parse(e.path) : e.path || [],
+            color: e.color,
+            strokeWidth: e.stroke_width,
+          };
+        });
+
+      setElements(jugadores);
+      setLines(dibujos);
+    };
+
+    loadJugada();
+  }, [idJugada, isEditing]);
+
   const changeSelectedColor = (newColor) => {
     if (!selectedLine) return;
 
@@ -715,7 +839,7 @@ export default function EditorJugadas() {
     <>
       <div className="training-root">
         <div>
-          <h1>Creación de jugadas</h1>
+          <h1>{isEditing ? "Editar jugada" : "Creación de jugadas"}</h1>
         </div>
         {/* TOOLBAR */}
         <div className="toolbar">
@@ -1066,7 +1190,7 @@ export default function EditorJugadas() {
               onClick={savePlay}
             >
               <span className="material-symbols-outlined">save</span>
-              Guardar jugada
+              {isEditing ? "Actualizar jugada" : "Guardar jugada"}
             </button>
 
             <button
@@ -1154,7 +1278,18 @@ export default function EditorJugadas() {
                 setPopupOpen(false);
 
                 if (saveSuccess) {
-                  // opcional: reset o navegación
+                  <button
+                    onClick={() => {
+                      setPopupOpen(false);
+
+                      if (redirectAfterPopup) {
+                        setRedirectAfterPopup(false);
+                        navigate("/bibliotecaJugadas");
+                      }
+                    }}
+                  >
+                    Aceptar
+                  </button>;
                 }
               }}
             >

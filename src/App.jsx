@@ -28,6 +28,7 @@ import VideoPlayer from "./pantallas/reproductorJugadas.jsx";
 import Header from "./componentes/header.jsx";
 import Sidebar from "./componentes/sidebar.jsx";
 import TacticalMetricsPanel from "./pantallas/panelMetricasVideo.jsx";
+import PanelMetricasJugada from "./pantallas/panelMetricasJugada.jsx";
 
 function AppRoutes() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -45,6 +46,7 @@ function AppRoutes() {
     location.pathname.startsWith("/entrenamientos") ||
     location.pathname.startsWith("/reproductor") ||
     location.pathname.startsWith("/panelMetricasVideo") ||
+    location.pathname.startsWith("/panelMetricasJugada") ||
     [
       "/bibliotecaEjercicios",
       "/bibliotecaJugadas",
@@ -52,6 +54,7 @@ function AppRoutes() {
       "/exportarResultados",
       "/subirVideo",
       "/panelMetricasVideo",
+      "/panelMetricasJugada",
     ].includes(location.pathname);
 
   const toggleSidebar = () => {
@@ -91,7 +94,10 @@ function AppRoutes() {
 
             <Route path="/perfil" element={<Perfil />} />
             <Route path="/subirVideo" element={<SubirVideo />} />
-            <Route path="/editorJugadas" element={<EditorJugadas />} />
+            <Route
+              path="/editorJugadas/:idJugada?"
+              element={<EditorJugadas />}
+            />
             <Route path="/guia" element={<Guia />} />
             <Route
               path="/panelMetricasVideo"
@@ -124,6 +130,10 @@ function AppRoutes() {
             <Route
               path="/panelMetricasVideo/:idVideo"
               element={<TacticalMetricsPanel />}
+            />
+            <Route
+              path="/panelMetricasJugada/:idJugada"
+              element={<PanelMetricasJugada />}
             />
           </Routes>
         </div>

@@ -167,7 +167,7 @@ export default function VideosLibrary() {
             </span>
             <input
               type="text"
-              placeholder="Buscar por nombre de partido, equipo o fecha..."
+              placeholder="Buscar por nombre de partido"
               className="search-input"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

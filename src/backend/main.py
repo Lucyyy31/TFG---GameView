@@ -13,12 +13,12 @@ from pipeline import run_pipeline
 
 from pydantic import BaseModel, EmailStr, model_validator
 from typing import List
-from datetime import datetime
 import bcrypt
 import uuid
 import json
 import cv2
-
+from fastapi import HTTPException
+from metrics.jugadaMetrics import JugadaMetrics
 app = FastAPI()
 
 app.add_middleware(
@@ -2423,4 +2423,252 @@ def borrar_jugada(id_jugada:int):
 
     return {
         "success":True
+    }
+    
+    
+@app.put("/api/jugadas/{id_jugada}")
+def actualizar_jugada(id_jugada:int, jugada:JugadaCreate):
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+
+    # Actualizar datos principales
+
+    cursor.execute("""
+        UPDATE jugadas_manual
+        SET
+            nombre=%s,
+            tipo=%s,
+            descripcion=%s
+        WHERE id_jugada=%s
+    """,
+    (
+        jugada.nombre,
+        jugada.tipo,
+        jugada.descripcion,
+        id_jugada
+    ))
+
+
+
+    # borrar elementos antiguos
+
+    cursor.execute("""
+        DELETE FROM elementos_jugada
+        WHERE id_jugada=%s
+    """,
+    (
+        id_jugada,
+    ))
+
+    cursor.execute("""
+    DELETE FROM evaluacion_jugada
+    WHERE id_jugada=%s
+""",
+(
+    id_jugada,
+))
+
+    # insertar elementos nuevos
+
+    for elemento in jugada.elementos:
+        
+        cursor.execute("""
+            INSERT INTO elementos_jugada
+            (
+                id_jugada,
+                tipo,
+                sub_tipo,
+                equipo,
+                x,
+                y,
+                x2,
+                y2,
+                color,
+                stroke_width,
+                path
+            )
+
+            VALUES
+            (
+                %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+            )
+
+        """,
+        (
+            id_jugada,
+            elemento.tipo,
+            elemento.sub_tipo,
+            elemento.equipo,
+            elemento.x,
+            elemento.y,
+            elemento.x2,
+            elemento.y2,
+            elemento.color,
+            elemento.stroke_width,
+            elemento.path
+        ))
+
+
+    conn.commit()
+
+    cursor.close()
+    conn.close()
+
+
+    return {
+        "success":True,
+        "id_jugada":id_jugada
+    }
+    
+    
+@app.get("/api/jugadas/{id_jugada}/metricas")
+def obtener_metricas_jugada(id_jugada: int):
+
+    conn = get_connection()
+
+    cursor = conn.cursor(
+    dictionary=True,
+    buffered=True
+     )
+
+    # -------------------------------
+    # ¿Ya existen?
+    # -------------------------------
+
+    cursor.execute("""
+        SELECT *
+        FROM evaluacion_jugada
+        WHERE id_jugada=%s
+    """,
+    (
+        id_jugada,
+    ))
+
+    metricas = cursor.fetchall()
+
+    if len(metricas) > 0:
+
+        metricas_formateadas = {}
+
+        for m in metricas:
+            metricas_formateadas[m["equipo"]] = {
+            "anchura": m["anchura"],
+            "profundidad": m["profundidad"],
+            "superficie": m["superficie"],
+            "indice_ofensivo": m["indice_ofensivo"],
+            "indice_defensivo": m["indice_defensivo"]
+            }
+
+        cursor.close()
+        conn.close()
+
+        return {
+        "success": True,
+        "metricas": metricas_formateadas
+        }
+
+    # -------------------------------
+    # No existen -> calcular
+    # -------------------------------
+
+    cursor.execute("""
+        SELECT
+            equipo,
+            x,
+            y
+        FROM elementos_jugada
+        WHERE id_jugada=%s
+        AND tipo='player'
+    """,
+    (
+        id_jugada,
+    ))
+
+    jugadores = cursor.fetchall()
+    print("JUGADORES:")
+    for j in jugadores:
+        print(j)
+
+    if len(jugadores) == 0:
+
+        cursor.close()
+        conn.close()
+
+        raise HTTPException(
+            status_code=400,
+            detail="La jugada no tiene jugadores."
+        )
+
+    calculadora = JugadaMetrics()
+
+    resultados = calculadora.calculate(jugadores)
+
+    # -------------------------------
+    # Guardar
+    # -------------------------------
+    print(resultados)
+    for equipo, datos in resultados.items():
+
+        cursor.execute("""
+            INSERT INTO evaluacion_jugada
+            (
+                id_jugada,
+                equipo,
+                anchura,
+                profundidad,
+                superficie,
+                indice_ofensivo,
+                indice_defensivo
+            )
+            VALUES
+            (
+                %s,%s,%s,%s,%s,%s,%s
+            )
+        """,
+        (
+            id_jugada,
+            equipo,
+            datos["anchura"],
+            datos["profundidad"],
+            datos["superficie"],
+            datos["indice_ofensivo"],
+            datos["indice_defensivo"]
+        ))
+
+    conn.commit()
+
+    # -------------------------------
+    # Leer lo recién guardado
+    # -------------------------------
+
+    cursor.execute("""
+    SELECT *
+    FROM evaluacion_jugada
+    WHERE id_jugada=%s
+""",
+(
+    id_jugada,
+))
+
+    metricas = cursor.fetchall()
+
+    metricas_formateadas = {}
+
+    for m in metricas:
+        metricas_formateadas[m["equipo"]] = {
+        "anchura": m["anchura"],
+        "profundidad": m["profundidad"],
+        "superficie": m["superficie"],
+        "indice_ofensivo": m["indice_ofensivo"],
+        "indice_defensivo": m["indice_defensivo"]
+    }
+
+    cursor.close()
+    conn.close()
+
+    return {
+    "success": True,
+    "metricas": metricas_formateadas
     }

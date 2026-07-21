@@ -398,7 +398,10 @@ export default function BibliotecaJugadas() {
                 Eliminar
               </button>
               <button
-                onClick={() => setShowInfo(true)}
+                className="secondary"
+                onClick={() =>
+                  navigate(`/panelMetricasJugada/${selectedJugada}`)
+                }
                 disabled={!selectedJugada}
               >
                 <span className="material-symbols-outlined">analytics</span>

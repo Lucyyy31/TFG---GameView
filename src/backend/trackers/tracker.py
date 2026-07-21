@@ -193,30 +193,34 @@ class Tracker:
     # ---------------- DRAW ---------------- #
 
     def draw_ellipse(self, frame, bbox, color, track_id=None):
+
         y2 = int(bbox[3])
+
         x_center, _ = get_center_of_bbox(bbox)
+        x_center = int(x_center)
+
         width = get_bbox_width(bbox)
 
         cv2.ellipse(
-            frame,
-            (x_center, y2),
-            (int(width), int(0.35 * width)),
-            0.0,
-            -45,
-            235,
-            color,
-            2,
-        )
+        frame,
+        (x_center, y2),
+        (int(width * 0.5), int(width * 0.35)),
+        0.0,
+        -45,
+        235,
+        color,
+        2,
+    )
 
         if track_id is not None:
             cv2.putText(
-                frame,
-                str(track_id),
-                (x_center, y2 + 15),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.5,
-                (0, 0, 0),
-                2,
+            frame,
+            str(track_id),
+            (x_center, y2 + 15),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            (0, 0, 0),
+            2,
             )
 
         return frame
@@ -277,10 +281,20 @@ class Tracker:
                 else:
                     color = (128, 128, 128)
 
-                self.draw_bbox(frame, player["bbox"], color, track_id)
+                self.draw_ellipse(
+        frame,
+        player["bbox"],
+        color,
+        track_id
+    )
 
             for _, referee in referee_dict.items():
-                self.draw_bbox(frame, referee["bbox"], (0, 255, 255))
+                self.draw_ellipse(
+        frame,
+        referee["bbox"],
+        (0, 255, 255),
+        track_id
+    )
 
             for _, ball in ball_dict.items():
                 self.draw_triangle(frame, ball["bbox"], (0, 255, 0))

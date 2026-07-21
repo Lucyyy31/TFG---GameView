@@ -33,7 +33,7 @@ export default function TacticalMetricsPanel() {
       .then((data) => {
         console.log(data.video.metricas);
         setVideo(data.video);
-        console.log(data.video);
+        console.log("Datos del vídeo" + data.video);
       });
   }, [idVideo]);
   console.log(video);
@@ -244,7 +244,7 @@ export default function TacticalMetricsPanel() {
           <div>
             <span className="material-symbols-outlined">movie</span>
 
-            <p>{video.total_frames} frames</p>
+            <p>{video.fps} frames</p>
           </div>
         </div>
         <section className="metrics-grid">
