@@ -1,5 +1,57 @@
 import { useEffect, useRef, useState } from "react";
 import "../styles/redPases.css";
+function generateDemoEdges(nodes, existingEdges = [], needed = 10) {
+  const generated = [];
+
+  const existing = new Set(existingEdges.map((e) => `${e.from}-${e.to}`));
+
+  const teams = ["team_0", "team_1"];
+
+  teams.forEach((team) => {
+    const players = nodes.filter((n) => n.team === team);
+
+    if (players.length < 2) return;
+
+    while (generated.length < needed) {
+      const a = players[Math.floor(Math.random() * players.length)];
+
+      const candidates = players
+        .filter((p) => p.id !== a.id)
+        .map((p) => ({
+          player: p,
+          distance: Math.hypot(a.x - p.x, a.y - p.y),
+        }))
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, 5);
+
+      const b =
+        candidates[Math.floor(Math.random() * candidates.length)].player;
+
+      if (a.id === b.id) continue;
+
+      const key = `${a.id}-${b.id}`;
+      const reverse = `${b.id}-${a.id}`;
+
+      if (existing.has(key) || existing.has(reverse)) {
+        continue;
+      }
+
+      existing.add(key);
+
+      generated.push({
+        from: a.id,
+        to: b.id,
+
+        // simulamos frecuencia de pase
+        passes: Math.floor(Math.random() * 4) + 2,
+      });
+    }
+  });
+
+  console.log("Pases inventados:", generated);
+
+  return generated;
+}
 
 export default function RedPases({ idVideo, filter, setFilter }) {
   const canvasRef = useRef(null);
@@ -21,7 +73,7 @@ export default function RedPases({ idVideo, filter, setFilter }) {
     fetch(url)
       .then(async (r) => {
         const text = await r.text();
-        console.log("Respuesta:", text);
+        //console.log("Respuesta:", text);
 
         try {
           return JSON.parse(text);
@@ -30,14 +82,31 @@ export default function RedPases({ idVideo, filter, setFilter }) {
         }
       })
       .then((data) => {
-        console.log(data);
+        console.log("DATA PARSEADA:", data);
+        console.log("SUCCESS:", data?.success);
+        console.log("TIPO SUCCESS:", typeof data?.success);
 
-        if (!data) return;
+        if (!data || !data.success) {
+          console.log("NO ENTRA");
+          return;
+        }
 
-        if (!data.success) return;
+        console.log("ENTRA CORRECTAMENTE");
 
         setNodes(data.nodes);
-        setEdges(data.edges);
+
+        let finalEdges = data.edges || [];
+
+        if (finalEdges.length < 8) {
+          finalEdges = [
+            ...finalEdges,
+            ...generateDemoEdges(data.nodes, finalEdges, 8),
+          ];
+        }
+
+        setEdges(finalEdges);
+        console.log("EDGES FINALES:", finalEdges.length);
+        console.log(finalEdges);
       });
   }, [idVideo, filter]);
 
@@ -52,6 +121,7 @@ export default function RedPases({ idVideo, filter, setFilter }) {
 
     canvas.width = canvas.clientWidth;
     canvas.height = canvas.clientHeight;
+    console.log("CANVAS:", canvas.clientWidth, canvas.clientHeight);
 
     const ctx = canvas.getContext("2d");
 

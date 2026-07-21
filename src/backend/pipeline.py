@@ -89,6 +89,7 @@ def run_pipeline(video_path, tipo_video):
     video_frames,
     tracks
 )
+    
     cv2.imwrite("outputs/debug_frame.jpg", output_frames[0])
     print("F. Anotaciones listas")
     
@@ -108,7 +109,8 @@ def run_pipeline(video_path, tipo_video):
 
     # Exportar una sola vez, cuando ya tienes todo el tracking
     players, positions = tracking_exporter.export(tracks)
-        
+    del tracks
+    gc.collect()
     # -------------------------
     # MÉTRICAS
     # -------------------------
