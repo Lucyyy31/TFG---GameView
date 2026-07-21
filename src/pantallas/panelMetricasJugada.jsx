@@ -73,29 +73,35 @@ export default function PanelMetricasJugada() {
       decimals: 2,
     },
   ];
-  const comparisonData =
-    equipos.length === 2
-      ? metricas.map((metric) => {
-          const v0 = equipo0[metric.key];
-          const v1 = equipo1[metric.key];
+  const comparisonData = metricas.map((metric) => {
+    const v0 = equipo0?.[metric.key] ?? 0;
+    const v1 = equipo1?.[metric.key] ?? null;
 
-          return {
-            metric: metric.label,
+    if (equipos.length === 1) {
+      return {
+        metric: metric.label,
+        value0: v0,
+        value1: null,
+        winner: equipo0.nombre,
+        difference: null,
+      };
+    }
 
-            value0: v0,
-            value1: v1,
+    return {
+      metric: metric.label,
 
-            winner:
-              v0 > v1 ? equipo0.nombre : v1 > v0 ? equipo1.nombre : "Empate",
+      value0: v0,
+      value1: v1,
 
-            difference: Math.abs(v0 - v1),
-          };
-        })
-      : [];
+      winner: v0 > v1 ? equipo0.nombre : v1 > v0 ? equipo1.nombre : "Empate",
+
+      difference: Math.abs(v0 - v1),
+    };
+  });
   let summary = "";
 
   if (equipos.length === 1) {
-    summary = `${equipo0.nombre} presenta los siguientes indicadores tácticos en esta jugada.`;
+    summary = `${equipo0.nombre} presenta una anchura de ${(equipo0.anchura ?? 0).toFixed(1)} px, una profundidad de ${(equipo0.profundidad ?? 0).toFixed(1)} px y un índice ofensivo de ${(equipo0.indice_ofensivo ?? 0).toFixed(2)}.`;
   } else {
     const winsTeam0 = comparisonData.filter(
       (c) => c.winner === equipo0.nombre,
@@ -121,20 +127,16 @@ export default function PanelMetricasJugada() {
     }
   }
 
-  const colorEquipos = {
-    team1: "red",
-    team2: "blue",
-  };
+  const colorEquipos = ["red", "blue"];
 
-  const chartData = metricas.map((metric) => {
-    return {
-      metric: metric.label,
+  const chartData = metricas.map((metric) => ({
+    metric: metric.label,
+    equipo0: equipo0?.[metric.key] ?? 0,
+    ...(equipos.length === 2 && {
+      equipo1: equipo1[metric.key] ?? 0,
+    }),
+  }));
 
-      equipo0: equipo0?.[metric.key] ?? 0,
-
-      equipo1: equipo1?.[metric.key] ?? 0,
-    };
-  });
   return (
     <main className="metrics-layout">
       <div className="metrics-container">
@@ -188,7 +190,7 @@ export default function PanelMetricasJugada() {
                       <span
                         className="teamDot"
                         style={{
-                          background: colorEquipos[equipo.nombre] || "gray",
+                          background: colorEquipos[index] || "gray",
                         }}
                       />
                       {equipo.nombre}
@@ -197,8 +199,10 @@ export default function PanelMetricasJugada() {
                     <h2
                       className={
                         equipos.length === 2 &&
-                        equipo[metric.key] ===
-                          Math.max(equipo0[metric.key], equipo1[metric.key])
+                        ((index === 0 &&
+                          equipo0[metric.key] > equipo1[metric.key]) ||
+                          (index === 1 &&
+                            equipo1[metric.key] > equipo0[metric.key]))
                           ? "winner"
                           : ""
                       }
@@ -208,10 +212,14 @@ export default function PanelMetricasJugada() {
                       {metric.unit}
 
                       {equipos.length === 2 &&
-                        ((equipo.nombre === equipo0.nombre &&
+                        ((index === 0 &&
                           equipo0[metric.key] > equipo1[metric.key]) ||
-                          (equipo.nombre === equipo1.nombre &&
-                            equipo1[metric.key] > equipo0[metric.key]))}
+                          (index === 1 &&
+                            equipo1[metric.key] > equipo0[metric.key])) && (
+                          <span className="material-symbols-outlined winnerArrow">
+                            north
+                          </span>
+                        )}
                     </h2>
                   </div>
                 ))}
@@ -233,10 +241,10 @@ export default function PanelMetricasJugada() {
 
               <Tooltip />
 
-              <Bar dataKey="equipo0" fill={colorEquipos[equipo0.nombre]} />
+              <Bar dataKey="equipo0" fill={colorEquipos[0]} />
 
               {equipos.length === 2 && (
-                <Bar dataKey="equipo1" fill={colorEquipos[equipo1.nombre]} />
+                <Bar dataKey="equipo1" fill={colorEquipos[1]} />
               )}
             </BarChart>
           </ResponsiveContainer>
@@ -258,9 +266,23 @@ export default function PanelMetricasJugada() {
                 <tr key={item.metric}>
                   <td>{item.metric}</td>
 
-                  <td>{item.winner}</td>
+                  <td
+                    className={
+                      item.winner === equipo0.nombre
+                        ? "winnerTeam0"
+                        : item.winner === equipo1?.nombre
+                          ? "winnerTeam1"
+                          : ""
+                    }
+                  >
+                    {item.winner}
+                  </td>
 
-                  <td>{item.difference.toFixed(2)}</td>
+                  <td>
+                    {item.difference !== null
+                      ? item.difference.toFixed(2)
+                      : "-"}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -284,6 +306,18 @@ export default function PanelMetricasJugada() {
           onClose={() => setShowInfo(false)}
         >
           <div className="metricInfo">
+            <div className="metricIntro">
+              <h3>
+                <span className="material-symbols-outlined">analytics</span>
+                Interpretación de métricas
+              </h3>
+
+              <p>
+                Estas métricas describen la estructura táctica del equipo en una
+                jugada concreta.
+              </p>
+            </div>
+
             <div className="metricInfoItem">
               <h4>
                 <span className="material-symbols-outlined">width</span>
@@ -291,20 +325,52 @@ export default function PanelMetricasJugada() {
               </h4>
 
               <p>
-                Distancia horizontal entre los jugadores más alejados del
-                equipo. Valores altos indican mayor ocupación del ancho del
-                campo.
+                Distancia horizontal entre los jugadores más alejados. Valores
+                altos indican mayor ocupación del campo a lo ancho.
               </p>
             </div>
+
             <div className="metricInfoItem">
               <h4>
                 <span className="material-symbols-outlined">height</span>
                 Profundidad
               </h4>
 
-              <p>Distancia entre el jugador más adelantado y más retrasado.</p>
+              <p>
+                Distancia entre el jugador más adelantado y el más retrasado.
+                Mide la ocupación vertical del espacio.
+              </p>
             </div>
-            ...
+
+            <div className="metricInfoItem">
+              <h4>
+                <span className="material-symbols-outlined">crop_square</span>
+                Superficie
+              </h4>
+
+              <p>Área aproximada ocupada por todos los jugadores del equipo.</p>
+            </div>
+
+            <div className="metricInfoItem">
+              <h4>
+                <span className="material-symbols-outlined">swords</span>
+                Índice ofensivo
+              </h4>
+
+              <p>
+                Evalúa la capacidad del equipo para generar ocupación y
+                presencia ofensiva.
+              </p>
+            </div>
+
+            <div className="metricInfoItem">
+              <h4>
+                <span className="material-symbols-outlined">shield</span>
+                Índice defensivo
+              </h4>
+
+              <p>Mide la organización y compactación defensiva del equipo.</p>
+            </div>
           </div>
         </Popup>
       </div>

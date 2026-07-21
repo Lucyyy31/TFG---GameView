@@ -1277,19 +1277,9 @@ export default function EditorJugadas() {
               onClick={() => {
                 setPopupOpen(false);
 
-                if (saveSuccess) {
-                  <button
-                    onClick={() => {
-                      setPopupOpen(false);
-
-                      if (redirectAfterPopup) {
-                        setRedirectAfterPopup(false);
-                        navigate("/bibliotecaJugadas");
-                      }
-                    }}
-                  >
-                    Aceptar
-                  </button>;
+                if (saveSuccess && redirectAfterPopup) {
+                  setRedirectAfterPopup(false);
+                  navigate("/bibliotecaJugadas");
                 }
               }}
             >

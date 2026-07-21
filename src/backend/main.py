@@ -1803,19 +1803,19 @@ def get_dashboard(id_usuario: int):
     videos = cursor.fetchone()["total"]
 
     cursor.execute("""
-        SELECT COUNT(*) total
-        FROM metricas_video m
-        INNER JOIN videos v
-            ON m.id_video=v.id_video
-        WHERE v.id_usuario=%s
-    """, (id_usuario,))
+    SELECT COUNT(DISTINCT m.id_video) total
+    FROM metricas_video m
+    INNER JOIN videos v
+        ON m.id_video = v.id_video
+    WHERE v.id_usuario = %s
+""", (id_usuario,))
+
     analisis = cursor.fetchone()["total"]
 
     cursor.execute("""
         SELECT COUNT(*) total
         FROM formaciones
         WHERE id_usuario=%s
-           OR id_usuario IS NULL
     """, (id_usuario,))
     formaciones = cursor.fetchone()["total"]
 
@@ -1854,18 +1854,21 @@ def get_dashboard(id_usuario: int):
     # ==========================
 
     cursor.execute("""
-        SELECT
-    v.id_video,
-    v.nombre_archivo,
-    v.fecha_subida,
-    v.tags
-FROM videos v
-INNER JOIN metricas_video m
-ON v.id_video=m.id_video
-WHERE v.id_usuario=%s
-ORDER BY v.fecha_subida DESC
-LIMIT 3
-    """, (id_usuario,))
+    SELECT
+        v.id_video,
+        v.nombre_archivo,
+        v.fecha_subida,
+        v.tags
+    FROM videos v
+    WHERE v.id_usuario = %s
+    AND EXISTS (
+        SELECT 1
+        FROM metricas_video m
+        WHERE m.id_video = v.id_video
+    )
+    ORDER BY v.fecha_subida DESC
+    LIMIT 3
+""", (id_usuario,))
 
     analisis_recientes = []
     tags = []

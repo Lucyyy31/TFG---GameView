@@ -143,10 +143,6 @@ export default function Registro() {
 
   return (
     <div className="registro-page">
-      <div className="registro-bg">
-        <div className="overlay"></div>
-      </div>
-
       <main className="registro-main">
         <div className="registro-card">
           {/* HEADER */}

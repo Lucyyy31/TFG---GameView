@@ -406,7 +406,7 @@ export default function BibliotecaEjercicios() {
             />
           </div>
           <div className="filters">
-            {["all", "Rondo", "Transición", "Finalización"].map((type) => (
+            {["all", "Rondo", "Transiciones", "Finalización"].map((type) => (
               <button
                 key={type}
                 className={`filter-chip ${filterType === type ? "active" : ""}`}

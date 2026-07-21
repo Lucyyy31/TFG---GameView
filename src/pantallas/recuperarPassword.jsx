@@ -186,12 +186,14 @@ export default function RecuperarPassword() {
                       }
                     }}
                   />
-
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    className="toggle-password"
                   >
-                    👁
+                    <span className="material-symbols-outlined">
+                      {showPassword ? "visibility_off" : "visibility"}
+                    </span>
                   </button>
                 </div>
 
@@ -229,8 +231,11 @@ export default function RecuperarPassword() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    className="toggle-password"
                   >
-                    👁
+                    <span className="material-symbols-outlined">
+                      {showPassword ? "visibility_off" : "visibility"}
+                    </span>
                   </button>
                 </div>
 
@@ -295,11 +300,6 @@ export default function RecuperarPassword() {
           </div>
         </div>
       </main>
-
-      {/* FOOTER */}
-      <footer className="recovery-footer">
-        <div>© 2026 GameView Football Analysis</div>
-      </footer>
     </div>
   );
 }

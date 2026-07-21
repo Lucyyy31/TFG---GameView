@@ -963,7 +963,7 @@ export default function Entrenamientos() {
     <>
       <div className="training-root">
         <div>
-          <h1>Creación de ejercicios</h1>
+          <h1>{id ? "Editar ejercicio" : "Creación de ejercicios"}</h1>
         </div>
         {/* TOOLBAR */}
         <div className="toolbar">
@@ -1456,7 +1456,7 @@ export default function Entrenamientos() {
               onClick={saveExercise}
             >
               <span className="material-symbols-outlined">save</span>
-              Guardar ejercicio
+              {id ? "Actualizar ejercicio" : "Guardar ejercicio"}
             </button>
             <button
               className="save-btn secondary"
@@ -1574,7 +1574,13 @@ export default function Entrenamientos() {
                 setPopupOpen(false);
 
                 if (saveSuccess) {
-                  // opcional: reset o navegación
+                  if (id) {
+                    // Estamos editando → volver a biblioteca
+                    navigate("/bibliotecaEjercicios");
+                  } else {
+                    // Estamos creando → limpiar formulario
+                    clearExercise();
+                  }
                 }
               }}
             >

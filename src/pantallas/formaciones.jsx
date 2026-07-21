@@ -278,6 +278,7 @@ export default function Formaciones() {
                     selectedFilter === "Predeterminadas" ? "active" : ""
                   }`}
                   onClick={() => handleFilter("Predeterminadas")}
+                  disabled={recommendationMode}
                 >
                   Predeterminadas
                 </button>
@@ -287,6 +288,7 @@ export default function Formaciones() {
                     selectedFilter === "Personales" ? "active" : ""
                   }`}
                   onClick={() => handleFilter("Personales")}
+                  disabled={recommendationMode}
                 >
                   Personales
                 </button>

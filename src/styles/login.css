@@ -87,7 +87,10 @@
   flex-direction: column;
   gap: 20px;
 }
-
+.input-group {
+  display: flex;
+  flex-direction: column;
+}
 .input-group label {
   font-size: 11px;
   color: #a3b2a4;
@@ -246,8 +249,13 @@
 
 .field-error {
   display: block;
-  margin-top: 6px;
+  margin-top: 18px;
+  padding-left: 4px;
   color: #ff6b6b;
   font-size: 12px;
   font-weight: 500;
+  line-height: 1.4;
+}
+.input-box + .field-error {
+  margin-top: 14px;
 }

@@ -68,7 +68,7 @@ export default function Dashboard() {
     return <div>Cargando...</div>;
   }
   console.log("Ejercicios recientes: " + dashboardData.ejerciciosRecientes);
-  console.log("Analisis recientes: " + dashboardData.analisisRecientes);
+  console.log("Analisis recientes:", dashboardData.analisisRecientes);
   return (
     <div className="dashboard-root">
       <main className="dashboard-main">
@@ -214,48 +214,54 @@ export default function Dashboard() {
             <div className="dashboard-card">
               <h2>Últimos análisis</h2>
 
-              {dashboardData.analisisRecientes?.map((item) => (
-                <div key={item.id} className="dashboard-item">
-                  <div className="item-icon analysis-color">
-                    <span className="material-symbols-outlined">analytics</span>
-                  </div>
-
-                  <div className="item-body">
-                    <h3>{item.nombre}</h3>
-
-                    <div className="item-meta">
-                      <span>
-                        <span className="material-symbols-outlined">
-                          calendar_month
-                        </span>
-
-                        {item.fecha}
+              {dashboardData.analisisRecientes?.length > 0 ? (
+                dashboardData.analisisRecientes.map((item) => (
+                  <div key={item.id} className="dashboard-item">
+                    <div className="item-icon analysis-color">
+                      <span className="material-symbols-outlined">
+                        analytics
                       </span>
-
-                      {item.tags?.map((tag) => (
-                        <span className="tag" key={tag}>
-                          <span className="material-symbols-outlined">
-                            label
-                          </span>
-
-                          {tag}
-                        </span>
-                      ))}
                     </div>
 
-                    <div className="item-actions">
-                      <button
-                        className="dashboard-action-btn"
-                        onClick={() =>
-                          navigate(`/panelMetricasVideo/${item.id}`)
-                        }
-                      >
-                        Abrir análisis
-                      </button>
+                    <div className="item-body">
+                      <h3>{item.nombre}</h3>
+
+                      <div className="item-meta">
+                        <span>
+                          <span className="material-symbols-outlined">
+                            calendar_month
+                          </span>
+                          {item.fecha}
+                        </span>
+
+                        {item.tags?.map((tag) => (
+                          <span className="tag" key={tag}>
+                            <span className="material-symbols-outlined">
+                              label
+                            </span>
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="item-actions">
+                        <button
+                          className="dashboard-action-btn"
+                          onClick={() =>
+                            navigate(`/panelMetricasVideo/${item.id}`)
+                          }
+                        >
+                          Abrir análisis
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="dashboard-empty">
+                  Todavía no has realizado ningún análisis de vídeo.
+                </p>
+              )}
             </div>
           </div>
           <div className="dashboard-column-small">
@@ -263,89 +269,99 @@ export default function Dashboard() {
             <div className="dashboard-card">
               <h2>Últimos ejercicios</h2>
 
-              {dashboardData.ejerciciosRecientes?.map((item) => (
-                <div key={item.id} className="dashboard-item">
-                  <div className="item-icon">
-                    <span className="material-symbols-outlined">
-                      sports_soccer
-                    </span>
-                  </div>
-
-                  <div className="item-body">
-                    <h3>{item.nombre}</h3>
-
-                    <div className="item-meta">
-                      <span>
-                        <span className="material-symbols-outlined">
-                          calendar_month
-                        </span>
-
-                        {item.fecha}
+              {dashboardData.ejerciciosRecientes?.length > 0 ? (
+                dashboardData.ejerciciosRecientes.map((item) => (
+                  <div key={item.id} className="dashboard-item">
+                    <div className="item-icon">
+                      <span className="material-symbols-outlined">
+                        sports_soccer
                       </span>
                     </div>
 
-                    <div className="item-actions">
-                      <button
-                        className="dashboard-action-btn"
-                        onClick={() =>
-                          navigate(
-                            `/bibliotecaEjercicios?idEjercicio=${item.id}`,
-                          )
-                        }
-                      >
-                        Abrir
-                      </button>
+                    <div className="item-body">
+                      <h3>{item.nombre}</h3>
 
-                      <button
-                        className="dashboard-action-btn secondary"
-                        onClick={() => navigate(`/entrenamientos/${item.id}`)}
-                      >
-                        Editar
-                      </button>
+                      <div className="item-meta">
+                        <span>
+                          <span className="material-symbols-outlined">
+                            calendar_month
+                          </span>
+                          {item.fecha}
+                        </span>
+                      </div>
+
+                      <div className="item-actions">
+                        <button
+                          className="dashboard-action-btn"
+                          onClick={() =>
+                            navigate(
+                              `/bibliotecaEjercicios?idEjercicio=${item.id}`,
+                            )
+                          }
+                        >
+                          Abrir
+                        </button>
+
+                        <button
+                          className="dashboard-action-btn secondary"
+                          onClick={() => navigate(`/entrenamientos/${item.id}`)}
+                        >
+                          Editar
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="dashboard-empty">
+                  Todavía no has creado ningún ejercicio.
+                </p>
+              )}
             </div>
             <div className="dashboard-card">
               <h2>Últimas formaciones</h2>
 
-              {dashboardData.formacionesRecientes?.map((item) => (
-                <div key={item.id} className="dashboard-item">
-                  <div className="item-icon formation-color">
-                    <span className="material-symbols-outlined">tactic</span>
-                  </div>
+              {dashboardData.formacionesRecientes?.length > 0 ? (
+                dashboardData.formacionesRecientes.map((item) => (
+                  <div key={item.id} className="dashboard-item">
+                    <div className="item-icon formation-color">
+                      <span className="material-symbols-outlined">tactic</span>
+                    </div>
 
-                  <div className="item-body">
-                    <h3>{item.nombre}</h3>
+                    <div className="item-body">
+                      <h3>{item.nombre}</h3>
 
-                    <div className="item-meta">
-                      <span>
-                        <span className="material-symbols-outlined">
-                          schema
+                      <div className="item-meta">
+                        <span>
+                          <span className="material-symbols-outlined">
+                            schema
+                          </span>
+                          {item.tipo}
                         </span>
+                      </div>
 
-                        {item.tipo}
-                      </span>
-                    </div>
-
-                    <div className="item-actions">
-                      <button
-                        className="action-btn"
-                        onClick={() =>
-                          navigate("/formaciones", {
-                            state: {
-                              formationId: item.id,
-                            },
-                          })
-                        }
-                      >
-                        Abrir formación
-                      </button>
+                      <div className="item-actions">
+                        <button
+                          className="action-btn"
+                          onClick={() =>
+                            navigate("/formaciones", {
+                              state: {
+                                formationId: item.id,
+                              },
+                            })
+                          }
+                        >
+                          Abrir formación
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="dashboard-empty">
+                  Todavía no has creado ninguna formación.
+                </p>
+              )}
             </div>
           </div>
         </section>
